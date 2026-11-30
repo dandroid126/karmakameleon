@@ -590,4 +590,13 @@ class InboxViewModelTest {
         userRepo.loadCurrentUser()
         advanceUntilIdle()
     }
+
+    @Test
+    fun imagesDisabledReason_tellsCommentsFromMessages() {
+        viewModel.startReply(createTestMessage(wasComment = true))
+        assertEquals("Images can only be added when replying from the post", viewModel.uiState.value.imagesDisabledReason)
+
+        viewModel.startReply(createTestMessage(wasComment = false))
+        assertEquals("Images can't be added to messages", viewModel.uiState.value.imagesDisabledReason)
+    }
 }

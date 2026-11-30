@@ -82,6 +82,7 @@ import com.karmakameleon.android.ui.components.LoadMoreNearEnd
 import com.karmakameleon.android.ui.components.PostFeedSettings
 import com.karmakameleon.android.ui.components.PostListCallbacks
 import com.karmakameleon.android.ui.components.ReplyBar
+import com.karmakameleon.android.ui.components.ReplyImageActions
 import com.karmakameleon.android.ui.components.ScrollToTopOnChange
 import com.karmakameleon.android.ui.components.SortBottomSheet
 import com.karmakameleon.android.ui.components.UniversalTopAppBar
@@ -100,6 +101,7 @@ import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.TimeFilter
 import com.karmakameleon.shared.ui.PagedList
+import com.karmakameleon.shared.ui.comment.CommentUiState
 import com.karmakameleon.shared.ui.profile.ProfileList
 import com.karmakameleon.shared.ui.profile.ProfileTab
 import com.karmakameleon.shared.ui.profile.ProfileUiState
@@ -156,9 +158,7 @@ fun ProfileScreen(
         bottomBar = {
             if (uiState.isLoggedIn) {
                 ProfileReplyBar(
-                    isEditing = commentState.editingCommentId != null,
-                    isReplying = commentState.replyingTo != null,
-                    replyText = commentState.replyText,
+                    commentState = commentState,
                     onReplyTextChange = viewModel.commentViewModel::setReplyText,
                     onSubmitEdit = viewModel::submitEdit,
                     onCancelEdit = viewModel.commentViewModel::cancelEdit,
@@ -293,31 +293,23 @@ private fun ProfileViewModel.commentCallbacks(
 // The bar for writing a reply or editing a comment, while one is in progress.
 @Composable
 private fun ProfileReplyBar(
-    isEditing: Boolean,
-    isReplying: Boolean,
-    replyText: String,
+    commentState: CommentUiState,
     onReplyTextChange: (String) -> Unit,
     onSubmitEdit: () -> Unit,
     onCancelEdit: () -> Unit,
     onSubmitReply: () -> Unit,
     onCancelReply: () -> Unit,
 ) {
-    if (isEditing) {
-        ReplyBar(
-            replyText = replyText,
-            onReplyTextChange = onReplyTextChange,
-            onSubmit = onSubmitEdit,
-            onCancel = onCancelEdit,
-            placeholder = "Edit comment...",
-        )
-    } else if (isReplying) {
-        ReplyBar(
-            replyText = replyText,
-            onReplyTextChange = onReplyTextChange,
-            onSubmit = onSubmitReply,
-            onCancel = onCancelReply,
-        )
-    }
+    val isEditing = commentState.editingCommentId != null
+    if (!isEditing && commentState.replyingTo == null) return
+    ReplyBar(
+        replyText = commentState.replyText,
+        onReplyTextChange = onReplyTextChange,
+        onSubmit = if (isEditing) onSubmitEdit else onSubmitReply,
+        onCancel = if (isEditing) onCancelEdit else onCancelReply,
+        images = ReplyImageActions(disabledReason = commentState.imagesDisabledReason),
+        placeholder = if (isEditing) "Edit comment..." else "Write a reply...",
+    )
 }
 
 // Calls onSignedIn once for each sign-in that succeeds.

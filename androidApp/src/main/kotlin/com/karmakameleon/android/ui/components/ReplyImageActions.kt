@@ -2,17 +2,16 @@ package com.karmakameleon.android.ui.components
 
 import com.karmakameleon.shared.ui.comment.ReplyImage
 
-/** What the reply bar does with images, where replies can have them. */
+/** What the reply bar does with images. Where replies can't have them, only [disabledReason] is given. */
 data class ReplyImageActions(
-    val images: List<ReplyImage>,
-    // Whether to show the button that adds one, and whether it's enabled. Images the keyboard sends are handled either way.
-    val showsButton: Boolean,
-    val canAddImages: Boolean,
-    // Says why the button is disabled, when it's tapped.
-    val explainDisabled: () -> Unit,
-    // Each returns the text to put at the cursor, or null when there's none.
-    val attachImage: (location: String, mimeType: String?, linkUrl: String?) -> String?,
-    val attachImageFromUrl: (url: String) -> String?,
-    val retryImage: (key: String) -> Unit,
-    val removeImage: (key: String) -> Unit,
+    // Why the button that adds an image is disabled, shown when it's tapped. Null where it's enabled. Images the keyboard
+    // sends are handled either way.
+    val disabledReason: String?,
+    val images: List<ReplyImage> = emptyList(),
+    // This and attachImageFromUrl return the text to put at the cursor, or null when there's none. Without attachImage,
+    // the keyboard's images aren't taken, except GIFs that come with a link, which go in as the link.
+    val attachImage: ((location: String, mimeType: String?, linkUrl: String?) -> String?)? = null,
+    val attachImageFromUrl: (url: String) -> String? = { null },
+    val retryImage: (key: String) -> Unit = {},
+    val removeImage: (key: String) -> Unit = {},
 )

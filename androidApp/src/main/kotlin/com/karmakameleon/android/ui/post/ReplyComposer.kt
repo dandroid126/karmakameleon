@@ -76,7 +76,6 @@ internal data class ReplyActions(
     val attachImageFromUrl: (String) -> String? = { null },
     val retryImage: (String) -> Unit = {},
     val removeImage: (String) -> Unit = {},
-    val explainImagesDisabled: () -> Unit = {},
 )
 
 /** The reply bar, while a reply or an edit is in progress. */
@@ -100,20 +99,14 @@ internal fun PostReplyBar(
         showDraftControls = true,
         placeholder = if (isEditing) "Edit comment..." else "Write a reply...",
         images =
-            if (commentState.supportsImages) {
-                ReplyImageActions(
-                    images = commentState.replyImages,
-                    showsButton = commentState.showsImageButton,
-                    canAddImages = commentState.canAddImages,
-                    explainDisabled = actions.explainImagesDisabled,
-                    attachImage = actions.attachImage,
-                    attachImageFromUrl = actions.attachImageFromUrl,
-                    retryImage = actions.retryImage,
-                    removeImage = actions.removeImage,
-                )
-            } else {
-                null
-            },
+            ReplyImageActions(
+                disabledReason = commentState.imagesDisabledReason,
+                images = commentState.replyImages,
+                attachImage = actions.attachImage.takeIf { commentState.supportsImages },
+                attachImageFromUrl = actions.attachImageFromUrl,
+                retryImage = actions.retryImage,
+                removeImage = actions.removeImage,
+            ),
     )
 }
 

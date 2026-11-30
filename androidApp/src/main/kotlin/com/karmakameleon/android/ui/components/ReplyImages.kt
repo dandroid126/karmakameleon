@@ -1,5 +1,6 @@
 package com.karmakameleon.android.ui.components
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,7 +57,7 @@ import com.karmakameleon.shared.ui.comment.ReplyImageStatus
 
 /**
  * The button that adds an image, with a menu of where it comes from: the photo picker, or a link. [onInsert] puts the
- * added image's token at the reply's cursor.
+ * added image's token at the reply's cursor. Where images can't be added, it looks disabled, and a tap says why.
  */
 @Composable
 internal fun AddImageButton(
@@ -65,23 +67,25 @@ internal fun AddImageButton(
     var expanded by remember { mutableStateOf(false) }
     var showLinkDialog by remember { mutableStateOf(false) }
     val currentImages by rememberUpdatedState(images)
+    val context = LocalContext.current
+    val disabledReason = images.disabledReason
+    val tint = if (disabledReason == null) LocalContentColor.current else IconButtonDefaults.iconButtonColors().disabledContentColor
     val photoPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            uri?.let { currentImages.attachImage(it.toString(), null, null)?.let(onInsert) }
+            uri?.let { currentImages.attachImage?.invoke(it.toString(), null, null)?.let(onInsert) }
         }
     Box {
-        // Where the subreddit allows no uploads, the button looks disabled but still takes a tap, to say why.
         IconButton(onClick = {
-            if (images.canAddImages) {
+            if (disabledReason == null) {
                 expanded = true
             } else {
-                images.explainDisabled()
+                Toast.makeText(context, disabledReason, Toast.LENGTH_LONG).show()
             }
         }) {
             Icon(
                 Icons.Outlined.AddPhotoAlternate,
-                contentDescription = if (images.canAddImages) "Add image" else "Add image, disabled in this subreddit",
-                tint = if (images.canAddImages) LocalContentColor.current else IconButtonDefaults.iconButtonColors().disabledContentColor,
+                contentDescription = if (disabledReason == null) "Add image" else "Add image, disabled",
+                tint = tint,
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

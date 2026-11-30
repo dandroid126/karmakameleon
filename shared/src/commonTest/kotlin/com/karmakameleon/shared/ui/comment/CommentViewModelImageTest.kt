@@ -295,7 +295,7 @@ class CommentViewModelImageTest {
             assertNull(viewModel.attachImage("content://photo", "image/jpeg"))
 
             assertEquals("Images can't be added while editing a comment", viewModel.uiState.value.imageMessage)
-            assertFalse(viewModel.uiState.value.canAddImages)
+            assertEquals("Images can't be added while editing a comment", viewModel.uiState.value.imagesDisabledReason)
         }
 
     @Test
@@ -308,37 +308,25 @@ class CommentViewModelImageTest {
 
             assertEquals("Images can't be added here", viewModel.uiState.value.imageMessage)
             assertFalse(viewModel.uiState.value.supportsImages)
+            assertEquals("Images can only be added when replying from the post", viewModel.uiState.value.imagesDisabledReason)
         }
 
     @Test
-    fun canAddImages_onlyWhereTheSubredditAllowsUploads() =
+    fun imagesDisabledReason_onlyWhereTheSubredditAllowsUploads() =
         runTest {
             val viewModel = viewModel()
-            assertTrue(viewModel.uiState.value.canAddImages)
+            assertNull(viewModel.uiState.value.imagesDisabledReason)
 
             viewModel.setCommentSubreddit(createTestSubreddit(allowedMediaInComments = setOf("animated")))
-            assertTrue(viewModel.uiState.value.canAddImages)
+            assertNull(viewModel.uiState.value.imagesDisabledReason)
 
-            // The button still shows, disabled.
-            viewModel.setCommentSubreddit(createTestSubreddit(allowedMediaInComments = setOf("giphy", "video")))
-            assertFalse(viewModel.uiState.value.canAddImages)
-            assertTrue(viewModel.uiState.value.showsImageButton)
+            viewModel.setCommentSubreddit(
+                createTestSubreddit(displayNamePrefixed = "r/AskReddit", allowedMediaInComments = setOf("giphy", "video")),
+            )
+            assertEquals("Inline images are disabled in r/AskReddit", viewModel.uiState.value.imagesDisabledReason)
 
-            // Not known yet, so there's no button.
             viewModel.setCommentSubreddit(null)
-            assertFalse(viewModel.uiState.value.canAddImages)
-            assertFalse(viewModel.uiState.value.showsImageButton)
-        }
-
-    @Test
-    fun explainImagesDisabled_namesTheSubreddit() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.setCommentSubreddit(createTestSubreddit(displayNamePrefixed = "r/AskReddit", allowedMediaInComments = setOf("video")))
-
-            viewModel.explainImagesDisabled()
-
-            assertEquals("Inline images are disabled in r/AskReddit", viewModel.uiState.value.imageMessage)
+            assertEquals("It isn't known yet if this subreddit allows images", viewModel.uiState.value.imagesDisabledReason)
         }
 
     // ==================== Posting ====================

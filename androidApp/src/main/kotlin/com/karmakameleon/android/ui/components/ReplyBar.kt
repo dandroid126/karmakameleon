@@ -51,6 +51,7 @@ fun ReplyBar(
     onReplyTextChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onCancel: () -> Unit,
+    images: ReplyImageActions,
     modifier: Modifier = Modifier,
     placeholder: String = "Write a reply...",
     // Drafts and quoting are only shown with showDraftControls, which the post screen's composer sets.
@@ -59,7 +60,6 @@ fun ReplyBar(
     onQuote: () -> Unit = {},
     hasDraft: Boolean = false,
     showDraftControls: Boolean = false,
-    images: ReplyImageActions? = null,
 ) {
     val field = remember { ReplyFieldRef() }
     val formatting = remember { ReplyFormattingState(field) }
@@ -84,7 +84,7 @@ fun ReplyBar(
                 IconButton(onClick = onCancel) {
                     Icon(Icons.Default.Close, contentDescription = "Cancel")
                 }
-                if (images?.showsButton == true) AddImageButton(images, onInsert = field::insert)
+                AddImageButton(images, onInsert = field::insert)
                 MarkdownHelperButton(checked = formatting.barShown, onCheckedChange = { formatting.barShown = it })
                 ReplyBarTextActions(
                     canSaveDraft = replyText.isNotBlank(),
@@ -99,7 +99,7 @@ fun ReplyBar(
                     Icon(Icons.AutoMirrored.Default.Send, contentDescription = "Send")
                 }
             }
-            images?.let { ReplyImageTray(it, replyText) }
+            ReplyImageTray(images, replyText)
             ReplyEditor(
                 replyText = replyText,
                 onReplyTextChange = onReplyTextChange,
@@ -118,7 +118,7 @@ private fun ReplyFormattingDialogs(
     formatting: ReplyFormattingState,
     field: ReplyFieldRef,
     replyText: String,
-    images: ReplyImageActions?,
+    images: ReplyImageActions,
     onSubmit: () -> Unit,
 ) {
     formatting.linkTarget?.let { target ->
@@ -127,7 +127,7 @@ private fun ReplyFormattingDialogs(
     if (formatting.previewing) {
         ReplyPreviewDialog(
             replyText = replyText,
-            images = images?.images.orEmpty(),
+            images = images.images,
             onSend = {
                 formatting.closePreview(focusField = false)
                 onSubmit()
@@ -180,7 +180,7 @@ private fun ReplyEditor(
     onReplyTextChange: (String) -> Unit,
     placeholder: String,
     field: ReplyFieldRef,
-    images: ReplyImageActions?,
+    images: ReplyImageActions,
 ) {
     val currentImages by rememberUpdatedState(images)
     SpellCheckedTextField(
@@ -188,10 +188,10 @@ private fun ReplyEditor(
         onValueChange = onReplyTextChange,
         placeholder = placeholder,
         fieldRef = field,
-        acceptsImages = images != null,
+        acceptsImages = images.attachImage != null,
         // Where replies can't have images, a keyboard GIF that comes with a link goes in as the link.
         onReceiveImage = { uri, mimeType, linkUrl ->
-            currentImages?.attachImage(uri.toString(), mimeType, linkUrl) ?: linkUrl?.let { imageLink(mimeType, it) }
+            currentImages.attachImage?.invoke(uri.toString(), mimeType, linkUrl) ?: linkUrl?.let { imageLink(mimeType, it) }
         },
         modifier =
             Modifier

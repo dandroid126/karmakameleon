@@ -2,6 +2,7 @@ package com.karmakameleon.android.ui.post
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.captureScreen
 import com.karmakameleon.android.testing.clickWithoutRipple
@@ -9,6 +10,8 @@ import com.karmakameleon.android.testing.postListing
 import com.karmakameleon.android.testing.saveScreenshot
 import com.karmakameleon.android.testing.showScreen
 import com.karmakameleon.android.ui.components.FakeImagesRule
+import com.karmakameleon.android.ui.profile.OWN_USERNAME
+import com.karmakameleon.android.ui.profile.loadOwnAccount
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -50,5 +53,17 @@ class PostDetailScreenScreenshotTest {
         composeRule.showScreen { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }
         composeRule.onNodeWithContentDescription("Reply").clickWithoutRipple()
         composeRule.saveScreenshot("post_detail_screen_replying")
+    }
+
+    // Images can't be added in an edit, so the image button is grayed out.
+    @Test
+    fun editing() {
+        val ownComment = postListing("post_with_comments.json").replace("\"author\": \"user25\"", "\"author\": \"$OWN_USERNAME\"")
+        fakeReddit.reddit.respond(POST_PATH, ownComment)
+        loadOwnAccount(fakeReddit)
+        composeRule.showScreen { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }
+        composeRule.onNodeWithText(FIRST_COMMENT, substring = true).clickWithoutRipple()
+        composeRule.onNodeWithContentDescription("Edit").clickWithoutRipple()
+        composeRule.saveScreenshot("post_detail_screen_editing")
     }
 }

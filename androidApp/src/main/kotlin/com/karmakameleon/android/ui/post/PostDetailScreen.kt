@@ -274,7 +274,6 @@ private fun PostDetailViewModel.replyActions(
     attachImageFromUrl = commentViewModel::attachImageFromUrl,
     retryImage = commentViewModel::retryImage,
     removeImage = commentViewModel::removeImage,
-    explainImagesDisabled = commentViewModel::explainImagesDisabled,
 )
 
 // Voting again in the same direction removes the vote.

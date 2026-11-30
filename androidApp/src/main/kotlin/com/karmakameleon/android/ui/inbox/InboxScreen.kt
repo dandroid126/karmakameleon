@@ -46,6 +46,7 @@ import com.karmakameleon.android.navigation.NavigationHandler
 import com.karmakameleon.android.ui.components.MessageActions
 import com.karmakameleon.android.ui.components.MessageItem
 import com.karmakameleon.android.ui.components.ReplyBar
+import com.karmakameleon.android.ui.components.ReplyImageActions
 import com.karmakameleon.android.ui.components.UniversalTopAppBar
 import com.karmakameleon.shared.domain.model.InboxFilter
 import com.karmakameleon.shared.domain.model.Message
@@ -89,6 +90,7 @@ fun InboxScreen(
                     onReplyTextChange = viewModel::setReplyText,
                     onSubmit = viewModel::submitReply,
                     onCancel = viewModel::cancelReply,
+                    images = ReplyImageActions(disabledReason = uiState.imagesDisabledReason),
                 )
             }
         },

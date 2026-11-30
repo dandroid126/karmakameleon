@@ -48,19 +48,36 @@ data class CommentUiState(
     // Whether images can be uploaded from this screen at all.
     val supportsImages: Boolean = false,
 ) {
-    /**
-     * Whether to show the button that adds an image: when replying, not editing, once it's known what the subreddit
-     * allows. Where it allows no uploads, the button looks disabled; see [canAddImages].
-     */
-    val showsImageButton: Boolean
-        get() = supportsImages && replyingTo != null && editingCommentId == null && commentSubreddit != null
-
-    /** Whether the image button adds an image: where the subreddit allows some kind of upload. */
-    val canAddImages: Boolean
+    /** Why the button that adds an image is disabled, or null where it's enabled: where the subreddit allows some kind of upload. */
+    val imagesDisabledReason: String?
         get() =
-            showsImageButton &&
-                commentSubreddit?.let { it.allowsCommentImage("image/jpeg") || it.allowsCommentImage("image/gif") } == true
+            when {
+                editingCommentId != null -> {
+                    IMAGES_NOT_IN_EDITS
+                }
+
+                !supportsImages -> {
+                    IMAGES_ONLY_FROM_POST
+                }
+
+                commentSubreddit == null -> {
+                    "It isn't known yet if this subreddit allows images"
+                }
+
+                !commentSubreddit.allowsCommentImage("image/jpeg") && !commentSubreddit.allowsCommentImage("image/gif") -> {
+                    "Inline images are disabled in ${commentSubreddit.displayNamePrefixed}"
+                }
+
+                else -> {
+                    null
+                }
+            }
 }
+
+private const val IMAGES_NOT_IN_EDITS = "Images can't be added while editing a comment"
+
+/** Why images can't be added to a reply to a comment on a screen that doesn't support them, like a profile. */
+internal const val IMAGES_ONLY_FROM_POST = "Images can only be added when replying from the post"
 
 /**
  * A comment thread and the reply or edit being written in it. Shows the comments with the user's votes and saves from
@@ -397,12 +414,6 @@ class CommentViewModel(
         _uiState.update { it.copy(commentSubreddit = subreddit) }
     }
 
-    /** Tells the user why the image button is disabled. */
-    fun explainImagesDisabled() {
-        val subreddit = _uiState.value.commentSubreddit ?: return
-        _uiState.update { it.copy(imageMessage = "Inline images are disabled in ${subreddit.displayNamePrefixed}") }
-    }
-
     fun clearImageMessage() {
         _uiState.update { it.copy(imageMessage = null) }
     }
@@ -455,7 +466,7 @@ class CommentViewModel(
         val kind = if (isGif(mimeType)) "GIFs" else "images"
         return when {
             state.editingCommentId != null -> {
-                "Images can't be added while editing a comment"
+                IMAGES_NOT_IN_EDITS
             }
 
             !state.supportsImages || state.replyingTo == null -> {
