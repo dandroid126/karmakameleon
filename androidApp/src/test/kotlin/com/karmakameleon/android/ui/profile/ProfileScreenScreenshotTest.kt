@@ -1,6 +1,7 @@
 package com.karmakameleon.android.ui.profile
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import com.karmakameleon.android.testing.FakeRedditRule
@@ -51,6 +52,25 @@ class ProfileScreenScreenshotTest {
         showOwnProfile()
         composeRule.onNodeWithText("Comments").clickWithoutRipple()
         composeRule.saveScreenshot("profile_screen_comments")
+    }
+
+    private fun showCommentAction(description: String) {
+        showOwnProfile()
+        composeRule.onNodeWithText("Comments").clickWithoutRipple()
+        composeRule.onNodeWithText(OWN_COMMENT, substring = true).clickWithoutRipple()
+        composeRule.onNodeWithContentDescription(description).clickWithoutRipple()
+    }
+
+    @Test
+    fun replying() {
+        showCommentAction("Reply")
+        composeRule.saveScreenshot("profile_screen_replying")
+    }
+
+    @Test
+    fun editing() {
+        showCommentAction("Edit")
+        composeRule.saveScreenshot("profile_screen_editing")
     }
 
     @Test

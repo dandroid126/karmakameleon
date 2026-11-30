@@ -9,6 +9,7 @@ import com.karmakameleon.shared.data.repository.UserRepository
 import com.karmakameleon.shared.data.repository.withChanges
 import com.karmakameleon.shared.domain.model.InboxFilter
 import com.karmakameleon.shared.domain.model.Message
+import com.karmakameleon.shared.ui.comment.IMAGES_ONLY_FROM_POST
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +29,11 @@ data class InboxUiState(
     val selectedMessageId: String? = null,
     val replyingToMessage: Message? = null,
     val replyText: String = "",
-)
+) {
+    /** Why the reply can't have images. */
+    val imagesDisabledReason: String
+        get() = if (replyingToMessage?.wasComment == true) IMAGES_ONLY_FROM_POST else "Images can't be added to messages"
+}
 
 class InboxViewModel(
     private val messageRepository: MessageRepository,

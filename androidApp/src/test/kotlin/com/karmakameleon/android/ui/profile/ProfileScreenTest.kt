@@ -42,6 +42,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowToast
 
 // The comment in user_comments.json, which its author sees on their own profile.
 const val OWN_COMMENT = "Thanks for sharing this"
@@ -210,6 +211,16 @@ class ProfileScreenTest {
         composeRule.onNode(hasText("Comments") and hasAnyAncestor(isPopup())).performClick()
         composeRule.waitForIdle()
         assertEquals("comments", requests("/user/$OWN_USERNAME/saved").last().query()["type"])
+    }
+
+    @Test
+    fun imageButtonSaysWhyItsDisabled() {
+        showOwnProfile()
+        composeRule.onNodeWithText("Comments").performClick()
+        composeRule.onNodeWithText(OWN_COMMENT, substring = true).performClick()
+        composeRule.onNodeWithContentDescription("Reply").performClick()
+        composeRule.onNodeWithContentDescription("Add image, disabled").performClick()
+        assertEquals("Images can only be added when replying from the post", ShadowToast.getTextOfLatestToast())
     }
 
     @Test

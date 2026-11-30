@@ -39,7 +39,7 @@ class ReplyBarScreenshotTest {
 
     private fun show(
         replyText: String,
-        images: ReplyImageActions?,
+        images: ReplyImageActions,
         darkTheme: Boolean = false,
     ) {
         composeRule.setContent {
@@ -127,21 +127,16 @@ class ReplyBarScreenshotTest {
 
     private fun images(
         images: List<ReplyImage> = emptyList(),
-        canAddImages: Boolean = true,
+        disabledReason: String? = null,
     ) = ReplyImageActions(
         images = images,
-        showsButton = true,
-        canAddImages = canAddImages,
-        explainDisabled = {},
+        disabledReason = disabledReason,
         attachImage = { _, _, _ -> null },
-        attachImageFromUrl = { null },
-        retryImage = {},
-        removeImage = {},
     )
 
-    // Where the subreddit allows no uploads, the image button is grayed out.
+    // Where images can't be added, the image button is grayed out.
     @Test
-    fun imagesDisabled() = capture("reply_bar_images_disabled", replyText = "", images = images(canAddImages = false))
+    fun imagesDisabled() = capture("reply_bar_images_disabled", replyText = "", images = images(disabledReason = "No images here"))
 
     @Test
     fun withImages() {

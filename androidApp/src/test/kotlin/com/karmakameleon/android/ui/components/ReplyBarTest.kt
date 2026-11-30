@@ -57,7 +57,7 @@ class ReplyBarTest {
 
     private fun show(
         text: String = "",
-        images: ReplyImageActions? = null,
+        images: ReplyImageActions = ReplyImageActions(disabledReason = "No images here"),
     ) {
         replyText = text
         composeRule.setContent {
@@ -283,13 +283,8 @@ class ReplyBarTest {
     private fun images() =
         ReplyImageActions(
             images = listOf(ReplyImage("img-1", ReplyImageStatus.Uploading, photo)),
-            showsButton = true,
-            canAddImages = true,
-            explainDisabled = {},
+            disabledReason = null,
             attachImage = { _, _, _ -> null },
-            attachImageFromUrl = { null },
-            retryImage = {},
-            removeImage = {},
         )
 
     @Test

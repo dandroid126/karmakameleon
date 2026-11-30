@@ -158,6 +158,15 @@ class InboxScreenTest {
     }
 
     @Test
+    fun imageButtonSaysWhyItsDisabled() {
+        showInbox()
+        composeRule.onNodeWithText(FIRST_MESSAGE).performClick()
+        composeRule.onNodeWithContentDescription("Reply").performClick()
+        composeRule.onNodeWithContentDescription("Add image, disabled").performClick()
+        assertEquals("Images can only be added when replying from the post", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
     fun blockingAsksFirst() {
         showInbox()
         composeRule.onNodeWithText(FIRST_MESSAGE).performClick()

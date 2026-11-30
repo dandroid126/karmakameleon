@@ -61,7 +61,10 @@ class PostDetailScreenImageTest {
     private val reddit get() = fakeReddit.reddit
 
     // Shows the post, in a subreddit whose comments allow these media, and starts a reply to it.
-    private fun startReply(allowedMedia: String = """"static", "animated"""") {
+    private fun startReply(
+        allowedMedia: String = """"static", "animated"""",
+        subredditStatus: HttpStatusCode = HttpStatusCode.OK,
+    ) {
         reddit.respond(POST_PATH, postListing("post_with_comments.json"))
         reddit.respond(
             "/r/nba/about",
@@ -69,6 +72,7 @@ class PostDetailScreenImageTest {
             {"kind": "t5", "data": {"id": "2qo4s", "name": "t5_2qo4s", "display_name": "nba", "display_name_prefixed": "r/nba",
              "title": "NBA", "created": 1.0, "created_utc": 1.0, "url": "/r/nba/", "allowed_media_in_comments": [$allowedMedia]}}
             """.trimIndent(),
+            subredditStatus,
         )
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
@@ -113,11 +117,21 @@ class PostDetailScreenImageTest {
     fun addImageButtonIsDisabledWhereTheSubredditAllowsNoUploads() {
         startReply(allowedMedia = """"giphy", "video"""")
 
-        composeRule.onNodeWithContentDescription("Add image, disabled in this subreddit").performClick()
+        composeRule.onNodeWithContentDescription("Add image, disabled").performClick()
         composeRule.waitForIdle()
 
         assertEquals("Inline images are disabled in r/nba", ShadowToast.getTextOfLatestToast())
         composeRule.onNodeWithText("Choose from device").assertDoesNotExist()
+    }
+
+    @Test
+    fun addImageButtonIsDisabledWhileTheSubredditIsntKnown() {
+        startReply(subredditStatus = HttpStatusCode.InternalServerError)
+
+        composeRule.onNodeWithContentDescription("Add image, disabled").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals("It isn't known yet if this subreddit allows images", ShadowToast.getTextOfLatestToast())
     }
 
     @Test
