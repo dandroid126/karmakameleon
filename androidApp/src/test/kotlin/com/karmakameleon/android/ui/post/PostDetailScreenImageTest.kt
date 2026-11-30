@@ -125,13 +125,13 @@ class PostDetailScreenImageTest {
     }
 
     @Test
-    fun addImageButtonIsDisabledWhileTheSubredditIsntKnown() {
+    fun addImageButtonIsDisabledWhereTheSubredditIsntKnown() {
         startReply(subredditStatus = HttpStatusCode.InternalServerError)
 
         composeRule.onNodeWithContentDescription("Add image, disabled").performClick()
         composeRule.waitForIdle()
 
-        assertEquals("It isn't known yet if this subreddit allows images", ShadowToast.getTextOfLatestToast())
+        assertEquals("It isn't known if this subreddit allows images", ShadowToast.getTextOfLatestToast())
     }
 
     @Test

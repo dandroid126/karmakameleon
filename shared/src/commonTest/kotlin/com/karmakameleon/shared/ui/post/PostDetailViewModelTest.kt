@@ -294,6 +294,27 @@ class PostDetailViewModelTest {
         }
 
     @Test
+    fun startingAReply_loadsWhatTheSubredditAllowsAgainIfThatFailed() =
+        runTest {
+            val userRepo = UserRepository(fakeApi, authManager)
+            userRepo.handleAuthCallback("code")
+            fakeApi.subredditResult = null
+            val viewModel = createViewModel(userRepo = userRepo)
+            advanceUntilIdle()
+            assertNull(viewModel.commentViewModel.uiState.value.commentSubreddit)
+
+            fakeApi.subredditResult = createTestSubreddit(displayName = "kotlin")
+            viewModel.commentViewModel.setReplyingTo("t3_abc123")
+            advanceUntilIdle()
+
+            assertEquals(
+                "kotlin",
+                viewModel.commentViewModel.uiState.value.commentSubreddit
+                    ?.displayName,
+            )
+        }
+
+    @Test
     fun init_loggedOut() =
         runTest {
             val viewModel = createViewModel()

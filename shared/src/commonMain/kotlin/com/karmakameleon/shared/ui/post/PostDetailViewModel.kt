@@ -18,7 +18,10 @@ import com.karmakameleon.shared.ui.comment.FlatCommentItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -108,11 +111,17 @@ class PostDetailViewModel(
     }
 
     // What the subreddit allows in comments, which decides whether replies can have images. Only a logged-in user replies.
+    // If that fails, it's tried again each time a reply starts.
     private fun loadCommentMediaRules() {
         val repository = subredditRepository ?: return
         viewModelScope.launch {
             userRepository.isLoggedIn.first { it }
             repository.getSubreddit(subreddit).onSuccess(commentViewModel::setCommentSubreddit)
+            commentViewModel.uiState.map { it.replyingTo }.distinctUntilChanged().filterNotNull().collect {
+                if (commentViewModel.uiState.value.commentSubreddit == null) {
+                    repository.getSubreddit(subreddit).onSuccess(commentViewModel::setCommentSubreddit)
+                }
+            }
         }
     }
 
