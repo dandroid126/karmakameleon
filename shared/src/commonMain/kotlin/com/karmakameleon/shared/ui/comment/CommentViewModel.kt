@@ -61,7 +61,7 @@ data class CommentUiState(
                 }
 
                 commentSubreddit == null -> {
-                    "It isn't known yet if this subreddit allows images"
+                    "It isn't known if this subreddit allows images"
                 }
 
                 !commentSubreddit.allowsCommentImage("image/jpeg") && !commentSubreddit.allowsCommentImage("image/gif") -> {

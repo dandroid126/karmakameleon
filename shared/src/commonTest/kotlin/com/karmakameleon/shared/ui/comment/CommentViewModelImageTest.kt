@@ -326,7 +326,7 @@ class CommentViewModelImageTest {
             assertEquals("Inline images are disabled in r/AskReddit", viewModel.uiState.value.imagesDisabledReason)
 
             viewModel.setCommentSubreddit(null)
-            assertEquals("It isn't known yet if this subreddit allows images", viewModel.uiState.value.imagesDisabledReason)
+            assertEquals("It isn't known if this subreddit allows images", viewModel.uiState.value.imagesDisabledReason)
         }
 
     // ==================== Posting ====================
