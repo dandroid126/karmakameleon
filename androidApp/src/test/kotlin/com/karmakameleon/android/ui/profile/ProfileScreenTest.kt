@@ -1,5 +1,8 @@
 package com.karmakameleon.android.ui.profile
 
+import android.os.Looper
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -19,6 +22,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.assertTopIsInList
 import com.karmakameleon.android.testing.lastPage
@@ -28,9 +33,11 @@ import com.karmakameleon.android.ui.components.FakeImagesRule
 import com.karmakameleon.android.ui.feed.FIRST_POST_TITLE
 import com.karmakameleon.android.ui.feed.LAST_POST_TITLE
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
+import com.karmakameleon.shared.data.api.AuthManager
 import com.karmakameleon.shared.testing.form
 import com.karmakameleon.shared.testing.query
 import com.karmakameleon.shared.testing.readFixture
+import com.karmakameleon.shared.ui.profile.ProfileViewModel
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -41,7 +48,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowToast
 
 // The comment in user_comments.json, which its author sees on their own profile.
@@ -60,11 +69,15 @@ class ProfileScreenTest {
 
     private val calls = mutableListOf<String>()
 
-    private fun showProfile(username: String?) {
+    private fun showProfile(
+        username: String?,
+        viewModel: ProfileViewModel = GlobalContext.get().get(),
+    ) {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
                 ProfileScreen(
                     username = username,
+                    viewModel = viewModel,
                     onBackClick = { calls += "back" },
                     onPostClick = { subreddit, id -> calls += "post $subreddit $id" },
                     onSubredditClick = { calls += "subreddit $it" },
@@ -101,18 +114,78 @@ class ProfileScreenTest {
     }
 
     // The client ID is hidden like a password, so it doesn't show up in screenshots, until it's revealed. Only the
-    // shown text is checked: hasText also matches the input itself, which is the real ID.
+    // laid out text is checked: the field's semantics hold the real ID either way.
     @Test
     fun clientIdIsHiddenUntilRevealed() {
         showProfile(username = null)
         val field = composeRule.onNode(hasSetTextAction() and hasText("Reddit Client ID"))
-        val shownText = { field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text }
+        val shownText = {
+            val layouts = mutableListOf<TextLayoutResult>()
+            field
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+                ?.invoke(layouts)
+            layouts
+                .single()
+                .layoutInput.text.text
+        }
         field.performTextInput("client-id")
         assertEquals("•".repeat("client-id".length), shownText())
         composeRule.onNodeWithContentDescription("Show client ID").performClick()
         assertEquals("client-id", shownText())
         composeRule.onNodeWithContentDescription("Hide client ID").performClick()
         assertEquals("•".repeat("client-id".length), shownText())
+    }
+
+    private fun clientIdField() = composeRule.onNode(hasSetTextAction() and hasText("Reddit Client ID"))
+
+    private fun clientIdInField() = clientIdField().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    private fun savedClientId() = composeRule.runOnIdle { GlobalContext.get().get<AuthManager>().getClientId() }
+
+    @Test
+    fun clientId_typed_isSaved_andTakesTheViewModelsWhenItChanges() {
+        val viewModel = GlobalContext.get().get<ProfileViewModel>()
+        showProfile(username = null, viewModel = viewModel)
+        clientIdField().performTextInput("client-id")
+        assertEquals("client-id", savedClientId())
+        assertEquals("client-id", clientIdInField())
+
+        // As when a backup is restored.
+        composeRule.runOnIdle { viewModel.setClientId("restored-id") }
+        assertEquals("restored-id", clientIdInField())
+    }
+
+    @Test
+    fun clientId_leavesOutWhitespace_likeTheSavedOne() {
+        showProfile(username = null)
+        clientIdField().performTextInput(" client id\n")
+        assertEquals("clientid", clientIdInField())
+        assertEquals("clientid", savedClientId())
+    }
+
+    // Two edits in one frame, each given to the view model before the screen shows the next client ID: the second
+    // edit equals the client ID the screen still has from before both, and it's saved all the same. Sending the
+    // snapshots' changes, running the main thread and moving the clock less than a frame hands each edit to the field
+    // without a frame.
+    @Test
+    fun clientId_editedTwiceInOneFrame_savesTheLastEdit() {
+        showProfile(username = null)
+        clientIdField().performTextInput("a")
+        val setText = clientIdField().fetchSemanticsNode().config[SemanticsActions.SetText].action!!
+        composeRule.mainClock.autoAdvance = false
+        setText(AnnotatedString("ab"))
+        Snapshot.sendApplyNotifications()
+        shadowOf(Looper.getMainLooper()).idle()
+        composeRule.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
+        setText(AnnotatedString("a"))
+        Snapshot.sendApplyNotifications()
+        shadowOf(Looper.getMainLooper()).idle()
+        composeRule.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
+        composeRule.mainClock.autoAdvance = true
+        assertEquals("a", clientIdInField())
+        assertEquals("a", savedClientId())
     }
 
     @Test

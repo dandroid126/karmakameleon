@@ -245,7 +245,6 @@ private fun GoToSubreddit(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text("Go to r/$name", fontWeight = FontWeight.Medium) },
         leadingContent = {
             Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 Icon(
@@ -256,7 +255,7 @@ private fun GoToSubreddit(
             }
         },
         modifier = Modifier.clickable(onClick = onClick),
-    )
+    ) { Text("Go to r/$name", fontWeight = FontWeight.Medium) }
 }
 
 // The keyboard's action key opens the subreddit named by the query, like the "Go to" row. It also closes the keyboard,
@@ -436,12 +435,6 @@ private fun SubredditListItem(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = {
-            Text(
-                text = subreddit.displayNamePrefixed,
-                fontWeight = FontWeight.Medium,
-            )
-        },
         supportingContent = {
             Text("${formatNumber(subreddit.subscribers.toInt())} members")
         },
@@ -482,5 +475,10 @@ private fun SubredditListItem(
             }
         },
         modifier = Modifier.clickable(onClick = onClick),
-    )
+    ) {
+        Text(
+            text = subreddit.displayNamePrefixed,
+            fontWeight = FontWeight.Medium,
+        )
+    }
 }

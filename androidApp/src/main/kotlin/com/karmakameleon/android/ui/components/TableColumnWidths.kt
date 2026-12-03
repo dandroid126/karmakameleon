@@ -7,10 +7,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.MultiParagraphIntrinsics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.resolveDefaults
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -37,6 +39,7 @@ internal data class TableTextEnvironment(
     val density: Density,
     val layoutDirection: LayoutDirection,
     val fontFamilyResolver: FontFamily.Resolver,
+    val localeList: LocaleList,
 )
 
 /**
@@ -131,6 +134,7 @@ private fun cellIntrinsics(
         fontFamilyResolver = environment.fontFamilyResolver,
         // Like Text's default, which the cells use.
         softWrap = true,
+        defaultLocaleList = environment.localeList,
     )
 
 // Like Text, which rounds its intrinsic widths up to whole pixels.
@@ -158,12 +162,13 @@ internal fun MeasureTablesAhead(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val fontFamilyResolver = LocalFontFamilyResolver.current
+    val localeList = LocalLocaleList.current
     val currentTexts by rememberUpdatedState(texts)
-    LaunchedEffect(key, style, density, layoutDirection, fontFamilyResolver) {
+    LaunchedEffect(key, style, density, layoutDirection, fontFamilyResolver, localeList) {
         val tables =
             currentTexts().flatMap { textBlocks ->
                 tablesIn(textBlocks, style).map { (table, tableStyle) ->
-                    table to TableTextEnvironment(tableStyle, density, layoutDirection, fontFamilyResolver)
+                    table to TableTextEnvironment(tableStyle, density, layoutDirection, fontFamilyResolver, localeList)
                 }
             }
         columnWidths.measure(tables)

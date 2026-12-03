@@ -7,9 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,7 @@ class TableColumnWidthsTest {
             Density(1f),
             LayoutDirection.Ltr,
             createFontFamilyResolver(RuntimeEnvironment.getApplication()),
+            LocaleList("en-US"),
         )
 
     // Styles, links, a spoiler, superscript, an image, an empty and a missing cell, a table too wide for the screen,
@@ -89,7 +92,8 @@ class TableColumnWidthsTest {
                 CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides layoutDirection) {
                     style = MaterialTheme.typography.bodyMedium
                     val resolver = LocalFontFamilyResolver.current
-                    environment = { TableTextEnvironment(it, density, layoutDirection, resolver) }
+                    val localeList = LocalLocaleList.current
+                    environment = { TableTextEnvironment(it, density, layoutDirection, resolver, localeList) }
                     MarkdownText(blocks = blocks, style = style, modifier = Modifier.width(360.dp))
                 }
             }
@@ -124,7 +128,13 @@ class TableColumnWidthsTest {
             KarmaKameleonTheme(dynamicColor = false) {
                 val style = MaterialTheme.typography.bodyMedium
                 environment =
-                    TableTextEnvironment(style, LocalDensity.current, LocalLayoutDirection.current, LocalFontFamilyResolver.current)
+                    TableTextEnvironment(
+                        style,
+                        LocalDensity.current,
+                        LocalLayoutDirection.current,
+                        LocalFontFamilyResolver.current,
+                        LocalLocaleList.current,
+                    )
                 MeasureTablesAhead(key = blocks, style = style) { listOf(blocks) }
             }
         }

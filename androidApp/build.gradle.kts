@@ -9,7 +9,9 @@ plugins {
 
 android {
     namespace = "com.karmakameleon.android"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.karmakameleon.android"
@@ -166,6 +168,7 @@ dependencies {
     // calls InputManager.getInstance(). Android 17 removed it, so tests on Robolectric's Android 17 runtime fail
     // without a newer Espresso.
     testImplementation(libs.espresso.core)
+    testImplementation(libs.espresso.idling.resource)
     testImplementation(libs.hamcrest.core)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

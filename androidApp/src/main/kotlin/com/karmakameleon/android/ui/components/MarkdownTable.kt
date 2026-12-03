@@ -54,6 +54,7 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.onClick
@@ -386,8 +387,9 @@ private fun rememberTableTextEnvironment(style: TextStyle): TableTextEnvironment
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val fontFamilyResolver = LocalFontFamilyResolver.current
-    return remember(style, density, layoutDirection, fontFamilyResolver) {
-        TableTextEnvironment(style, density, layoutDirection, fontFamilyResolver)
+    val localeList = LocalLocaleList.current
+    return remember(style, density, layoutDirection, fontFamilyResolver, localeList) {
+        TableTextEnvironment(style, density, layoutDirection, fontFamilyResolver, localeList)
     }
 }
 

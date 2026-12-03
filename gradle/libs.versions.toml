@@ -1,6 +1,6 @@
 [versions]
-agp = "9.5.2"
-composeBom = "2026.09.00"
+agp = "9.5.3"
+composeBom = "2026.11.01"
 kotlin = "2.4.21"
 compose-multiplatform = "1.12.2"
 androidx-activityCompose = "1.13.0"
@@ -117,6 +117,7 @@ hamcrest-core = { module = "org.hamcrest:hamcrest-core", version.ref = "hamcrest
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
+espresso-idling-resource = { module = "androidx.test.espresso:espresso-idling-resource", version.ref = "espresso" }
 multiplatform-settings-test = { module = "com.russhwolf:multiplatform-settings-test", version.ref = "multiplatform-settings-test" }
 
 # YouTube Player

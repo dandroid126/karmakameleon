@@ -1,11 +1,14 @@
 package com.karmakameleon.android.ui.components
 
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -24,7 +27,10 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.core.view.children
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.IdlingRegistry
+import androidx.test.espresso.IdlingResource
 import androidx.test.espresso.matcher.ViewMatchers.withHint
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.data.media.ImageFile
@@ -36,10 +42,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class ReplyBarTest {
@@ -51,6 +61,9 @@ class ReplyBarTest {
 
     @get:Rule
     val fakeImages = FakeImagesRule()
+
+    @get:Rule
+    val dialogLayout: TestRule = DialogLayoutRule()
 
     private var replyText by mutableStateOf("")
     private val sent = mutableListOf<String>()
@@ -315,3 +328,40 @@ class ReplyBarTest {
 }
 
 private const val FRAMES_TO_SETTLE = 10
+
+// Text with a link in a dialog is laid out again once it's drawn, and Robolectric doesn't draw a dialog's window, so
+// that layout would stay pending and Compose would never get idle. While the tests wait for Compose to get idle, this
+// lays out each window's Compose views, as drawing them would on a device. The preview's text shows up whenever its
+// markdown is parsed, off the main thread, so it can't be done once at a fixed point in a test.
+private class DialogLayoutRule : TestWatcher() {
+    private val layOut =
+        object : IdlingResource {
+            override fun getName() = "DialogLayout"
+
+            override fun isIdleNow(): Boolean {
+                val windowManager =
+                    ReflectionHelpers.callStaticMethod<Any>(Class.forName("android.view.WindowManagerGlobal"), "getInstance")
+                ReflectionHelpers.getField<List<View>>(windowManager, "mViews").forEach { window ->
+                    window.composeViews().forEach { it.measureAndLayoutForTest() }
+                }
+                return true
+            }
+
+            override fun registerIdleTransitionCallback(callback: IdlingResource.ResourceCallback?) = Unit
+        }
+
+    override fun starting(description: Description) {
+        IdlingRegistry.getInstance().register(layOut)
+    }
+
+    override fun finished(description: Description) {
+        IdlingRegistry.getInstance().unregister(layOut)
+    }
+
+    private fun View.composeViews(): List<ViewRootForTest> =
+        when (this) {
+            is ViewRootForTest -> listOf(this)
+            is ViewGroup -> children.flatMap { it.composeViews() }.toList()
+            else -> emptyList()
+        }
+}

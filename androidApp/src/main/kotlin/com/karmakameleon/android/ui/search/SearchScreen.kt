@@ -447,7 +447,6 @@ private fun <T> ChoiceSheet(
             )
             choices.forEach { choice ->
                 ListItem(
-                    headlineContent = { Text(label(choice)) },
                     leadingContent =
                         if (choice == current) {
                             { Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary) }
@@ -455,7 +454,7 @@ private fun <T> ChoiceSheet(
                             null
                         },
                     modifier = Modifier.clickable { onSelect(choice) },
-                )
+                ) { Text(label(choice)) }
             }
         }
     }

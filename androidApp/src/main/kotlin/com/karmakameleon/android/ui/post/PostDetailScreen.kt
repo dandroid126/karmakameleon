@@ -51,12 +51,13 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -719,7 +720,11 @@ private fun CommentSortBottomSheet(
     onSelectSort: (CommentSort) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -745,15 +750,6 @@ private fun CommentSortBottomSheet(
                 val isActive = currentSort == sort
                 val isSuggested = sort == suggestedSort
                 ListItem(
-                    headlineContent = {
-                        Text(
-                            buildString {
-                                append(sort.displayName)
-                                if (isSuggested) append(" (suggested)")
-                            },
-                            color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        )
-                    },
                     trailingContent =
                         if (isActive) {
                             {
@@ -767,7 +763,15 @@ private fun CommentSortBottomSheet(
                             null
                         },
                     modifier = Modifier.clickable { onSelectSort(sort) },
-                )
+                ) {
+                    Text(
+                        buildString {
+                            append(sort.displayName)
+                            if (isSuggested) append(" (suggested)")
+                        },
+                        color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
     }

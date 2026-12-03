@@ -21,6 +21,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Login
@@ -41,6 +45,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
@@ -53,6 +58,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -63,6 +69,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,8 +79,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.karmakameleon.android.navigation.NavigationHandler
@@ -107,6 +112,7 @@ import com.karmakameleon.shared.ui.profile.ProfileTab
 import com.karmakameleon.shared.ui.profile.ProfileUiState
 import com.karmakameleon.shared.ui.profile.ProfileViewModel
 import com.karmakameleon.shared.ui.profile.SavedContentType
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -781,19 +787,53 @@ private fun LoginPrompt(
 }
 
 // Hidden like a password until revealed, so screenshots and screen recordings don't show it.
+private val DropWhitespace =
+    InputTransformation {
+        val text = asCharSequence()
+        if (text.any { it.isWhitespace() }) replace(0, length, text.filterNot { it.isWhitespace() })
+    }
+
 @Composable
 private fun ClientIdField(
     clientId: String,
     onClientIdChange: (String) -> Unit,
 ) {
     var showClientId by rememberSaveable { mutableStateOf(false) }
-    OutlinedTextField(
-        value = clientId,
-        onValueChange = onClientIdChange,
+    // The field keeps its own text and gives the view model each edit. It takes the view model's client ID when that
+    // changes there, as when a backup is restored, but not the field's own edits coming back: one can come back after a
+    // newer edit while typing, and taking it would undo that edit.
+    val state = rememberTextFieldState(clientId)
+    val currentClientId by rememberUpdatedState(clientId)
+    val currentOnClientIdChange by rememberUpdatedState(onClientIdChange)
+    LaunchedEffect(state) {
+        val sent = ArrayDeque<String>()
+        launch {
+            snapshotFlow { currentClientId }.collect { id ->
+                val sentIndex = sent.indexOf(id)
+                if (sentIndex >= 0) {
+                    // It and the edits before it have come back.
+                    repeat(sentIndex + 1) { sent.removeFirst() }
+                } else if (id != state.text.toString()) {
+                    sent.clear()
+                    state.setTextAndPlaceCursorAtEnd(id)
+                }
+            }
+        }
+        snapshotFlow { state.text.toString() }.collect { text ->
+            // The last edit sent, rather than the view model's client ID, which only changes here with the next frame.
+            if (text != (sent.lastOrNull() ?: currentClientId)) {
+                sent.addLast(text)
+                currentOnClientIdChange(text)
+            }
+        }
+    }
+    OutlinedSecureTextField(
+        state = state,
         label = { Text("Reddit Client ID") },
         placeholder = { Text("Enter your Reddit app client ID") },
-        singleLine = true,
-        visualTransformation = if (showClientId) VisualTransformation.None else PasswordVisualTransformation(),
+        // Without whitespace, like the client ID the view model keeps, so the field shows what's saved.
+        inputTransformation = DropWhitespace,
+        textObfuscationMode = if (showClientId) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         trailingIcon = {
             IconButton(onClick = { showClientId = !showClientId }) {
