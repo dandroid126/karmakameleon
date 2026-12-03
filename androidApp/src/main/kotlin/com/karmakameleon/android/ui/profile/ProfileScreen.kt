@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -786,6 +787,12 @@ private fun LoginPrompt(
 }
 
 // Hidden like a password until revealed, so screenshots and screen recordings don't show it.
+private val DropWhitespace =
+    InputTransformation {
+        val text = asCharSequence()
+        if (text.any { it.isWhitespace() }) replace(0, length, text.filterNot { it.isWhitespace() })
+    }
+
 @Composable
 private fun ClientIdField(
     clientId: String,
@@ -813,7 +820,8 @@ private fun ClientIdField(
             }
         }
         snapshotFlow { state.text.toString() }.collect { text ->
-            if (text != currentClientId) {
+            // The last edit sent, rather than the view model's client ID, which only changes here with the next frame.
+            if (text != (sent.lastOrNull() ?: currentClientId)) {
                 sent.addLast(text)
                 currentOnClientIdChange(text)
             }
@@ -823,6 +831,8 @@ private fun ClientIdField(
         state = state,
         label = { Text("Reddit Client ID") },
         placeholder = { Text("Enter your Reddit app client ID") },
+        // Without whitespace, like the client ID the view model keeps, so the field shows what's saved.
+        inputTransformation = DropWhitespace,
         textObfuscationMode = if (showClientId) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         trailingIcon = {
