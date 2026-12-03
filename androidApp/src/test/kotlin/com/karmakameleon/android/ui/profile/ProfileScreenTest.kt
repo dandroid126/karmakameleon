@@ -1,6 +1,6 @@
 package com.karmakameleon.android.ui.profile
 
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.assertTopIsInList
 import com.karmakameleon.android.testing.lastPage
@@ -101,12 +102,22 @@ class ProfileScreenTest {
     }
 
     // The client ID is hidden like a password, so it doesn't show up in screenshots, until it's revealed. Only the
-    // shown text is checked: hasText also matches the input itself, which is the real ID.
+    // laid out text is checked: the field's semantics hold the real ID either way.
     @Test
     fun clientIdIsHiddenUntilRevealed() {
         showProfile(username = null)
         val field = composeRule.onNode(hasSetTextAction() and hasText("Reddit Client ID"))
-        val shownText = { field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text }
+        val shownText = {
+            val layouts = mutableListOf<TextLayoutResult>()
+            field
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+                ?.invoke(layouts)
+            layouts
+                .single()
+                .layoutInput.text.text
+        }
         field.performTextInput("client-id")
         assertEquals("•".repeat("client-id".length), shownText())
         composeRule.onNodeWithContentDescription("Show client ID").performClick()

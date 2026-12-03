@@ -87,15 +87,6 @@ private fun MessageListItem(
     onUserClick: (String) -> Unit,
 ) {
     ListItem(
-        headlineContent = {
-            Text(
-                text = message.subject,
-                fontWeight = if (message.isNew) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = if (message.isNew) messageColors().newMessageColor else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
         supportingContent = {
             Column {
                 message.author?.let { author ->
@@ -132,7 +123,15 @@ private fun MessageListItem(
             )
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
+    ) {
+        Text(
+            text = message.subject,
+            fontWeight = if (message.isNew) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = if (message.isNew) messageColors().newMessageColor else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 private val MessageType.icon: ImageVector

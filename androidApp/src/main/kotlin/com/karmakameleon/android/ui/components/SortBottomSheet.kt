@@ -18,8 +18,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +70,7 @@ fun SortBottomSheet(
     onSelectTimeFilter: (TimeFilter) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     var showTimeFilter by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
@@ -127,7 +128,6 @@ private fun SortSheetOption(
 ) {
     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     ListItem(
-        headlineContent = { Text(text) },
         leadingContent = icon?.let { { Icon(imageVector = it, contentDescription = null, tint = color) } },
         trailingContent =
             if (showArrow) {
@@ -139,5 +139,5 @@ private fun SortSheetOption(
             },
         modifier = Modifier.clickable(onClick = onClick),
         colors = ListItemDefaults.colors(headlineColor = color),
-    )
+    ) { Text(text) }
 }

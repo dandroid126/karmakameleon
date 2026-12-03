@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -528,9 +529,18 @@ private fun VideoSeekBar(
     onSeek: (Long) -> Unit,
 ) {
     val mediaColors = mediaColors()
+    val fraction = if (duration > 0) position.toFloat() / duration.toFloat() else 0f
+    val sliderState = remember { SliderState(value = fraction) }
+    // The thumb follows the video, except while the user drags it.
+    SideEffect {
+        if (!sliderState.isDragging) sliderState.value = fraction
+    }
     Slider(
-        value = if (duration > 0) position.toFloat() / duration.toFloat() else 0f,
-        onValueChange = { fraction -> onSeek((fraction * duration).toLong()) },
+        state = sliderState,
+        onValueChange = { newFraction ->
+            sliderState.value = newFraction
+            onSeek((newFraction * duration).toLong())
+        },
         modifier = Modifier.fillMaxWidth().height(24.dp),
         colors =
             SliderDefaults.colors(
