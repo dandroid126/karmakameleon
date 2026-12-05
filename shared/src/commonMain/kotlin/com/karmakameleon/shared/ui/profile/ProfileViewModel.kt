@@ -15,6 +15,7 @@ import com.karmakameleon.shared.domain.model.Listing
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.TimeFilter
+import com.karmakameleon.shared.domain.model.Trophy
 import com.karmakameleon.shared.domain.model.User
 import com.karmakameleon.shared.ui.PagedList
 import com.karmakameleon.shared.ui.comment.CommentViewModel
@@ -36,6 +37,8 @@ data class ProfileUiState(
     val savedComments: PagedList<Comment> = PagedList(),
     val upvotedPosts: PagedList<Post> = PagedList(),
     val downvotedPosts: PagedList<Post> = PagedList(),
+    // The About tab's trophies. Empty until they load, and if they fail to, which leaves the section out.
+    val trophies: List<Trophy> = emptyList(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: String? = null,
@@ -106,6 +109,10 @@ class ProfileViewModel(
     // the profile it loaded in place of the one shown now.
     private var profileJob: Job? = null
 
+    // The user whose trophies were loaded or are loading, and that load, so opening the About tab again doesn't repeat it.
+    private var trophiesUsername: String? = null
+    private var trophiesJob: Job? = null
+
     // The load running for each list, so a newer one can replace it.
     private val listJobs = mutableMapOf<ListSource<*>, Job>()
 
@@ -133,6 +140,8 @@ class ProfileViewModel(
     fun clearAllData() {
         shownProfile = null
         profileJob?.cancel()
+        trophiesJob?.cancel()
+        trophiesUsername = null
         listJobs.values.forEach { it.cancel() }
         listJobs.clear()
         _uiState.value = initialState()
@@ -390,7 +399,9 @@ class ProfileViewModel(
         _uiState.update { it.copy(selectedTab = tab) }
         val username = getUsername() ?: return
         when (tab) {
-            ProfileTab.ABOUT -> { /* No loading needed */ }
+            ProfileTab.ABOUT -> {
+                if (trophiesUsername != username) loadTrophies(username)
+            }
 
             else -> {
                 sourcesFor(tab).filter { it.get(_uiState.value).items.isEmpty() }.forEach { load(it, username) }
@@ -442,6 +453,7 @@ class ProfileViewModel(
         when (val tab = _uiState.value.selectedTab) {
             ProfileTab.ABOUT -> {
                 if (_uiState.value.isOwnProfile) loadOwnProfile(forceRefresh = true) else loadUserProfile(username, forceRefresh = true)
+                loadTrophies(username)
             }
 
             // The lists keep their items, with the pull indicator spinning, until the new ones arrive.
@@ -454,6 +466,20 @@ class ProfileViewModel(
                 }
             }
         }
+    }
+
+    // A failure keeps the trophies already shown, if any: they only add to the About tab. Opening the tab again tries
+    // again, like an empty list or a profile that failed to load.
+    private fun loadTrophies(username: String) {
+        trophiesUsername = username
+        trophiesJob?.cancel()
+        trophiesJob =
+            viewModelScope.launch {
+                userRepository
+                    .getTrophies(username)
+                    .onSuccess { trophies -> _uiState.update { it.copy(trophies = trophies) } }
+                    .onFailure { trophiesUsername = null }
+            }
     }
 
     fun initiateLogin() {

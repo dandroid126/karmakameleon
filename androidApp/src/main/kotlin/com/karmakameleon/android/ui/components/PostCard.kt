@@ -575,8 +575,11 @@ fun RichFlairChip(
     }
 }
 
-fun formatTimeAgo(timestampSeconds: Long): String {
-    val age = System.currentTimeMillis().milliseconds - timestampSeconds.seconds
+fun formatTimeAgo(
+    timestampSeconds: Long,
+    nowMillis: Long = System.currentTimeMillis(),
+): String {
+    val age = nowMillis.milliseconds - timestampSeconds.seconds
     val days = age.inWholeDays
 
     return when {

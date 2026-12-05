@@ -12,6 +12,7 @@ import com.karmakameleon.shared.data.api.dto.PreviewDto
 import com.karmakameleon.shared.data.api.dto.RedditResponse
 import com.karmakameleon.shared.data.api.dto.SubredditDto
 import com.karmakameleon.shared.data.api.dto.ThingData
+import com.karmakameleon.shared.data.api.dto.TrophyListDto
 import com.karmakameleon.shared.data.api.dto.UserDto
 import com.karmakameleon.shared.data.api.dto.UserSubredditDto
 import com.karmakameleon.shared.data.repository.SettingsRepository
@@ -35,6 +36,7 @@ import com.karmakameleon.shared.domain.model.RedditVideo
 import com.karmakameleon.shared.domain.model.SearchSort
 import com.karmakameleon.shared.domain.model.Subreddit
 import com.karmakameleon.shared.domain.model.TimeFilter
+import com.karmakameleon.shared.domain.model.Trophy
 import com.karmakameleon.shared.domain.model.User
 import com.karmakameleon.shared.domain.model.UserSubreddit
 import com.karmakameleon.shared.domain.model.withProcessedMedia
@@ -577,7 +579,7 @@ internal class RedditParser(
             commentKarma = dto.commentKarma,
             totalKarma = dto.totalKarma,
             iconUrl = imageUrl(dto.iconImg) ?: imageUrl(dto.snoovatarImg),
-            bannerUrl = imageUrl(dto.subreddit?.bannerImg),
+            bannerUrl = dto.subreddit?.takeUnless { it.isDefaultBanner }?.let { imageUrl(it.bannerImg) },
             isGold = dto.isGold,
             isMod = dto.isMod,
             isVerified = dto.verified,
@@ -585,7 +587,21 @@ internal class RedditParser(
             isSuspended = dto.isSuspended,
             isEmployee = dto.isEmployee,
             subreddit = dto.subreddit?.let { mapUserSubreddit(it) },
+            snoovatarUrl = imageUrl(dto.snoovatarImg),
+            awarderKarma = dto.awarderKarma,
+            awardeeKarma = dto.awardeeKarma,
+            acceptsFollowers = dto.acceptFollowers,
         )
+
+    fun trophies(dto: TrophyListDto): List<Trophy> =
+        dto.trophies.map { it.data }.map { trophy ->
+            Trophy(
+                name = decodeHtmlEntities(trophy.name),
+                description = trophy.description?.takeIf { it.isNotBlank() }?.let(::decodeHtmlEntities),
+                iconUrl = imageUrl(trophy.icon70) ?: imageUrl(trophy.icon40),
+                grantedAt = trophy.grantedAt?.toLong(),
+            )
+        }
 
     private fun mapUserSubreddit(dto: UserSubredditDto): UserSubreddit =
         UserSubreddit(

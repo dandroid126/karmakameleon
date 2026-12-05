@@ -1,0 +1,46 @@
+{
+  "kind": "TrophyList",
+  "data": {
+    "trophies": [
+      {
+        "kind": "t6",
+        "data": {
+          "icon_70": "https://www.redditstatic.com/awards2/11_year_club-70.png",
+          "granted_at": null,
+          "url": null,
+          "icon_40": "https://www.redditstatic.com/awards2/11_year_club-40.png",
+          "name": "11-Year Club",
+          "award_id": null,
+          "id": null,
+          "description": null
+        }
+      },
+      {
+        "kind": "t6",
+        "data": {
+          "icon_70": "https://www.redditstatic.com/awards2/verified_email-70.png",
+          "granted_at": 1325741068,
+          "url": null,
+          "icon_40": "https://www.redditstatic.com/awards2/verified_email-40.png",
+          "name": "Verified Email",
+          "award_id": "o",
+          "id": "1q2w3e",
+          "description": null
+        }
+      },
+      {
+        "kind": "t6",
+        "data": {
+          "icon_70": "https://www.redditstatic.com/awards2/inciteful_link-70.png",
+          "granted_at": 1400000000,
+          "url": "https://www.reddit.com/r/announcements/",
+          "icon_40": "https://www.redditstatic.com/awards2/inciteful_link-40.png",
+          "name": "Inciteful Link",
+          "award_id": "y",
+          "id": "4r5t6y",
+          "description": "Shared a link that sparked a discussion &amp; more"
+        }
+      }
+    ]
+  }
+}

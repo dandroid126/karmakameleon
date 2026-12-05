@@ -12,6 +12,7 @@ import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.SearchSort
 import com.karmakameleon.shared.domain.model.Subreddit
 import com.karmakameleon.shared.domain.model.TimeFilter
+import com.karmakameleon.shared.domain.model.Trophy
 import com.karmakameleon.shared.domain.model.User
 import com.karmakameleon.shared.testing.FakeAuthManager
 import com.karmakameleon.shared.util.RedditLink
@@ -44,6 +45,8 @@ class FakeRedditApi(
     var popularSubredditsResult: Listing<Subreddit> = createTestListing()
     var meResult: User? = null
     var userResult: User? = null
+    var trophiesResult: List<Trophy> = emptyList()
+    val trophyRequests = mutableListOf<String>()
     var userPostsResult: Listing<Post> = createTestListing()
     var userCommentsResult: Listing<Comment> = createTestListing()
     var savedPostsResult: Listing<Post> = createTestListing()
@@ -228,6 +231,11 @@ class FakeRedditApi(
     override suspend fun getMe(): User? = answerUserRequest(meResult)
 
     override suspend fun getUser(username: String): User? = answerUserRequest(userResult)
+
+    override suspend fun getTrophies(username: String): List<Trophy> {
+        trophyRequests += username
+        return answerUserRequest(trophiesResult)
+    }
 
     override suspend fun getUserPosts(
         username: String,
