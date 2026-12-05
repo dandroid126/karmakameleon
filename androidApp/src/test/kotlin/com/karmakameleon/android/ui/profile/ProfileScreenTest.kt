@@ -24,7 +24,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import com.karmakameleon.android.testing.FakeRedditRule
@@ -326,6 +330,32 @@ class ProfileScreenTest {
 
         composeRule.onNodeWithText(FIRST_POST_TITLE).assertIsNotDisplayed()
         composeRule.onNode(hasScrollToIndexAction()).assertExists()
+    }
+
+    // The user card, the tabs and the sort button used to stay above the list and take a third of the screen (#188).
+    @Test
+    fun headerScrollsAwayWithTheList_andComesBackAtTheTop() {
+        showOtherProfileThatCanBeLeft()
+        val list = composeRule.onNode(hasScrollToIndexAction())
+        list.performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
+        composeRule.onNodeWithContentDescription("Sort").assertIsNotDisplayed()
+
+        list.performTouchInput { swipeDown() }
+        list.performTouchInput { swipeDown() }
+        composeRule.onNodeWithText("u/someone").assertIsDisplayed()
+        composeRule.onNodeWithText(FIRST_POST_TITLE).assertIsDisplayed()
+    }
+
+    @Test
+    fun switchingTabsShowsTheHeaderAgain() {
+        showOtherProfileThatCanBeLeft()
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
+
+        composeRule.onNodeWithText("Comments").performSemanticsAction(SemanticsActions.OnClick)
+
+        composeRule.onNodeWithText("u/someone").assertIsDisplayed()
     }
 
     @Test
