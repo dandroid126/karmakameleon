@@ -3,15 +3,17 @@ package com.karmakameleon.shared.ui
 /**
  * A list loaded a page at a time. [after] is Reddit's cursor for the next page. [itemsId] counts the first pages that
  * replaced [items], so a screen can tell new items, which start at the top, from more of the same ones, which don't.
+ * [isLoading] is set while a first page loads, [isLoadingMore] while a next one does.
  */
 data class PagedList<T>(
     val items: List<T> = emptyList(),
     val after: String? = null,
     val hasMore: Boolean = true,
+    val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
     val itemsId: Int = 0,
 ) {
-    val canLoadMore: Boolean get() = !isLoadingMore && hasMore && after != null
+    val canLoadMore: Boolean get() = !isLoading && !isLoadingMore && hasMore && after != null
 }
 
 /**

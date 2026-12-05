@@ -1,6 +1,9 @@
 package com.karmakameleon.android.ui.profile
 
 import android.os.Looper
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -85,6 +88,42 @@ class ProfileScreenTest {
                 )
             }
         }
+    }
+
+    // Whether the profile is on screen, so a test can leave it, as opening a post does, and come back to it.
+    private val profileShown = mutableStateOf(true)
+
+    // Someone else's profile, which a post opened from it covers until going back. As in the app, the view model outlives
+    // the screen, and the screen's saved state is kept for when it comes back, like a back stack entry's.
+    private fun showOtherProfileThatCanBeLeft() {
+        fakeReddit.loggedIn = true
+        loadOwnAccount(fakeReddit)
+        respondWithProfile(fakeReddit, "someone")
+        fakeReddit.reddit.respond("/user/someone/submitted", lastPage(postListing()))
+        val viewModel: ProfileViewModel = GlobalContext.get().get()
+        composeRule.setContent {
+            KarmaKameleonTheme(dynamicColor = false) {
+                val savedState = rememberSaveableStateHolder()
+                if (profileShown.value) {
+                    savedState.SaveableStateProvider("profile") {
+                        ProfileScreen(
+                            username = "someone",
+                            viewModel = viewModel,
+                            onPostClick = { _, _ -> profileShown.value = false },
+                            onSubredditClick = {},
+                            onCommentClick = { _, _, _ -> profileShown.value = false },
+                        )
+                    }
+                } else {
+                    Text("Post")
+                }
+            }
+        }
+    }
+
+    private fun goBack() {
+        profileShown.value = true
+        composeRule.waitForIdle()
     }
 
     private fun showOwnProfile() {
@@ -256,6 +295,37 @@ class ProfileScreenTest {
         composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText("Go to comment").performClick()
         assertEquals(listOf("comment Kotlin 1wovlgy phx2cm1"), calls)
+    }
+
+    // Going back to the profile used to load it again from the start, on the Posts tab (#188).
+    @Test
+    fun goingBackFromACommentLandsOnTheCommentsTab_withoutLoadingAgain() {
+        showOtherProfileThatCanBeLeft()
+        composeRule.onNodeWithText("Comments").performClick()
+        composeRule.onNodeWithText(OWN_COMMENT, substring = true).performClick()
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("Go to comment").performClick()
+        composeRule.onNodeWithText("Post").assertExists()
+        val requestCount = fakeReddit.reddit.requests.size
+
+        goBack()
+
+        composeRule.onNodeWithText(OWN_COMMENT, substring = true).assertIsDisplayed()
+        assertEquals(requestCount, fakeReddit.reddit.requests.size)
+    }
+
+    @Test
+    fun goingBackKeepsTheScrollPosition() {
+        showOtherProfileThatCanBeLeft()
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+        composeRule.onNodeWithText(FIRST_POST_TITLE).assertIsNotDisplayed()
+        profileShown.value = false
+        composeRule.waitForIdle()
+
+        goBack()
+
+        composeRule.onNodeWithText(FIRST_POST_TITLE).assertIsNotDisplayed()
+        composeRule.onNode(hasScrollToIndexAction()).assertExists()
     }
 
     @Test

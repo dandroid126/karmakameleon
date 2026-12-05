@@ -57,7 +57,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -140,9 +139,7 @@ fun ProfileScreen(
         username = username,
         currentAccountName = currentAccount?.name,
         errorMessage = uiState.errorMessage,
-        onClear = viewModel::clearAllData,
-        onLoadOwnProfile = { viewModel.loadOwnProfile() },
-        onLoadUserProfile = { viewModel.loadUserProfile(it) },
+        onShowProfile = viewModel::showProfile,
         onConsumeError = viewModel::clearErrorMessage,
     )
     SignedInEffect(uiState.signedIn, onConsume = viewModel::consumeSignedIn, onSignedIn = onSignedIn)
@@ -335,40 +332,23 @@ private fun SignedInEffect(
     }
 }
 
-// Loads the profile that's asked for, clears it when the screen goes away, and shows errors as toasts.
+// Loads the profile that's asked for and shows errors as toasts. The view model lives as long as the screen's back
+// stack entry, so coming back to the screen keeps the tab, the lists and their scroll positions; it only reloads when
+// the profile asked for or the account changes.
 @Composable
 private fun ProfileLoading(
     username: String?,
     currentAccountName: String?,
     errorMessage: String?,
-    onClear: () -> Unit,
-    onLoadOwnProfile: () -> Unit,
-    onLoadUserProfile: (String) -> Unit,
+    onShowProfile: (username: String?, accountName: String?) -> Unit,
     onConsumeError: () -> Unit,
 ) {
     val context = LocalContext.current
-    val currentOnClear by rememberUpdatedState(onClear)
-    val currentOnLoadOwnProfile by rememberUpdatedState(onLoadOwnProfile)
-    val currentOnLoadUserProfile by rememberUpdatedState(onLoadUserProfile)
+    val currentOnShowProfile by rememberUpdatedState(onShowProfile)
     val currentOnConsumeError by rememberUpdatedState(onConsumeError)
-    DisposableEffect(Unit) {
-        onDispose { currentOnClear() }
-    }
 
     SideEffect(username, currentAccountName) {
-        currentOnClear()
-        when (username) {
-            // Not logged in: the login prompt is shown.
-            null -> {}
-
-            currentAccountName -> {
-                currentOnLoadOwnProfile()
-            }
-
-            else -> {
-                currentOnLoadUserProfile(username)
-            }
-        }
+        currentOnShowProfile(username, currentAccountName)
     }
 
     SideEffect(errorMessage) {
@@ -618,7 +598,7 @@ private fun ProfileSelectedTab(
     val postsTab = @Composable { list: ProfileList, pagedList: PagedList<Post>, emptyText: String ->
         ProfilePostsTab(
             posts = pagedList.items,
-            isLoadingContent = uiState.isLoadingContent,
+            isLoadingContent = pagedList.isLoading,
             isLoadingMore = pagedList.isLoadingMore,
             isLoggedIn = uiState.isLoggedIn,
             listState = listStates.getValue(list),
@@ -630,7 +610,7 @@ private fun ProfileSelectedTab(
     val commentsTab = @Composable { list: ProfileList, pagedList: PagedList<Comment>, emptyText: String ->
         ProfileCommentsTab(
             comments = pagedList.items,
-            isLoadingContent = uiState.isLoadingContent,
+            isLoadingContent = pagedList.isLoading,
             isLoadingMore = pagedList.isLoadingMore,
             listState = listStates.getValue(list),
             state = commentListState,
