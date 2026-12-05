@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -24,7 +25,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import com.karmakameleon.android.testing.FakeRedditRule
@@ -326,6 +331,68 @@ class ProfileScreenTest {
 
         composeRule.onNodeWithText(FIRST_POST_TITLE).assertIsNotDisplayed()
         composeRule.onNode(hasScrollToIndexAction()).assertExists()
+    }
+
+    // The user card, the tabs and the sort button used to stay above the list and take a third of the screen (#188).
+    @Test
+    fun headerScrollsAwayWithTheList_andComesBackAtTheTop() {
+        showOtherProfileThatCanBeLeft()
+        val list = composeRule.onNode(hasScrollToIndexAction())
+        list.performTouchInput { swipeUp() }
+        list.performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
+        composeRule.onNodeWithContentDescription("Sort").assertIsNotDisplayed()
+        val collapsedTop = list.getBoundsInRoot().top
+
+        // A short, slow scroll up, which doesn't fling, only scrolls the list, which isn't back at its top yet: none of
+        // the header comes back.
+        list.performTouchInput { swipeDown(startY = centerY, endY = centerY + 50f, durationMillis = 2_000) }
+        assertEquals(collapsedTop, list.getBoundsInRoot().top)
+
+        repeat(4) { list.performTouchInput { swipeDown() } }
+        composeRule.onNodeWithText("u/someone").assertIsDisplayed()
+        composeRule.onNodeWithText(FIRST_POST_TITLE).assertIsDisplayed()
+    }
+
+    @Test
+    fun goingBackKeepsTheHeaderScrolledAway() {
+        showOtherProfileThatCanBeLeft()
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
+        profileShown.value = false
+        composeRule.waitForIdle()
+
+        goBack()
+
+        composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun switchingSavedPostsToCommentsShowsTheHeaderAgain() {
+        fakeReddit.loggedIn = true
+        respondWithProfile(fakeReddit, OWN_USERNAME)
+        fakeReddit.reddit.respond("/user/$OWN_USERNAME/saved", lastPage(postListing()))
+        loadOwnAccount(fakeReddit)
+        showProfile(OWN_USERNAME)
+        composeRule.onNodeWithText("Saved").performClick()
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("u/$OWN_USERNAME").assertIsNotDisplayed()
+
+        composeRule.onNodeWithContentDescription("Change saved type").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNode(hasText("Comments") and hasAnyAncestor(isPopup())).performClick()
+
+        composeRule.onNodeWithText("u/$OWN_USERNAME").assertIsDisplayed()
+    }
+
+    @Test
+    fun switchingTabsShowsTheHeaderAgain() {
+        showOtherProfileThatCanBeLeft()
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
+
+        composeRule.onNodeWithText("Comments").performSemanticsAction(SemanticsActions.OnClick)
+
+        composeRule.onNodeWithText("u/someone").assertIsDisplayed()
     }
 
     @Test

@@ -424,45 +424,87 @@ private fun ProfileBody(
     val displayName = if (uiState.isOwnProfile) account?.name else user?.name
     if (displayName == null) return
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UserHeader(
-            name = displayName,
-            iconUrl = if (uiState.isOwnProfile) account?.iconUrl else user?.iconUrl,
-            karma = (if (uiState.isOwnProfile) account?.totalKarma else user?.totalKarma) ?: 0,
-            created = (if (uiState.isOwnProfile) account?.createdUtc else user?.createdUtc) ?: 0L,
-        )
+    // Comes back whenever the list shown changes or gets new items, which start at its top.
+    val headerState = rememberCollapsingHeaderState()
+    val shownList = ProfileList.entries.firstOrNull { uiState.isShowing(it) }?.let(uiState::pagedList)
+    ExpandOnChange(headerState, listOf(uiState.selectedTab, uiState.savedContentType, shownList?.itemsId, shownList?.items?.isEmpty()))
 
-        val tabs =
-            if (uiState.isOwnProfile) {
-                listOf(ProfileTab.POSTS, ProfileTab.COMMENTS, ProfileTab.SAVED, ProfileTab.UPVOTED, ProfileTab.DOWNVOTED, ProfileTab.ABOUT)
-            } else {
-                listOf(ProfileTab.POSTS, ProfileTab.COMMENTS, ProfileTab.ABOUT)
-            }
-        ProfileTabRow(tabs = tabs, selectedTab = uiState.selectedTab, onSelectTab = actions.onSelectTab)
-
-        when (uiState.selectedTab) {
-            ProfileTab.POSTS -> {
-                ProfileSortButton(
-                    sort = uiState.postsSort,
-                    timeFilter = uiState.postsTimeFilter,
-                    onSelectSort = actions.onSetPostsSort,
-                    onSelectTimeFilter = actions.onSetPostsTimeFilter,
+    CollapsingHeaderLayout(
+        state = headerState,
+        modifier = Modifier.fillMaxSize(),
+        header = {
+            Column {
+                UserHeader(
+                    name = displayName,
+                    iconUrl = if (uiState.isOwnProfile) account?.iconUrl else user?.iconUrl,
+                    karma = (if (uiState.isOwnProfile) account?.totalKarma else user?.totalKarma) ?: 0,
+                    created = (if (uiState.isOwnProfile) account?.createdUtc else user?.createdUtc) ?: 0L,
                 )
-            }
-
-            ProfileTab.COMMENTS -> {
-                ProfileSortButton(
-                    sort = uiState.commentsSort,
-                    timeFilter = uiState.commentsTimeFilter,
-                    onSelectSort = actions.onSetCommentsSort,
-                    onSelectTimeFilter = actions.onSetCommentsTimeFilter,
+                ProfileTabRow(
+                    tabs = profileTabs(uiState.isOwnProfile),
+                    selectedTab = uiState.selectedTab,
+                    onSelectTab = actions.onSelectTab,
                 )
+                ProfileListControls(uiState = uiState, actions = actions)
             }
+        },
+    ) {
+        ProfileTabContent(uiState = uiState, actions = actions, postCallbacks = postCallbacks, commentCallbacks = commentCallbacks)
+    }
+}
 
-            else -> {}
+private fun profileTabs(isOwnProfile: Boolean): List<ProfileTab> =
+    if (isOwnProfile) {
+        listOf(ProfileTab.POSTS, ProfileTab.COMMENTS, ProfileTab.SAVED, ProfileTab.UPVOTED, ProfileTab.DOWNVOTED, ProfileTab.ABOUT)
+    } else {
+        listOf(ProfileTab.POSTS, ProfileTab.COMMENTS, ProfileTab.ABOUT)
+    }
+
+// Shows all of the header again when [key] changes, but not when the screen comes back with the same key.
+@Composable
+private fun ExpandOnChange(
+    state: CollapsingHeaderState,
+    key: Any?,
+) {
+    var previousKey by remember { mutableStateOf(key) }
+    SideEffect {
+        if (key != previousKey) {
+            previousKey = key
+            state.expand()
+        }
+    }
+}
+
+// What the tab's list is sorted by, or which saved list it shows.
+@Composable
+private fun ProfileListControls(
+    uiState: ProfileUiState,
+    actions: ProfileTabActions,
+) {
+    when (uiState.selectedTab) {
+        ProfileTab.POSTS -> {
+            ProfileSortButton(
+                sort = uiState.postsSort,
+                timeFilter = uiState.postsTimeFilter,
+                onSelectSort = actions.onSetPostsSort,
+                onSelectTimeFilter = actions.onSetPostsTimeFilter,
+            )
         }
 
-        ProfileTabContent(uiState = uiState, actions = actions, postCallbacks = postCallbacks, commentCallbacks = commentCallbacks)
+        ProfileTab.COMMENTS -> {
+            ProfileSortButton(
+                sort = uiState.commentsSort,
+                timeFilter = uiState.commentsTimeFilter,
+                onSelectSort = actions.onSetCommentsSort,
+                onSelectTimeFilter = actions.onSetCommentsTimeFilter,
+            )
+        }
+
+        ProfileTab.SAVED -> {
+            SavedContentTypeMenu(savedContentType = uiState.savedContentType, onSetSavedContentType = actions.onSetSavedContentType)
+        }
+
+        else -> {}
     }
 }
 
@@ -571,7 +613,6 @@ private fun ProfileTabContent(
             ),
         // Deleting asks first.
         commentCallbacks = commentCallbacks.copy(onDelete = { deleteConfirmCommentId = it }),
-        onSetSavedContentType = actions.onSetSavedContentType,
     )
 
     deleteConfirmCommentId?.let { commentId ->
@@ -593,7 +634,6 @@ private fun ProfileSelectedTab(
     postCallbacks: PostListCallbacks,
     commentListState: ProfileCommentListState,
     commentCallbacks: ProfileCommentCallbacks,
-    onSetSavedContentType: (SavedContentType) -> Unit,
 ) {
     val postsTab = @Composable { list: ProfileList, pagedList: PagedList<Post>, emptyText: String ->
         ProfilePostsTab(
@@ -644,12 +684,10 @@ private fun ProfileSelectedTab(
         }
 
         ProfileTab.SAVED -> {
-            ProfileSavedTab(
-                savedContentType = uiState.savedContentType,
-                onSetSavedContentType = onSetSavedContentType,
-                postsContent = { postsTab(ProfileList.SAVED_POSTS, uiState.savedPosts, "No saved posts") },
-                commentsContent = { commentsTab(ProfileList.SAVED_COMMENTS, uiState.savedComments, "No saved comments") },
-            )
+            when (uiState.savedContentType) {
+                SavedContentType.POSTS -> postsTab(ProfileList.SAVED_POSTS, uiState.savedPosts, "No saved posts")
+                SavedContentType.COMMENTS -> commentsTab(ProfileList.SAVED_COMMENTS, uiState.savedComments, "No saved comments")
+            }
         }
 
         ProfileTab.UPVOTED -> {
