@@ -18,9 +18,13 @@
         android:theme="@style/Theme.KarmaKameleon"
         android:usesCleartextTraffic="false">
 
+        <!-- singleTask: one MainActivity, whichever way the app is opened. With the default, opening it from the
+             launcher after a notification started it stacks a second one, and a later notification's inbox could
+             open in the hidden one (#208). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.KarmaKameleon">

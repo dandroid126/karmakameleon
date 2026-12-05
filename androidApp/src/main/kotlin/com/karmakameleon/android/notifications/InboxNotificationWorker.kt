@@ -42,7 +42,8 @@ class InboxNotificationWorker(
             }
 
         val result = messageRepository.getInbox(InboxFilter.UNREAD)
-        val messages = result.getOrNull()?.items ?: return Result.success()
+        val listing = result.getOrNull() ?: return Result.success()
+        val messages = listing.items
 
         val allCurrentIds = messages.map { it.id }.toSet()
         prefs.edit {
@@ -51,9 +52,16 @@ class InboxNotificationWorker(
         }
 
         if (!isFirstRun) {
-            val newMessages = messages.filter { it.id !in knownIds }
-            if (newMessages.isNotEmpty()) {
-                NotificationHelper.showNotifications(context, newMessages)
+            // One notification shows every unread message. A new message alerts. Otherwise one that's still showing
+            // only follows the messages read since, and goes away once none are unread.
+            when {
+                messages.any { it.id !in knownIds } -> {
+                    NotificationHelper.showNotifications(context, messages, listing.hasMore)
+                }
+
+                allCurrentIds != knownIds && NotificationHelper.isShowing(context) -> {
+                    NotificationHelper.showNotifications(context, messages, listing.hasMore, silent = true)
+                }
             }
         }
 

@@ -1,5 +1,6 @@
 package com.karmakameleon.android.notifications
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import androidx.core.app.NotificationCompat
@@ -14,6 +15,7 @@ import com.karmakameleon.shared.domain.model.NotificationInterval
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -50,16 +52,60 @@ class InboxNotificationWorkerTest {
         assertTrue(notifications.isEmpty())
     }
 
+    private val notification get() = notifications.single()
+    private val Notification.title get() = extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString()
+
     @Test
-    fun laterRunNotifiesOnlyNewMessages() {
+    fun newMessageShowsAllUnreadInOneNotification() {
         dependencies.redditApi.unreadMessages = listOf(testMessage("a"))
         runWorker()
 
         dependencies.redditApi.unreadMessages = listOf(testMessage("a"), testMessage("b", body = "New one"))
         runWorker()
 
-        val notification = notifications.single()
-        assertEquals("New one", notification.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+        assertEquals("2 new inbox messages", notification.title)
+        assertFalse(NotificationCompat.getOnlyAlertOnce(notification))
+    }
+
+    @Test
+    fun readMessagesUpdateTheNotificationQuietly() {
+        dependencies.redditApi.unreadMessages = emptyList()
+        runWorker()
+        dependencies.redditApi.unreadMessages = listOf(testMessage("a"), testMessage("b", body = "Still unread"))
+        runWorker()
+
+        dependencies.redditApi.unreadMessages = listOf(testMessage("b", body = "Still unread"))
+        runWorker()
+
+        assertEquals("Still unread", notification.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+        assertTrue(NotificationCompat.getOnlyAlertOnce(notification))
+    }
+
+    @Test
+    fun allReadRemovesTheNotification() {
+        dependencies.redditApi.unreadMessages = emptyList()
+        runWorker()
+        dependencies.redditApi.unreadMessages = listOf(testMessage("a"))
+        runWorker()
+
+        dependencies.redditApi.unreadMessages = emptyList()
+        runWorker()
+
+        assertTrue(notifications.isEmpty())
+    }
+
+    @Test
+    fun dismissedNotificationDoesNotComeBackWithoutANewMessage() {
+        dependencies.redditApi.unreadMessages = emptyList()
+        runWorker()
+        dependencies.redditApi.unreadMessages = listOf(testMessage("a"), testMessage("b"))
+        runWorker()
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+
+        dependencies.redditApi.unreadMessages = listOf(testMessage("b"))
+        runWorker()
+
+        assertTrue(notifications.isEmpty())
     }
 
     @Test
