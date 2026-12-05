@@ -468,13 +468,17 @@ class ProfileViewModel(
         }
     }
 
-    // A failure keeps the trophies already shown, if any: they only add to the About tab.
+    // A failure keeps the trophies already shown, if any: they only add to the About tab. Opening the tab again tries
+    // again, like an empty list or a profile that failed to load.
     private fun loadTrophies(username: String) {
         trophiesUsername = username
         trophiesJob?.cancel()
         trophiesJob =
             viewModelScope.launch {
-                userRepository.getTrophies(username).onSuccess { trophies -> _uiState.update { it.copy(trophies = trophies) } }
+                userRepository
+                    .getTrophies(username)
+                    .onSuccess { trophies -> _uiState.update { it.copy(trophies = trophies) } }
+                    .onFailure { trophiesUsername = null }
             }
     }
 

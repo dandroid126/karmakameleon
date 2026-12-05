@@ -99,6 +99,22 @@ class ProfileViewModelAboutTest {
             assertEquals(null, viewModel.uiState.value.errorMessage)
         }
 
+    @Test
+    fun reopeningAbout_triesTrophiesThatFailedAgain() =
+        runTest {
+            showSomeone()
+            fakeApi.shouldThrow = Exception("No connection")
+            viewModel.setSelectedTab(ProfileTab.ABOUT)
+            advanceUntilIdle()
+            fakeApi.shouldThrow = null
+
+            viewModel.setSelectedTab(ProfileTab.POSTS)
+            viewModel.setSelectedTab(ProfileTab.ABOUT)
+            advanceUntilIdle()
+
+            assertEquals(listOf(trophy), viewModel.uiState.value.trophies)
+        }
+
     // The old profile's trophies, answered after the new profile is shown, used to show on it.
     @Test
     fun anotherProfile_dropsTheTrophiesStillLoading() =
