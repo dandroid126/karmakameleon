@@ -102,6 +102,10 @@ class ProfileViewModel(
     // keeps what it had loaded.
     private var shownProfile: Pair<String?, String?>? = null
 
+    // The profile's load still running, so a newer one, or clearing the profile, can stop it. Left running, it would show
+    // the profile it loaded in place of the one shown now.
+    private var profileJob: Job? = null
+
     // The load running for each list, so a newer one can replace it.
     private val listJobs = mutableMapOf<ListSource<*>, Job>()
 
@@ -128,6 +132,7 @@ class ProfileViewModel(
 
     fun clearAllData() {
         shownProfile = null
+        profileJob?.cancel()
         listJobs.values.forEach { it.cancel() }
         listJobs.clear()
         _uiState.value = initialState()
@@ -180,74 +185,78 @@ class ProfileViewModel(
     }
 
     fun loadOwnProfile(forceRefresh: Boolean = false) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = !forceRefresh,
-                    isRefreshing = forceRefresh,
-                    isOwnProfile = true,
+        profileJob?.cancel()
+        profileJob =
+            viewModelScope.launch {
+                _uiState.update {
+                    it.copy(
+                        isLoading = !forceRefresh,
+                        isRefreshing = forceRefresh,
+                        isOwnProfile = true,
+                    )
+                }
+                val result = userRepository.loadCurrentUser()
+                result.fold(
+                    onSuccess = { account ->
+                        _uiState.update {
+                            it.copy(
+                                account = account,
+                                isLoading = false,
+                                isRefreshing = false,
+                            )
+                        }
+                        load(userPosts, account.name)
+                    },
+                    onFailure = { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                errorMessage = error.message,
+                            )
+                        }
+                    },
                 )
             }
-            val result = userRepository.loadCurrentUser()
-            result.fold(
-                onSuccess = { account ->
-                    _uiState.update {
-                        it.copy(
-                            account = account,
-                            isLoading = false,
-                            isRefreshing = false,
-                        )
-                    }
-                    load(userPosts, account.name)
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            errorMessage = error.message,
-                        )
-                    }
-                },
-            )
-        }
     }
 
     fun loadUserProfile(
         username: String,
         forceRefresh: Boolean = false,
     ) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = !forceRefresh,
-                    isRefreshing = forceRefresh,
-                    isOwnProfile = false,
+        profileJob?.cancel()
+        profileJob =
+            viewModelScope.launch {
+                _uiState.update {
+                    it.copy(
+                        isLoading = !forceRefresh,
+                        isRefreshing = forceRefresh,
+                        isOwnProfile = false,
+                    )
+                }
+                val result = userRepository.getUser(username)
+                result.fold(
+                    onSuccess = { user ->
+                        _uiState.update {
+                            it.copy(
+                                user = user,
+                                isLoading = false,
+                                isRefreshing = false,
+                            )
+                        }
+                        load(userPosts, username)
+                    },
+                    onFailure = { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                errorMessage = error.message,
+                            )
+                        }
+                    },
                 )
             }
-            val result = userRepository.getUser(username)
-            result.fold(
-                onSuccess = { user ->
-                    _uiState.update {
-                        it.copy(
-                            user = user,
-                            isLoading = false,
-                            isRefreshing = false,
-                        )
-                    }
-                    load(userPosts, username)
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            errorMessage = error.message,
-                        )
-                    }
-                },
-            )
-        }
     }
 
     private fun getUsername(): String? =

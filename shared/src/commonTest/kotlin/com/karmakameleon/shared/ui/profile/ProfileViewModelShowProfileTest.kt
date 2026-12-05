@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -126,5 +127,26 @@ class ProfileViewModelShowProfileTest {
                 viewModel.uiState.value.user
                     ?.name,
             )
+        }
+
+    // The old account's profile, answered after the new one's, used to replace it.
+    @Test
+    fun showProfile_withAnotherAccountWhileTheOldOneLoads_showsTheNewOne() =
+        runTest {
+            fakeApi.meResult = createTestUser(name = "old")
+            fakeApi.userRequestDelays += 1_000L
+            viewModel.showProfile("old", "old")
+            runCurrent()
+            fakeApi.meResult = createTestUser(name = "new")
+
+            viewModel.showProfile("new", "new")
+            advanceUntilIdle()
+
+            assertEquals(
+                "new",
+                viewModel.uiState.value.account
+                    ?.name,
+            )
+            assertEquals(listOf("new"), fakeApi.userContentRequests.map { it.username })
         }
 }

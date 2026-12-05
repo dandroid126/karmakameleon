@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -320,6 +321,51 @@ class ProfileViewModelTest {
                     .map { it.id },
             )
             assertFalse(viewModel.uiState.value.posts.isLoading)
+        }
+
+    @Test
+    fun aNewSort_replacesTheLoadOfTheOldOne() =
+        runTest {
+            loadOwnPosts()
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "top")))
+            fakeApi.userRequestDelays += 1_000L
+            viewModel.setPostsSort(PostSort.TOP)
+            runCurrent()
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "hot")))
+
+            viewModel.setPostsSort(PostSort.HOT)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("hot"),
+                viewModel.uiState.value.posts.items
+                    .map { it.id },
+            )
+            assertFalse(viewModel.uiState.value.posts.isLoading)
+        }
+
+    @Test
+    fun refresh_replacesTheNextPageStillLoading() =
+        runTest {
+            fakeApi.meResult = createTestUser(name = "testuser")
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p1")), after = "t3_p1")
+            viewModel.loadOwnProfile()
+            advanceUntilIdle()
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p2")))
+            fakeApi.userRequestDelays += 1_000L
+            viewModel.loadMore(ProfileList.POSTS)
+            runCurrent()
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p3")))
+
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("p3"),
+                viewModel.uiState.value.posts.items
+                    .map { it.id },
+            )
+            assertFalse(viewModel.uiState.value.posts.isLoadingMore)
         }
 
     // The screen scrolls a list back to the top when its itemsId changes, so only a first page changes it (#127).
