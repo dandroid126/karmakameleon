@@ -19,10 +19,12 @@ import com.karmakameleon.shared.domain.model.User
 import com.karmakameleon.shared.ui.PagedList
 import com.karmakameleon.shared.ui.comment.CommentViewModel
 import com.karmakameleon.shared.ui.plusNew
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 data class ProfileUiState(
@@ -36,7 +38,6 @@ data class ProfileUiState(
     val downvotedPosts: PagedList<Post> = PagedList(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
-    val isLoadingContent: Boolean = false,
     val error: String? = null,
     val isLoggedIn: Boolean = false,
     val selectedTab: ProfileTab = ProfileTab.POSTS,
@@ -97,6 +98,17 @@ class ProfileViewModel(
 
     private var pendingLoginState: String? = null
 
+    // The profile asked for last, as the username and the account it was asked for with, so showing the screen again
+    // keeps what it had loaded.
+    private var shownProfile: Pair<String?, String?>? = null
+
+    // The profile's load still running, so a newer one, or clearing the profile, can stop it. Left running, it would show
+    // the profile it loaded in place of the one shown now.
+    private var profileJob: Job? = null
+
+    // The load running for each list, so a newer one can replace it.
+    private val listJobs = mutableMapOf<ListSource<*>, Job>()
+
     // Follows the account, like the other screens, so another user's profile can be voted on and replied to too (#87).
     init {
         viewModelScope.launch {
@@ -119,7 +131,39 @@ class ProfileViewModel(
         )
 
     fun clearAllData() {
+        shownProfile = null
+        profileJob?.cancel()
+        listJobs.values.forEach { it.cancel() }
+        listJobs.clear()
         _uiState.value = initialState()
+    }
+
+    /**
+     * Shows [username]'s profile, or the login prompt when it's null. [accountName] is the logged-in account's name: the
+     * profile is the user's own when they match. Asked again for the same profile with the same account, it keeps what's
+     * loaded, so going back to the screen lands where the user left it. A profile that failed to load is tried again.
+     */
+    fun showProfile(
+        username: String?,
+        accountName: String?,
+    ) {
+        val profile = username to accountName
+        val state = _uiState.value
+        val hasProfile = state.isLoading || (if (state.isOwnProfile) state.account else state.user) != null
+        if (profile == shownProfile && (username == null || hasProfile)) return
+        clearAllData()
+        shownProfile = profile
+        when (username) {
+            null -> {}
+
+            accountName -> {
+                loadOwnProfile()
+            }
+
+            else -> {
+                loadUserProfile(username)
+            }
+        }
     }
 
     fun clearErrorMessage() {
@@ -141,74 +185,78 @@ class ProfileViewModel(
     }
 
     fun loadOwnProfile(forceRefresh: Boolean = false) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = !forceRefresh,
-                    isRefreshing = forceRefresh,
-                    isOwnProfile = true,
+        profileJob?.cancel()
+        profileJob =
+            viewModelScope.launch {
+                _uiState.update {
+                    it.copy(
+                        isLoading = !forceRefresh,
+                        isRefreshing = forceRefresh,
+                        isOwnProfile = true,
+                    )
+                }
+                val result = userRepository.loadCurrentUser()
+                result.fold(
+                    onSuccess = { account ->
+                        _uiState.update {
+                            it.copy(
+                                account = account,
+                                isLoading = false,
+                                isRefreshing = false,
+                            )
+                        }
+                        load(userPosts, account.name)
+                    },
+                    onFailure = { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                errorMessage = error.message,
+                            )
+                        }
+                    },
                 )
             }
-            val result = userRepository.loadCurrentUser()
-            result.fold(
-                onSuccess = { account ->
-                    _uiState.update {
-                        it.copy(
-                            account = account,
-                            isLoading = false,
-                            isRefreshing = false,
-                        )
-                    }
-                    load(userPosts, account.name)
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            errorMessage = error.message,
-                        )
-                    }
-                },
-            )
-        }
     }
 
     fun loadUserProfile(
         username: String,
         forceRefresh: Boolean = false,
     ) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = !forceRefresh,
-                    isRefreshing = forceRefresh,
-                    isOwnProfile = false,
+        profileJob?.cancel()
+        profileJob =
+            viewModelScope.launch {
+                _uiState.update {
+                    it.copy(
+                        isLoading = !forceRefresh,
+                        isRefreshing = forceRefresh,
+                        isOwnProfile = false,
+                    )
+                }
+                val result = userRepository.getUser(username)
+                result.fold(
+                    onSuccess = { user ->
+                        _uiState.update {
+                            it.copy(
+                                user = user,
+                                isLoading = false,
+                                isRefreshing = false,
+                            )
+                        }
+                        load(userPosts, username)
+                    },
+                    onFailure = { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                errorMessage = error.message,
+                            )
+                        }
+                    },
                 )
             }
-            val result = userRepository.getUser(username)
-            result.fold(
-                onSuccess = { user ->
-                    _uiState.update {
-                        it.copy(
-                            user = user,
-                            isLoading = false,
-                            isRefreshing = false,
-                        )
-                    }
-                    load(userPosts, username)
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            errorMessage = error.message,
-                        )
-                    }
-                },
-            )
-        }
     }
 
     private fun getUsername(): String? =
@@ -258,34 +306,45 @@ class ProfileViewModel(
             userRepository.getDownvotedPosts(after)
         }
 
-    // Loads the first page of a list, replacing what it held.
+    // Loads the first page of a list, replacing a load or a next page still running for it. [clear] empties the list at
+    // once, for a new sort or time filter. Otherwise, as on a refresh, its items stay until the new page replaces them,
+    // and stay if that fails.
     private fun <T> load(
         source: ListSource<T>,
         username: String,
-        forceRefresh: Boolean = false,
-    ) {
-        viewModelScope.launch {
-            _uiState.update { state ->
-                source
-                    .update(
-                        state,
-                    ) { it.copy(items = if (forceRefresh) emptyList() else it.items, hasMore = true) }
-                    .copy(isLoadingContent = true)
-            }
-            val result = source.fetchPage(username, null)
-            _uiState.update { state ->
-                val loaded =
-                    result.fold(
-                        onSuccess = { listing ->
-                            source.update(state) {
-                                it.copy(items = listing.items, after = listing.after, hasMore = listing.hasMore, itemsId = it.itemsId + 1)
-                            }
-                        },
-                        onFailure = { state },
-                    )
-                loaded.copy(isLoadingContent = false).withChanges(actionRepository.changes.value)
+        clear: Boolean = false,
+    ): Job {
+        listJobs[source]?.cancel()
+        _uiState.update { state ->
+            source.update(state) {
+                if (clear) PagedList(isLoading = true, itemsId = it.itemsId) else it.copy(isLoading = true, isLoadingMore = false)
             }
         }
+        return viewModelScope
+            .launch {
+                val result = source.fetchPage(username, null)
+                _uiState.update { state ->
+                    result
+                        .fold(
+                            onSuccess = { listing ->
+                                source.update(state) {
+                                    it.copy(
+                                        items = listing.items,
+                                        after = listing.after,
+                                        hasMore = listing.hasMore,
+                                        isLoading = false,
+                                        itemsId = it.itemsId + 1,
+                                    )
+                                }
+                            },
+                            onFailure = { error ->
+                                source
+                                    .update(state) { it.copy(isLoading = false) }
+                                    .copy(errorMessage = error.message ?: "Failed to load")
+                            },
+                        ).withChanges(actionRepository.changes.value)
+                }
+            }.also { listJobs[source] = it }
     }
 
     fun loadMore(list: ProfileList) {
@@ -304,26 +363,27 @@ class ProfileViewModel(
         val current = source.get(_uiState.value)
         if (!current.canLoadMore) return
         val username = getUsername() ?: return
-        viewModelScope.launch {
-            _uiState.update { state -> source.update(state) { it.copy(isLoadingMore = true) } }
-            val result = source.fetchPage(username, current.after)
-            _uiState.update { state ->
-                source
-                    .update(state) { list ->
-                        result.fold(
-                            onSuccess = { listing ->
-                                list.copy(
-                                    items = list.items.plusNew(listing.items, source.id),
-                                    after = listing.after,
-                                    hasMore = listing.hasMore,
-                                    isLoadingMore = false,
-                                )
-                            },
-                            onFailure = { list.copy(isLoadingMore = false) },
-                        )
-                    }.withChanges(actionRepository.changes.value)
+        _uiState.update { state -> source.update(state) { it.copy(isLoadingMore = true) } }
+        listJobs[source] =
+            viewModelScope.launch {
+                val result = source.fetchPage(username, current.after)
+                _uiState.update { state ->
+                    source
+                        .update(state) { list ->
+                            result.fold(
+                                onSuccess = { listing ->
+                                    list.copy(
+                                        items = list.items.plusNew(listing.items, source.id),
+                                        after = listing.after,
+                                        hasMore = listing.hasMore,
+                                        isLoadingMore = false,
+                                    )
+                                },
+                                onFailure = { list.copy(isLoadingMore = false) },
+                            )
+                        }.withChanges(actionRepository.changes.value)
+                }
             }
-        }
     }
 
     fun setSelectedTab(tab: ProfileTab) {
@@ -352,25 +412,25 @@ class ProfileViewModel(
     fun setPostsSort(sort: PostSort) {
         _uiState.update { it.copy(postsSort = sort) }
         val username = getUsername() ?: return
-        load(userPosts, username)
+        load(userPosts, username, clear = true)
     }
 
     fun setPostsTimeFilter(timeFilter: TimeFilter) {
         _uiState.update { it.copy(postsTimeFilter = timeFilter) }
         val username = getUsername() ?: return
-        load(userPosts, username)
+        load(userPosts, username, clear = true)
     }
 
     fun setCommentsSort(sort: PostSort) {
         _uiState.update { it.copy(commentsSort = sort) }
         val username = getUsername() ?: return
-        load(userComments, username)
+        load(userComments, username, clear = true)
     }
 
     fun setCommentsTimeFilter(timeFilter: TimeFilter) {
         _uiState.update { it.copy(commentsTimeFilter = timeFilter) }
         val username = getUsername() ?: return
-        load(userComments, username)
+        load(userComments, username, clear = true)
     }
 
     fun setSavedContentType(type: SavedContentType) {
@@ -384,8 +444,14 @@ class ProfileViewModel(
                 if (_uiState.value.isOwnProfile) loadOwnProfile(forceRefresh = true) else loadUserProfile(username, forceRefresh = true)
             }
 
+            // The lists keep their items, with the pull indicator spinning, until the new ones arrive.
             else -> {
-                sourcesFor(tab).forEach { load(it, username, forceRefresh = true) }
+                _uiState.update { it.copy(isRefreshing = true) }
+                val jobs = sourcesFor(tab).map { load(it, username) }
+                viewModelScope.launch {
+                    jobs.joinAll()
+                    _uiState.update { it.copy(isRefreshing = false) }
+                }
             }
         }
     }

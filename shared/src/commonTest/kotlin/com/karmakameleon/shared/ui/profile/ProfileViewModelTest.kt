@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -161,28 +162,6 @@ class ProfileViewModelTest {
             assertFalse(viewModel.uiState.value.isLoading)
         }
 
-    @Test
-    fun loadUserProfile_keepsThePostsWhenTheyFailToLoad() =
-        runTest {
-            fakeApi.userResult = createTestUser(name = "someone")
-            viewModel.loadUserProfile("someone")
-            advanceUntilIdle()
-            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p1")))
-            viewModel.refresh()
-            advanceUntilIdle()
-            fakeApi.shouldThrow = Exception("No connection")
-
-            viewModel.setPostsSort(PostSort.TOP)
-            advanceUntilIdle()
-
-            assertEquals(
-                listOf("p1"),
-                viewModel.uiState.value.posts.items
-                    .map { it.id },
-            )
-            assertFalse(viewModel.uiState.value.isLoadingContent)
-        }
-
     // ==================== Refresh ====================
 
     @Test
@@ -203,6 +182,48 @@ class ProfileViewModelTest {
                 viewModel.uiState.value.savedPosts.items
                     .map { it.id },
             )
+        }
+
+    @Test
+    fun refresh_keepsTheItemsUntilTheNewOnesArrive() =
+        runTest {
+            loadOwnPosts(createTestPost(id = "p1"))
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p2")))
+
+            viewModel.refresh()
+
+            assertTrue(viewModel.uiState.value.isRefreshing)
+            assertEquals(
+                listOf("p1"),
+                viewModel.uiState.value.posts.items
+                    .map { it.id },
+            )
+
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isRefreshing)
+            assertFalse(viewModel.uiState.value.posts.isLoading)
+            assertEquals(
+                listOf("p2"),
+                viewModel.uiState.value.posts.items
+                    .map { it.id },
+            )
+        }
+
+    @Test
+    fun refresh_keepsTheItemsAndShowsTheErrorWhenItFails() =
+        runTest {
+            loadOwnPosts(createTestPost(id = "p1"))
+            fakeApi.shouldThrow = Exception("No connection")
+
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(listOf("p1"), state.posts.items.map { it.id })
+            assertEquals("No connection", state.errorMessage)
+            assertFalse(state.isRefreshing)
+            assertFalse(state.posts.isLoading)
         }
 
     @Test
@@ -276,6 +297,75 @@ class ProfileViewModelTest {
                 ),
                 fakeApi.userContentRequests,
             )
+        }
+
+    @Test
+    fun sortsAndTimeFilters_clearTheirListAtOnce() =
+        runTest {
+            loadOwnPosts(createTestPost(id = "p1"))
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p2")))
+
+            viewModel.setPostsSort(PostSort.TOP)
+
+            assertTrue(
+                viewModel.uiState.value.posts.items
+                    .isEmpty(),
+            )
+            assertTrue(viewModel.uiState.value.posts.isLoading)
+
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("p2"),
+                viewModel.uiState.value.posts.items
+                    .map { it.id },
+            )
+            assertFalse(viewModel.uiState.value.posts.isLoading)
+        }
+
+    @Test
+    fun aNewSort_replacesTheLoadOfTheOldOne() =
+        runTest {
+            loadOwnPosts()
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "top")))
+            fakeApi.userRequestDelays += 1_000L
+            viewModel.setPostsSort(PostSort.TOP)
+            runCurrent()
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "hot")))
+
+            viewModel.setPostsSort(PostSort.HOT)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("hot"),
+                viewModel.uiState.value.posts.items
+                    .map { it.id },
+            )
+            assertFalse(viewModel.uiState.value.posts.isLoading)
+        }
+
+    @Test
+    fun refresh_replacesTheNextPageStillLoading() =
+        runTest {
+            fakeApi.meResult = createTestUser(name = "testuser")
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p1")), after = "t3_p1")
+            viewModel.loadOwnProfile()
+            advanceUntilIdle()
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p2")))
+            fakeApi.userRequestDelays += 1_000L
+            viewModel.loadMore(ProfileList.POSTS)
+            runCurrent()
+            fakeApi.userPostsResult = createTestListing(items = listOf(createTestPost(id = "p3")))
+
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("p3"),
+                viewModel.uiState.value.posts.items
+                    .map { it.id },
+            )
+            assertFalse(viewModel.uiState.value.posts.isLoadingMore)
         }
 
     // The screen scrolls a list back to the top when its itemsId changes, so only a first page changes it (#127).

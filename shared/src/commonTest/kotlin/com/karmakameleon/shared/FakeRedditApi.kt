@@ -118,6 +118,17 @@ class FakeRedditApi(
         if (responseDelayMillis > 0) delay(responseDelayMillis)
     }
 
+    /**
+     * How long each of the next requests for a user or their lists takes, in order, so a test can have an earlier one
+     * answered after a later one. Each request answers with the result that was set when it was made.
+     */
+    val userRequestDelays = ArrayDeque<Long>()
+
+    private suspend fun <T> answerUserRequest(result: T): T {
+        userRequestDelays.removeFirstOrNull()?.let { delay(it) }
+        return throwOrReturn(result)
+    }
+
     private fun <T> throwOrReturn(value: T): T {
         shouldThrow?.let { throw it }
         return value
@@ -214,9 +225,9 @@ class FakeRedditApi(
         limit: Int,
     ): Listing<Subreddit> = throwOrReturn(popularSubredditsResult)
 
-    override suspend fun getMe(): User? = throwOrReturn(meResult)
+    override suspend fun getMe(): User? = answerUserRequest(meResult)
 
-    override suspend fun getUser(username: String): User? = throwOrReturn(userResult)
+    override suspend fun getUser(username: String): User? = answerUserRequest(userResult)
 
     override suspend fun getUserPosts(
         username: String,
@@ -226,7 +237,7 @@ class FakeRedditApi(
         limit: Int,
     ): Listing<Post> {
         userContentRequests += UserContentRequest("submitted", username, sort, timeFilter, after)
-        return throwOrReturn(userPostsResult)
+        return answerUserRequest(userPostsResult)
     }
 
     override suspend fun getUserComments(
@@ -237,7 +248,7 @@ class FakeRedditApi(
         limit: Int,
     ): Listing<Comment> {
         userContentRequests += UserContentRequest("comments", username, sort, timeFilter, after)
-        return throwOrReturn(userCommentsResult)
+        return answerUserRequest(userCommentsResult)
     }
 
     override suspend fun getSavedPosts(
@@ -246,7 +257,7 @@ class FakeRedditApi(
         limit: Int,
     ): Listing<Post> {
         userContentRequests += UserContentRequest("saved_posts", username, after = after)
-        return throwOrReturn(savedPostsResult)
+        return answerUserRequest(savedPostsResult)
     }
 
     override suspend fun getSavedComments(
@@ -255,7 +266,7 @@ class FakeRedditApi(
         limit: Int,
     ): Listing<Comment> {
         userContentRequests += UserContentRequest("saved_comments", username, after = after)
-        return throwOrReturn(savedCommentsResult)
+        return answerUserRequest(savedCommentsResult)
     }
 
     override suspend fun getUpvotedPosts(
@@ -264,7 +275,7 @@ class FakeRedditApi(
         limit: Int,
     ): Listing<Post> {
         userContentRequests += UserContentRequest("upvoted", username, after = after)
-        return throwOrReturn(upvotedPostsResult)
+        return answerUserRequest(upvotedPostsResult)
     }
 
     override suspend fun getDownvotedPosts(
@@ -273,7 +284,7 @@ class FakeRedditApi(
         limit: Int,
     ): Listing<Post> {
         userContentRequests += UserContentRequest("downvoted", username, after = after)
-        return throwOrReturn(downvotedPostsResult)
+        return answerUserRequest(downvotedPostsResult)
     }
 
     override suspend fun search(
