@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -338,13 +339,49 @@ class ProfileScreenTest {
         showOtherProfileThatCanBeLeft()
         val list = composeRule.onNode(hasScrollToIndexAction())
         list.performTouchInput { swipeUp() }
+        list.performTouchInput { swipeUp() }
         composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
         composeRule.onNodeWithContentDescription("Sort").assertIsNotDisplayed()
+        val collapsedTop = list.getBoundsInRoot().top
 
-        list.performTouchInput { swipeDown() }
-        list.performTouchInput { swipeDown() }
+        // A short, slow scroll up, which doesn't fling, only scrolls the list, which isn't back at its top yet: none of
+        // the header comes back.
+        list.performTouchInput { swipeDown(startY = centerY, endY = centerY + 50f, durationMillis = 2_000) }
+        assertEquals(collapsedTop, list.getBoundsInRoot().top)
+
+        repeat(4) { list.performTouchInput { swipeDown() } }
         composeRule.onNodeWithText("u/someone").assertIsDisplayed()
         composeRule.onNodeWithText(FIRST_POST_TITLE).assertIsDisplayed()
+    }
+
+    @Test
+    fun goingBackKeepsTheHeaderScrolledAway() {
+        showOtherProfileThatCanBeLeft()
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
+        profileShown.value = false
+        composeRule.waitForIdle()
+
+        goBack()
+
+        composeRule.onNodeWithText("u/someone").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun switchingSavedPostsToCommentsShowsTheHeaderAgain() {
+        fakeReddit.loggedIn = true
+        respondWithProfile(fakeReddit, OWN_USERNAME)
+        fakeReddit.reddit.respond("/user/$OWN_USERNAME/saved", lastPage(postListing()))
+        loadOwnAccount(fakeReddit)
+        showProfile(OWN_USERNAME)
+        composeRule.onNodeWithText("Saved").performClick()
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("u/$OWN_USERNAME").assertIsNotDisplayed()
+
+        composeRule.onNodeWithContentDescription("Change saved type").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNode(hasText("Comments") and hasAnyAncestor(isPopup())).performClick()
+
+        composeRule.onNodeWithText("u/$OWN_USERNAME").assertIsDisplayed()
     }
 
     @Test
