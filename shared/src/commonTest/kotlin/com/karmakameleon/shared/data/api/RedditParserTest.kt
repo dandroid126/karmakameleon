@@ -2,6 +2,7 @@ package com.karmakameleon.shared.data.api
 
 import com.karmakameleon.shared.data.api.dto.RedditResponse
 import com.karmakameleon.shared.data.api.dto.SubredditDto
+import com.karmakameleon.shared.data.api.dto.TrophyListDto
 import com.karmakameleon.shared.data.api.dto.UserDto
 import com.karmakameleon.shared.domain.model.MessageType
 import com.karmakameleon.shared.testing.readFixture
@@ -106,6 +107,11 @@ class RedditParserTest {
         // Sent as null; falls back to false.
         assertFalse(user.isSuspended)
         assertFalse(user.isEmployee)
+        assertTrue(user.acceptsFollowers)
+        assertEquals(0, user.awarderKarma)
+        assertEquals(0, user.awardeeKarma)
+        // Sent as an empty string for users without one.
+        assertNull(user.snoovatarUrl)
 
         val profile = assertNotNull(user.subreddit)
         assertEquals("u_AutoModerator", profile.displayName)
@@ -128,6 +134,49 @@ class RedditParserTest {
         assertEquals("https://example.com/snoo.png", user.iconUrl)
         assertNull(user.subreddit)
         assertNull(user.bannerUrl)
+    }
+
+    @Test
+    fun user_readsTheSnoovatarAndAwardKarma() {
+        val dto = json.decodeFromString<RedditResponse<UserDto>>(readFixture("user_about.json")).data
+
+        val user = parser.user(dto.copy(snoovatarImg = "https://example.com/snoo.png", awarderKarma = 5, awardeeKarma = 7))
+
+        assertEquals("https://example.com/snoo.png", user.snoovatarUrl)
+        assertEquals(5, user.awarderKarma)
+        assertEquals(7, user.awardeeKarma)
+    }
+
+    // Reddit can send its default banner's image, which isn't the user's.
+    @Test
+    fun user_leavesOutTheDefaultBanner() {
+        val dto = json.decodeFromString<RedditResponse<UserDto>>(readFixture("user_about.json")).data
+        val profile = assertNotNull(dto.subreddit).copy(bannerImg = "https://example.com/banner.png")
+
+        assertNull(parser.user(dto.copy(subreddit = profile.copy(isDefaultBanner = true))).bannerUrl)
+        assertEquals("https://example.com/banner.png", parser.user(dto.copy(subreddit = profile.copy(isDefaultBanner = false))).bannerUrl)
+    }
+
+    @Test
+    fun trophies() {
+        val dto = json.decodeFromString<RedditResponse<TrophyListDto>>(readFixture("user_trophies.json")).data
+
+        val trophies = parser.trophies(dto)
+
+        assertEquals(listOf("11-Year Club", "Verified Email", "Inciteful Link"), trophies.map { it.name })
+        assertEquals("https://www.redditstatic.com/awards2/11_year_club-70.png", trophies[0].iconUrl)
+        assertNull(trophies[0].description)
+        assertNull(trophies[0].grantedAt)
+        assertEquals(1325741068L, trophies[1].grantedAt)
+        assertEquals("Shared a link that sparked a discussion & more", trophies[2].description)
+    }
+
+    @Test
+    fun trophies_fallBackToTheSmallIcon() {
+        val dto = json.decodeFromString<RedditResponse<TrophyListDto>>(readFixture("user_trophies.json")).data
+        val small = dto.trophies.map { it.copy(data = it.data.copy(icon70 = null)) }
+
+        assertEquals("https://www.redditstatic.com/awards2/11_year_club-40.png", parser.trophies(TrophyListDto(small))[0].iconUrl)
     }
 
     @Test

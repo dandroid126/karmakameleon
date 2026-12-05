@@ -12,6 +12,8 @@ data class UserDto(
     @SerialName("link_karma") val linkKarma: Int = 0,
     @SerialName("comment_karma") val commentKarma: Int = 0,
     @SerialName("total_karma") val totalKarma: Int = 0,
+    @SerialName("awarder_karma") val awarderKarma: Int = 0,
+    @SerialName("awardee_karma") val awardeeKarma: Int = 0,
     @SerialName("icon_img") val iconImg: String? = null,
     @SerialName("snoovatar_img") val snoovatarImg: String? = null,
     @SerialName("is_gold") val isGold: Boolean = false,
@@ -20,6 +22,7 @@ data class UserDto(
     @SerialName("has_verified_email") val hasVerifiedEmail: Boolean = false,
     @SerialName("is_suspended") val isSuspended: Boolean = false,
     @SerialName("is_employee") val isEmployee: Boolean = false,
+    @SerialName("accept_followers") val acceptFollowers: Boolean = false,
     val subreddit: UserSubredditDto? = null,
 )
 
@@ -31,5 +34,21 @@ data class UserSubredditDto(
     val subscribers: Int = 0,
     @SerialName("icon_img") val iconImg: String? = null,
     @SerialName("banner_img") val bannerImg: String? = null,
+    @SerialName("is_default_banner") val isDefaultBanner: Boolean = false,
     @SerialName("over_18") val over18: Boolean = false,
+)
+
+/** The answer to /api/v1/user/{username}/trophies. */
+@Serializable
+data class TrophyListDto(
+    val trophies: List<RedditResponse<TrophyDto>> = emptyList(),
+)
+
+@Serializable
+data class TrophyDto(
+    val name: String,
+    val description: String? = null,
+    @SerialName("icon_70") val icon70: String? = null,
+    @SerialName("icon_40") val icon40: String? = null,
+    @SerialName("granted_at") val grantedAt: Double? = null,
 )

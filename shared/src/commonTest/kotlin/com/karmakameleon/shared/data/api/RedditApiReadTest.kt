@@ -330,6 +330,15 @@ class RedditApiReadTest {
         }
 
     @Test
+    fun getTrophies() =
+        runTest {
+            reddit.respond("/api/v1/user/someone/trophies", readFixture("user_trophies.json"))
+
+            assertEquals(3, api().getTrophies("someone").size)
+            assertGet("/api/v1/user/someone/trophies")
+        }
+
+    @Test
     fun getUserPosts() =
         runTest {
             reddit.respond("/user/someone/submitted", readFixture("post_listing.json"))
