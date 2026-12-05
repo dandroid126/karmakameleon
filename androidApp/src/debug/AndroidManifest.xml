@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Debug builds only. Posts made-up inbox notifications, to test them without new messages on the account:
+             adb shell am broadcast -n com.karmakameleon.android.debug/com.karmakameleon.android.notifications.TestNotificationReceiver -e count 2
+             The DUMP permission lets adb's shell send it but no other app on the device. -->
+        <receiver
+            android:name=".notifications.TestNotificationReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

@@ -21,7 +21,7 @@ object NotificationHelper {
     const val EXTRA_OPEN_INBOX_UNREAD = "open_inbox_unread"
     private const val CHANNEL_NAME = "Inbox"
     private const val CHANNEL_DESCRIPTION = "Notifications for new inbox messages"
-    private const val SUMMARY_NOTIFICATION_ID = 0
+    private const val NOTIFICATION_ID = 0
 
     // How much of a message to show: one message's text and expanded text, and per line when several are grouped.
     private const val CONTENT_TEXT_MAX_CHARS = 200
@@ -43,61 +43,75 @@ object NotificationHelper {
         manager.createNotificationChannel(channel)
     }
 
+    /**
+     * Shows the unread messages in the app's one inbox notification, replacing what it showed before, the way other
+     * apps show "2 new messages" rather than a notification per message. Several notifications would get bundled by
+     * Android, and tapping the bundle opens the app without going to the inbox (#208). [hasMore] says Reddit has more
+     * unread messages than [unreadMessages] holds. [silent] updates it without sound or vibration, for when nothing is
+     * new. No messages removes the notification.
+     */
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     fun showNotifications(
         context: Context,
-        newMessages: List<Message>,
+        unreadMessages: List<Message>,
+        hasMore: Boolean = false,
+        silent: Boolean = false,
     ) {
-        if (newMessages.isEmpty()) return
-
         val notificationManager = NotificationManagerCompat.from(context)
-        val tapIntent =
-            PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    putExtra(EXTRA_OPEN_INBOX_UNREAD, true)
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
+        if (unreadMessages.isEmpty()) {
+            notificationManager.cancel(NOTIFICATION_ID)
+            return
+        }
 
-        if (newMessages.size == 1) {
-            val message = newMessages.first()
-            val notification =
-                NotificationCompat
-                    .Builder(context, CHANNEL_ID)
-                    .setSmallIcon(drawable.ic_dialog_email)
-                    .setContentTitle(buildTitle(message))
-                    .setContentText(message.body.take(CONTENT_TEXT_MAX_CHARS))
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(message.body.take(BIG_TEXT_MAX_CHARS)))
-                    .setContentIntent(tapIntent)
-                    .setAutoCancel(true)
-                    .build()
-            notificationManager.notify(message.id.hashCode(), notification)
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(drawable.ic_dialog_email)
+                .setContentIntent(openInboxIntent(context))
+                .setAutoCancel(true)
+                // Not setSilent: AndroidX does that by putting the notification in a group, which Android bundles.
+                // The worker only updates silently while the notification shows, which is when this stays quiet.
+                .setOnlyAlertOnce(silent)
+        if (unreadMessages.size == 1 && !hasMore) {
+            val message = unreadMessages.first()
+            builder
+                .setContentTitle(buildTitle(message))
+                .setContentText(message.body.take(CONTENT_TEXT_MAX_CHARS))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(message.body.take(BIG_TEXT_MAX_CHARS)))
         } else {
             val inboxStyle = NotificationCompat.InboxStyle()
-            newMessages.take(MAX_INBOX_LINES).forEach { message ->
+            unreadMessages.take(MAX_INBOX_LINES).forEach { message ->
                 inboxStyle.addLine("${buildTitle(message)}: ${message.body.take(INBOX_LINE_MAX_CHARS)}")
             }
-            if (newMessages.size > MAX_INBOX_LINES) {
-                inboxStyle.setSummaryText("+${newMessages.size - MAX_INBOX_LINES} more")
-            }
-            val summary =
-                NotificationCompat
-                    .Builder(context, CHANNEL_ID)
-                    .setSmallIcon(drawable.ic_dialog_email)
-                    .setContentTitle("${newMessages.size} new inbox messages")
-                    .setContentText(newMessages.joinToString(", ") { buildTitle(it) }.take(200))
-                    .setStyle(inboxStyle)
-                    .setContentIntent(tapIntent)
-                    .setAutoCancel(true)
-                    .setGroupSummary(true)
-                    .setGroup(CHANNEL_ID)
-                    .build()
-            notificationManager.notify(SUMMARY_NOTIFICATION_ID, summary)
+            val more = unreadMessages.size - MAX_INBOX_LINES
+            if (more > 0 || hasMore) inboxStyle.setSummaryText(if (hasMore) "+ more" else "+$more more")
+            val count = if (hasMore) "${unreadMessages.size}+" else "${unreadMessages.size}"
+            builder
+                .setContentTitle("$count new inbox messages")
+                .setContentText(unreadMessages.joinToString(", ") { buildTitle(it) }.take(CONTENT_TEXT_MAX_CHARS))
+                .setStyle(inboxStyle)
+                .setNumber(unreadMessages.size)
         }
+        notificationManager.notify(NOTIFICATION_ID, builder.build())
     }
+
+    /** Whether the inbox notification is still showing, rather than tapped or swiped away. */
+    fun isShowing(context: Context): Boolean =
+        context
+            .getSystemService(NotificationManager::class.java)
+            .activeNotifications
+            .any { it.id == NOTIFICATION_ID }
+
+    private fun openInboxIntent(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(EXTRA_OPEN_INBOX_UNREAD, true)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     private fun buildTitle(message: Message): String {
         val author = message.author ?: "Unknown"

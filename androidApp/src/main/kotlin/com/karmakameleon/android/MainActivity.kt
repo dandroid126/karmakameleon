@@ -36,7 +36,9 @@ class MainActivity : ComponentActivity() {
         NotificationHelper.createChannel(this)
         requestNotificationPermissionAndSchedule()
 
-        handleNotificationIntent(intent)
+        // A restored activity, or one Recents relaunches, gets the intent that started it, already handled then.
+        val freshLaunch = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        if (savedInstanceState == null && freshLaunch) handleNotificationIntent(intent)
 
         setContent {
             KarmaKameleonTheme {

@@ -8,6 +8,7 @@ import com.karmakameleon.android.MainActivity
 import com.karmakameleon.android.testing.testMessage
 import com.karmakameleon.shared.domain.model.MessageType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,7 @@ class NotificationHelperTest {
 
     private val Notification.title get() = extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString()
     private val Notification.text get() = extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString()
+    private val Notification.summaryText get() = extras.getCharSequence(NotificationCompat.EXTRA_SUMMARY_TEXT).toString()
 
     @Test
     fun createChannelAddsInboxChannel() {
@@ -80,12 +82,52 @@ class NotificationHelperTest {
 
         NotificationHelper.showNotifications(context, messages)
 
-        val summary = notifications.single()
-        assertEquals("7 new inbox messages", summary.title)
-        assertTrue(summary.flags and Notification.FLAG_GROUP_SUMMARY != 0)
-        val lines = summary.extras.getCharSequenceArray(NotificationCompat.EXTRA_TEXT_LINES).orEmpty()
+        val notification = notifications.single()
+        assertEquals("7 new inbox messages", notification.title)
+        assertEquals(7, notification.number)
+        val lines = notification.extras.getCharSequenceArray(NotificationCompat.EXTRA_TEXT_LINES).orEmpty()
         assertEquals((1..5).map { "Message from u/user$it: Body $it" }, lines.map { it.toString() })
-        assertEquals("+2 more", summary.extras.getCharSequence(NotificationCompat.EXTRA_SUMMARY_TEXT).toString())
+        assertEquals("+2 more", notification.summaryText)
+    }
+
+    // Android bundles an app's notifications once it has two showing, and the bundle doesn't open the inbox (#208).
+    @Test
+    fun laterMessagesReplaceTheNotificationInsteadOfAddingOne() {
+        NotificationHelper.showNotifications(context, listOf(testMessage("a")))
+        NotificationHelper.showNotifications(context, listOf(testMessage("a"), testMessage("b")))
+
+        val notification = notifications.single()
+        assertEquals("2 new inbox messages", notification.title)
+        assertEquals(null, NotificationCompat.getGroup(notification))
+    }
+
+    @Test
+    fun moreUnreadOnRedditShowsAPlus() {
+        NotificationHelper.showNotifications(context, listOf(testMessage("a")), hasMore = true)
+
+        val notification = notifications.single()
+        assertEquals("1+ new inbox messages", notification.title)
+        assertEquals("+ more", notification.summaryText)
+    }
+
+    @Test
+    fun noMessagesRemoveTheNotification() {
+        NotificationHelper.showNotifications(context, listOf(testMessage("a")))
+        assertTrue(NotificationHelper.isShowing(context))
+
+        NotificationHelper.showNotifications(context, emptyList())
+
+        assertTrue(notifications.isEmpty())
+        assertFalse(NotificationHelper.isShowing(context))
+    }
+
+    @Test
+    fun onlyASilentUpdateSkipsTheAlert() {
+        NotificationHelper.showNotifications(context, listOf(testMessage("a")))
+        assertFalse(NotificationCompat.getOnlyAlertOnce(notifications.single()))
+
+        NotificationHelper.showNotifications(context, listOf(testMessage("a")), silent = true)
+        assertTrue(NotificationCompat.getOnlyAlertOnce(notifications.single()))
     }
 
     @Test
