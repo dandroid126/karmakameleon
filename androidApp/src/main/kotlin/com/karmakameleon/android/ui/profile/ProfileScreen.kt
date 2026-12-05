@@ -130,6 +130,8 @@ fun ProfileScreen(
     userRepository: UserRepository = koinInject(),
     navigationHandler: NavigationHandler = koinInject(),
     actionRepository: ActionRepository = koinInject(),
+    // Screenshot tests set a fixed time, so the ages and dates shown don't change from day to day.
+    currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val commentState by viewModel.commentViewModel.uiState.collectAsState()
@@ -173,6 +175,7 @@ fun ProfileScreen(
     ) { padding ->
         ProfileScaffoldBody(
             uiState = uiState,
+            nowMillis = currentTimeMillis(),
             isLoggedOut = username == null,
             padding = padding,
             loginActions = viewModel.loginActions(),
@@ -198,6 +201,7 @@ private class LoginActions(
 @Composable
 private fun ProfileScaffoldBody(
     uiState: ProfileUiState,
+    nowMillis: Long,
     isLoggedOut: Boolean,
     padding: PaddingValues,
     loginActions: LoginActions,
@@ -242,7 +246,13 @@ private fun ProfileScaffoldBody(
             }
 
             else -> {
-                ProfileBody(uiState = uiState, actions = actions, postCallbacks = postCallbacks, commentCallbacks = commentCallbacks)
+                ProfileBody(
+                    uiState = uiState,
+                    nowMillis = nowMillis,
+                    actions = actions,
+                    postCallbacks = postCallbacks,
+                    commentCallbacks = commentCallbacks,
+                )
             }
         }
     }
@@ -415,6 +425,7 @@ private data class ProfileTabActions(
 @Composable
 private fun ProfileBody(
     uiState: ProfileUiState,
+    nowMillis: Long,
     actions: ProfileTabActions,
     postCallbacks: PostListCallbacks,
     commentCallbacks: ProfileCommentCallbacks,
@@ -439,6 +450,7 @@ private fun ProfileBody(
                     iconUrl = if (uiState.isOwnProfile) account?.iconUrl else user?.iconUrl,
                     karma = (if (uiState.isOwnProfile) account?.totalKarma else user?.totalKarma) ?: 0,
                     created = (if (uiState.isOwnProfile) account?.createdUtc else user?.createdUtc) ?: 0L,
+                    nowMillis = nowMillis,
                 )
                 ProfileTabRow(
                     tabs = profileTabs(uiState.isOwnProfile),
@@ -449,7 +461,13 @@ private fun ProfileBody(
             }
         },
     ) {
-        ProfileTabContent(uiState = uiState, actions = actions, postCallbacks = postCallbacks, commentCallbacks = commentCallbacks)
+        ProfileTabContent(
+            uiState = uiState,
+            nowMillis = nowMillis,
+            actions = actions,
+            postCallbacks = postCallbacks,
+            commentCallbacks = commentCallbacks,
+        )
     }
 }
 
@@ -575,6 +593,7 @@ private fun ProfileSortButton(
 @Composable
 private fun ProfileTabContent(
     uiState: ProfileUiState,
+    nowMillis: Long,
     actions: ProfileTabActions,
     postCallbacks: PostListCallbacks,
     commentCallbacks: ProfileCommentCallbacks,
@@ -601,6 +620,7 @@ private fun ProfileTabContent(
 
     ProfileSelectedTab(
         uiState = uiState,
+        nowMillis = nowMillis,
         listStates = listStates,
         feedSettings = feedSettings,
         postCallbacks = postCallbacks,
@@ -629,6 +649,7 @@ private fun ProfileTabContent(
 @Composable
 private fun ProfileSelectedTab(
     uiState: ProfileUiState,
+    nowMillis: Long,
     listStates: Map<ProfileList, LazyListState>,
     feedSettings: PostFeedSettings,
     postCallbacks: PostListCallbacks,
@@ -661,17 +682,8 @@ private fun ProfileSelectedTab(
 
     when (uiState.selectedTab) {
         ProfileTab.ABOUT -> {
-            val account = uiState.account
-            val user = uiState.user
-            when {
-                // Premium and moderator status are only shown on your own profile.
-                uiState.isOwnProfile && account != null -> {
-                    AboutTab(account.linkKarma, account.commentKarma, account.totalKarma, account.isGold, account.isMod)
-                }
-
-                !uiState.isOwnProfile && user != null -> {
-                    AboutTab(user.linkKarma, user.commentKarma, user.totalKarma)
-                }
+            (if (uiState.isOwnProfile) uiState.account else uiState.user)?.let { user ->
+                ProfileAboutTab(user = user, trophies = uiState.trophies, showAccountStatus = uiState.isOwnProfile, nowMillis = nowMillis)
             }
         }
 
@@ -871,6 +883,7 @@ private fun UserHeader(
     iconUrl: String?,
     karma: Int,
     created: Long,
+    nowMillis: Long,
 ) {
     Card(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -897,78 +910,11 @@ private fun UserHeader(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    "Joined ${formatTimeAgo(created)}",
+                    "Joined ${formatTimeAgo(created, nowMillis)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-    }
-}
-
-// The karma breakdown, then the account's Premium and moderator status when it has either.
-@Composable
-private fun AboutTab(
-    linkKarma: Int,
-    commentKarma: Int,
-    totalKarma: Int,
-    isGold: Boolean = false,
-    isMod: Boolean = false,
-) {
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        aboutSection("Karma Breakdown") {
-            KarmaRow("Post Karma", linkKarma)
-            KarmaRow("Comment Karma", commentKarma)
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            KarmaRow("Total Karma", totalKarma, bold = true)
-        }
-        if (isGold || isMod) {
-            item { Spacer(modifier = Modifier.height(16.dp)) }
-            aboutSection("Account Info") {
-                if (isGold) AccountBadge(Icons.Default.Star, "Reddit Premium")
-                if (isGold && isMod) Spacer(modifier = Modifier.height(8.dp))
-                if (isMod) AccountBadge(Icons.Default.Verified, "Moderator")
-            }
-        }
-    }
-}
-
-// A heading and a card holding [content].
-private fun LazyListScope.aboutSection(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    item {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
-    }
-    item {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), content = content)
-        }
-    }
-}
-
-@Composable
-private fun AccountBadge(
-    icon: ImageVector,
-    label: String,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(label, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun KarmaRow(
-    label: String,
-    value: Int,
-    bold: Boolean = false,
-) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
-        Text(formatNumber(value), fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
     }
 }

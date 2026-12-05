@@ -7,6 +7,7 @@ import com.karmakameleon.shared.domain.model.Listing
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.TimeFilter
+import com.karmakameleon.shared.domain.model.Trophy
 import com.karmakameleon.shared.domain.model.User
 import com.karmakameleon.shared.util.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +49,8 @@ class UserRepository(
         }
 
     suspend fun getUser(username: String): Result<User> = runSuspendCatching { redditApi.getUser(username) ?: error("User not found") }
+
+    suspend fun getTrophies(username: String): Result<List<Trophy>> = runSuspendCatching { redditApi.getTrophies(username) }
 
     suspend fun getUserPosts(
         username: String,

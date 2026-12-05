@@ -482,6 +482,7 @@ fun respondWithProfile(
     fakeReddit.reddit.respond("/user/$username/about", userAbout(username).toString())
     fakeReddit.reddit.respond("/user/$username/submitted", postListing())
     fakeReddit.reddit.respond("/user/$username/comments", lastPage(postListing("user_comments.json")))
+    fakeReddit.reddit.respond("/api/v1/user/$username/trophies", readFixture("user_trophies.json"))
 }
 
 private const val LONG_COMMENT_START = "Long paragraph 1,"

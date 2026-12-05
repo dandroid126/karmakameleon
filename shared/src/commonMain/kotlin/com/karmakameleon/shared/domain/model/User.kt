@@ -20,6 +20,11 @@ data class User(
     val isSuspended: Boolean,
     val isEmployee: Boolean,
     val subreddit: UserSubreddit?,
+    // The full-body avatar Reddit shows on profiles, for users who made one.
+    val snoovatarUrl: String? = null,
+    val awarderKarma: Int = 0,
+    val awardeeKarma: Int = 0,
+    val acceptsFollowers: Boolean = false,
 )
 
 @Serializable
@@ -31,4 +36,13 @@ data class UserSubreddit(
     val iconUrl: String?,
     val bannerUrl: String?,
     val isNsfw: Boolean,
+)
+
+/** A trophy on a user's profile, like "Verified Email" or "Five-Year Club". */
+data class Trophy(
+    val name: String,
+    val description: String?,
+    val iconUrl: String?,
+    // When the user got it, in seconds since the epoch, if Reddit says.
+    val grantedAt: Long?,
 )

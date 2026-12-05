@@ -12,6 +12,7 @@ import com.karmakameleon.shared.data.api.dto.PreviewDto
 import com.karmakameleon.shared.data.api.dto.RedditResponse
 import com.karmakameleon.shared.data.api.dto.SubredditDto
 import com.karmakameleon.shared.data.api.dto.ThingData
+import com.karmakameleon.shared.data.api.dto.TrophyListDto
 import com.karmakameleon.shared.data.api.dto.UserDto
 import com.karmakameleon.shared.data.api.dto.UserSubredditDto
 import com.karmakameleon.shared.data.repository.SettingsRepository
@@ -35,6 +36,7 @@ import com.karmakameleon.shared.domain.model.RedditVideo
 import com.karmakameleon.shared.domain.model.SearchSort
 import com.karmakameleon.shared.domain.model.Subreddit
 import com.karmakameleon.shared.domain.model.TimeFilter
+import com.karmakameleon.shared.domain.model.Trophy
 import com.karmakameleon.shared.domain.model.User
 import com.karmakameleon.shared.domain.model.UserSubreddit
 import com.karmakameleon.shared.util.RedditLink
@@ -384,6 +386,9 @@ open class RedditApi(
     }
 
     open suspend fun getUser(username: String): User? = parser.user(getJson<RedditResponse<UserDto>>("/user/$username/about").data)
+
+    open suspend fun getTrophies(username: String): List<Trophy> =
+        parser.trophies(getJson<RedditResponse<TrophyListDto>>("/api/v1/user/$username/trophies").data)
 
     open suspend fun getUserPosts(
         username: String,

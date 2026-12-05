@@ -1,9 +1,12 @@
 package com.karmakameleon.android.ui.profile
 
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.captureScreen
 import com.karmakameleon.android.testing.clickWithoutRipple
@@ -73,11 +76,39 @@ class ProfileScreenScreenshotTest {
         composeRule.saveScreenshot("profile_screen_editing")
     }
 
+    // Your own profile with everything the About tab shows, at a fixed time, so its cake day and age stay the same.
+    private fun showOwnAbout(darkTheme: Boolean = false) {
+        fakeReddit.loggedIn = true
+        respondWithProfile(fakeReddit, OWN_USERNAME)
+        loadOwnAccount(fakeReddit, fullProfile(OWN_USERNAME))
+        composeRule.showScreen(darkTheme) {
+            ProfileScreen(username = OWN_USERNAME, onPostClick = {
+                _,
+                _,
+                ->
+            }, onSubredditClick = {}, currentTimeMillis = { FULL_PROFILE_NOW })
+        }
+        composeRule.onNodeWithText("About").performScrollTo().clickWithoutRipple()
+    }
+
     @Test
     fun about() {
-        showOwnProfile()
-        composeRule.onNodeWithText("About").performScrollTo().clickWithoutRipple()
+        showOwnAbout()
         composeRule.saveScreenshot("profile_screen_about")
+    }
+
+    @Test
+    fun aboutDark() {
+        showOwnAbout(darkTheme = true)
+        composeRule.saveScreenshot("profile_screen_about_dark")
+    }
+
+    // The rest of the tab, below the profile: the account, the karma and the trophies.
+    @Test
+    fun aboutAccountAndTrophies() {
+        showOwnAbout()
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Inciteful Link"))
+        composeRule.saveScreenshot("profile_screen_about_trophies")
     }
 
     @Test
