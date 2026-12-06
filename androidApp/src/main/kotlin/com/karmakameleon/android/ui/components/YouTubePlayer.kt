@@ -1,17 +1,14 @@
 package com.karmakameleon.android.ui.components
 
-import android.app.Activity
-import android.content.pm.ActivityInfo
-import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.FullscreenListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 
@@ -21,7 +18,21 @@ fun YouTubePlayer(
     modifier: Modifier = Modifier,
     autoPlay: Boolean = false,
 ) {
+    val activity = LocalActivity.current
+    val fullscreen = remember(activity) { YouTubeFullscreen(activity) }
+    YouTubePlayer(videoId = videoId, fullscreen = fullscreen, modifier = modifier, autoPlay = autoPlay)
+}
+
+@Composable
+internal fun YouTubePlayer(
+    videoId: String,
+    fullscreen: YouTubeFullscreen,
+    modifier: Modifier = Modifier,
+    autoPlay: Boolean = false,
+) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Without this, back closes the screen under the full-screen player, and the player's view stays on top.
+    BackHandler(enabled = fullscreen.isFullscreen, onBack = fullscreen::exit)
     AndroidView(
         factory = { context ->
             YouTubePlayerView(context).apply {
@@ -34,41 +45,7 @@ fun YouTubePlayer(
                         .fullscreen(1)
                         .build()
 
-                val activity = context as? Activity
-                val fullscreenContainer =
-                    FrameLayout(context).apply {
-                        layoutParams =
-                            FrameLayout.LayoutParams(
-                                FrameLayout.LayoutParams.MATCH_PARENT,
-                                FrameLayout.LayoutParams.MATCH_PARENT,
-                            )
-                    }
-
-                var originalOrientation: Int? = null
-
-                addFullscreenListener(
-                    object : FullscreenListener {
-                        override fun onEnterFullscreen(
-                            fullscreenView: View,
-                            exitFullscreen: () -> Unit,
-                        ) {
-                            fullscreenContainer.addView(fullscreenView)
-                            activity?.findViewById<ViewGroup>(android.R.id.content)?.addView(fullscreenContainer)
-                            originalOrientation = activity?.requestedOrientation
-                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
-                            activity?.window?.let { window -> hideSystemBars(window, window.decorView) }
-                        }
-
-                        override fun onExitFullscreen() {
-                            fullscreenContainer.removeAllViews()
-                            activity?.findViewById<ViewGroup>(android.R.id.content)?.removeView(fullscreenContainer)
-                            activity?.window?.let { window -> showSystemBars(window, window.decorView) }
-                            activity?.requestedOrientation =
-                                originalOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                        }
-                    },
-                )
-
+                addFullscreenListener(fullscreen)
                 lifecycleOwner.lifecycle.addObserver(this)
 
                 initialize(
@@ -84,6 +61,11 @@ fun YouTubePlayer(
                     iFramePlayerOptions,
                 )
             }
+        },
+        onRelease = { playerView ->
+            fullscreen.release()
+            lifecycleOwner.lifecycle.removeObserver(playerView)
+            playerView.release()
         },
         modifier = modifier,
     )
