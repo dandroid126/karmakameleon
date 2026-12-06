@@ -58,8 +58,10 @@ class PostDetailViewModel(
 ) : ViewModel() {
     private val subreddit = target.subreddit
     private val postId = target.postId
-    private val commentId = target.commentId
-    private val context = target.context
+
+    // How many parent comments the focused comment's thread shows above it. Only a comment link asks for them, so moving
+    // to another thread drops them. Refresh reloads the focused thread with these, so it shows what the screen shows.
+    private var context = target.context
 
     private val _uiState =
         MutableStateFlow(
@@ -106,7 +108,7 @@ class PostDetailViewModel(
             viewModelScope.launch { userRepository.loadCurrentUser() }
         }
         loadCommentMediaRules()
-        _uiState.update { it.copy(focusedCommentId = commentId) }
+        _uiState.update { it.copy(focusedCommentId = target.commentId) }
         loadPostWithComments()
     }
 
@@ -127,13 +129,12 @@ class PostDetailViewModel(
 
     fun navigateToComment(newCommentId: String) = reloadComments(focusedCommentId = newCommentId, errorMessage = "Failed to load comment")
 
-    fun viewAllComments() = reloadComments(focusedCommentId = null, errorMessage = "Failed to load comments")
-
     // Reloads the post and its comments: the thread under focusedCommentId, or all of them when it's null.
     private fun reloadComments(
         focusedCommentId: String?,
         errorMessage: String,
     ) {
+        context = null
         viewModelScope.launch {
             _uiState.update { it.copy(focusedCommentId = focusedCommentId, isLoading = true) }
             commentViewModel.clearComments()
@@ -177,7 +178,7 @@ class PostDetailViewModel(
                     subreddit = subreddit,
                     postId = postId,
                     sort = getEffectiveSort(),
-                    commentId = commentId,
+                    commentId = _uiState.value.focusedCommentId,
                     context = context,
                 )
 
@@ -278,11 +279,12 @@ class PostDetailViewModel(
             commentViewModel.clearComments()
             val thread = loadTopLevelThread(top.parentId.removePrefix("t1_"))
             if (thread != null) {
+                context = null
                 _uiState.update { it.copy(focusedCommentId = thread.topComment.id, post = shown(thread.post), isLoading = false) }
                 commentViewModel.setComments(thread.comments)
             } else {
                 _uiState.update { it.copy(isLoading = false) }
-                viewAllComments()
+                reloadComments(focusedCommentId = null, errorMessage = "Failed to load comments")
             }
         }
     }

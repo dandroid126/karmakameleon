@@ -86,6 +86,7 @@ class PostDetailScreenTest {
                     postId = "1xawzaz",
                     commentId = commentId,
                     onBackClick = { calls += "back" },
+                    onViewAllComments = { calls += "all comments" },
                 )
             }
         }
@@ -238,13 +239,21 @@ class PostDetailScreenTest {
         showPost(commentId = "phx23wk")
         composeRule.onNodeWithText("View all comments").performClick()
         composeRule.waitForIdle()
+        // The post opens as a screen of its own, and this one keeps its thread.
+        assertEquals(listOf("all comments"), calls)
         assertEquals(
-            listOf("$POST_PATH/comment/phx23wk", POST_PATH),
+            listOf("$POST_PATH/comment/phx23wk"),
             fakeReddit.reddit.requests
-                .map {
-                    it.url.encodedPath
-                }.filter { it.startsWith(POST_PATH) },
+                .map { it.url.encodedPath }
+                .filter { it.startsWith(POST_PATH) },
         )
+        composeRule.onNodeWithText("View all comments").assertExists()
+    }
+
+    @Test
+    fun allCommentsHaveNoViewAllCommentsButton() {
+        showPost()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("View all comments").assertDoesNotExist()
     }
 

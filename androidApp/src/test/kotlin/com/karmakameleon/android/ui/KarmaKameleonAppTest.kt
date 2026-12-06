@@ -220,6 +220,23 @@ class KarmaKameleonAppTest {
     }
 
     @Test
+    fun viewAllCommentsOpensThePostAndBackReturnsToTheThread() {
+        showApp()
+        fakeReddit.reddit.respond("/r/pics/comments/1x65iks/comment/phx1a8k", postListing("post_with_comments.json"))
+        openLink("https://www.reddit.com/r/pics/comments/1x65iks/title/phx1a8k/?context=3")
+        composeRule.onNodeWithText("View all comments").performClick()
+        composeRule.waitForIdle()
+        assertEquals(DetailScreen.PostDetail.route, route())
+        assertEquals(null, argument("commentId"))
+        composeRule.onNodeWithText("View all comments").assertDoesNotExist()
+
+        pressBack()
+        composeRule.waitForIdle()
+        assertEquals("phx1a8k", argument("commentId"))
+        composeRule.onNodeWithText("View all comments").assertExists()
+    }
+
+    @Test
     fun shareLinkOpensThePostItRedirectsTo() {
         showApp()
         fakeReddit.reddit.redirect("/r/pics/s/AbCdEf", "https://www.reddit.com/r/pics/comments/1x65iks/title/?share_id=x")

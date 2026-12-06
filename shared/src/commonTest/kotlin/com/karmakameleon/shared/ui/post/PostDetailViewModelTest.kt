@@ -341,6 +341,19 @@ class PostDetailViewModelTest {
         }
 
     @Test
+    fun refresh_reloadsTheLinkedThreadWithItsContext() =
+        runTest {
+            val viewModel = createViewModel(PostDetailTarget("kotlin", "abc123", commentId = "c1", context = 3))
+            advanceUntilIdle()
+
+            viewModel.loadPostWithComments(forceRefresh = true)
+            advanceUntilIdle()
+
+            assertEquals(CommentsRequest(CommentSort.CONFIDENCE, "c1", 3), fakeApi.postWithCommentsRequests.last())
+            assertEquals("c1", viewModel.uiState.value.focusedCommentId)
+        }
+
+    @Test
     fun setCommentSort_reloadsWithTheSort() =
         runTest {
             val viewModel = createViewModel()
@@ -396,6 +409,38 @@ class PostDetailViewModelTest {
         }
 
     @Test
+    fun navigateToComment_thenRefreshReloadsThatThread() =
+        runTest {
+            val viewModel = createViewModel(PostDetailTarget("kotlin", "abc123", commentId = "c1", context = 3))
+            advanceUntilIdle()
+            fakeApi.commentThreadResults["c9"] = post to listOf(CommentOrMore.CommentItem(comment("c9")))
+            viewModel.navigateToComment("c9")
+            advanceUntilIdle()
+
+            viewModel.loadPostWithComments(forceRefresh = true)
+            advanceUntilIdle()
+
+            // The link's context was for c1, not c9.
+            assertEquals(CommentsRequest(CommentSort.CONFIDENCE, "c9", null), fakeApi.postWithCommentsRequests.last())
+            assertEquals("c9", viewModel.uiState.value.focusedCommentId)
+            assertEquals(listOf("c9"), viewModel.commentIds())
+        }
+
+    @Test
+    fun navigateToComment_thenSortingKeepsThatThread() =
+        runTest {
+            val viewModel = createViewModel(PostDetailTarget("kotlin", "abc123", commentId = "c1"))
+            advanceUntilIdle()
+            viewModel.navigateToComment("c9")
+            advanceUntilIdle()
+
+            viewModel.setCommentSort(CommentSort.NEW)
+            advanceUntilIdle()
+
+            assertEquals(CommentsRequest(CommentSort.NEW, "c9", null), fakeApi.postWithCommentsRequests.last())
+        }
+
+    @Test
     fun navigateToComment_showsTheError() =
         runTest {
             val viewModel = createViewModel()
@@ -407,19 +452,6 @@ class PostDetailViewModelTest {
 
             assertEquals("Failed to load comment", viewModel.uiState.value.error)
             assertTrue(viewModel.commentIds().isEmpty())
-        }
-
-    @Test
-    fun viewAllComments_loadsEveryComment() =
-        runTest {
-            val viewModel = createViewModel(PostDetailTarget("kotlin", "abc123", commentId = "c1"))
-            advanceUntilIdle()
-
-            viewModel.viewAllComments()
-            advanceUntilIdle()
-
-            assertNull(fakeApi.postWithCommentsRequests.last().commentId)
-            assertNull(viewModel.uiState.value.focusedCommentId)
         }
 
     @Test
@@ -442,6 +474,23 @@ class PostDetailViewModelTest {
         }
 
     @Test
+    fun navigateToParentRoot_thenRefreshReloadsTheTopLevelThread() =
+        runTest {
+            fakeApi.commentThreadResults["c2"] = post to listOf(CommentOrMore.CommentItem(comment("c2", parentId = "t1_c1")))
+            fakeApi.commentThreadResults["c1"] = post to listOf(CommentOrMore.CommentItem(comment("c1")))
+            val viewModel = createViewModel(PostDetailTarget("kotlin", "abc123", commentId = "c2", context = 3))
+            advanceUntilIdle()
+            viewModel.navigateToParentRoot("c2")
+            advanceUntilIdle()
+
+            viewModel.loadPostWithComments(forceRefresh = true)
+            advanceUntilIdle()
+
+            assertEquals(CommentsRequest(CommentSort.CONFIDENCE, "c1", null), fakeApi.postWithCommentsRequests.last())
+            assertEquals("c1", viewModel.uiState.value.focusedCommentId)
+        }
+
+    @Test
     fun navigateToParentRoot_fallsBackToAllCommentsWhenALoadFails() =
         runTest {
             fakeApi.commentThreadResults["c3"] = post to listOf(CommentOrMore.CommentItem(comment("c3", parentId = "t1_c2")))
@@ -455,6 +504,12 @@ class PostDetailViewModelTest {
             assertEquals(listOf("c3", "c2", null), fakeApi.postWithCommentsRequests.map { it.commentId })
             assertNull(viewModel.uiState.value.focusedCommentId)
             assertEquals(listOf("c1"), viewModel.commentIds())
+
+            viewModel.loadPostWithComments(forceRefresh = true)
+            advanceUntilIdle()
+
+            assertNull(fakeApi.postWithCommentsRequests.last().commentId)
+            assertNull(viewModel.uiState.value.focusedCommentId)
         }
 
     @Test
