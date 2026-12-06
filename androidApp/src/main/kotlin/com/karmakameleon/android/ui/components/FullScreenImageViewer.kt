@@ -41,34 +41,43 @@ import com.karmakameleon.android.ui.theme.mediaColors
 
 @Composable
 fun FullScreenImageViewer(
-    imageUrls: List<String>,
+    media: List<ViewerMedia>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     initialPage: Int = 0,
     onPageChange: (Int) -> Unit = {},
 ) {
     MediaScreen(onClose = onDismiss, modifier = modifier) {
-        if (imageUrls.size == 1) {
-            ZoomableImage(url = imageUrls[0], modifier = Modifier.fillMaxSize())
+        if (media.size == 1) {
+            ViewerPage(media[0])
         } else {
-            ImagePager(imageUrls = imageUrls, initialPage = initialPage, onPageChange = onPageChange)
+            MediaPager(media = media, initialPage = initialPage, onPageChange = onPageChange)
         }
     }
 }
 
-// Swipe between images, with "page / count" at the bottom. Reports each page it shows, so a gallery behind it can
+@Composable
+private fun ViewerPage(item: ViewerMedia) {
+    if (item.isAnimated) {
+        GifPlayer(mp4Url = item.url, gifImageUrl = item.gifUrl, modifier = Modifier.fillMaxSize())
+    } else {
+        ZoomableImage(url = item.url, modifier = Modifier.fillMaxSize())
+    }
+}
+
+// Swipe between pages, with "page / count" at the bottom. Reports each page it shows, so a gallery behind it can
 // follow along.
 @Composable
-private fun BoxScope.ImagePager(
-    imageUrls: List<String>,
+private fun BoxScope.MediaPager(
+    media: List<ViewerMedia>,
     initialPage: Int,
     onPageChange: (Int) -> Unit,
 ) {
-    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { imageUrls.size })
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { media.size })
     val currentOnPageChange by rememberUpdatedState(onPageChange)
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.currentPage }.collect { currentOnPageChange(it) } }
     HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-        ZoomableImage(url = imageUrls[page], modifier = Modifier.fillMaxSize())
+        ViewerPage(media[page])
     }
     Box(
         modifier =
@@ -79,7 +88,7 @@ private fun BoxScope.ImagePager(
                 .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Text(
-            text = "${pagerState.currentPage + 1} / ${imageUrls.size}",
+            text = "${pagerState.currentPage + 1} / ${media.size}",
             color = mediaColors().onOverlayColor,
             style = MaterialTheme.typography.labelMedium,
         )

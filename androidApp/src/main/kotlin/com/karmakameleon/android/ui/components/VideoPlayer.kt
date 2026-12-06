@@ -79,6 +79,16 @@ import com.karmakameleon.android.data.VideoCacheProvider
 import com.karmakameleon.android.ui.theme.mediaColors
 import kotlinx.coroutines.delay
 
+/** An animated image (a GIF Reddit serves as an mp4): a looping, silent video whose menu can also save the GIF. */
+@Composable
+fun GifPlayer(
+    mp4Url: String,
+    gifImageUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    VideoPlayer(videoUrl = mp4Url, isGif = true, modifier = modifier, menuItems = gifMenuItems(mp4Url, gifImageUrl = gifImageUrl))
+}
+
 @Composable
 fun VideoPlayer(
     videoUrl: String,

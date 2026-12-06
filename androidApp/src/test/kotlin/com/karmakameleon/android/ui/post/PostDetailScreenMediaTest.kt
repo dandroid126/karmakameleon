@@ -1,5 +1,9 @@
 package com.karmakameleon.android.ui.post
 
+import android.view.TextureView
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,6 +15,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.core.view.children
 import com.karmakameleon.android.navigation.NavigationHandler
 import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.postListing
@@ -41,6 +46,8 @@ class PostDetailScreenMediaTest {
     @get:Rule
     val fakeReddit = FakeRedditRule()
 
+    private lateinit var rootView: View
+
     @Test
     fun imagePost_opensItsImageFullScreen() {
         showPost { it.replace("\"post_hint\": \"rich:video\"", "\"post_hint\": \"image\"") }
@@ -67,20 +74,39 @@ class PostDetailScreenMediaTest {
     }
 
     @Test
+    fun viewer_playsTheGallerysAnimatedItems() {
+        showGalleryPost()
+
+        composeRule.onNodeWithContentDescription("Photo 1").performClick()
+        composeRule.onNodeWithText("1 / 4").assertIsDisplayed()
+        assertEquals(0, videoSurfaces())
+        swipeToNextPage()
+
+        // The gallery behind stays put while the viewer is open, so the only video is the viewer's.
+        composeRule.onNodeWithText("2 / 4").assertIsDisplayed()
+        assertEquals(1, videoSurfaces())
+    }
+
+    @Test
     fun closingTheViewer_leavesTheGalleryOnTheImageSwipedTo() {
         showGalleryPost()
 
         composeRule.onNodeWithContentDescription("Photo 1").performClick()
-        composeRule.onNodeWithText("1 / 3").assertIsDisplayed()
-        repeat(2) {
-            composeRule.onRoot().performTouchInput { swipeLeft() }
-            composeRule.waitForIdle()
-        }
-        composeRule.onNodeWithText("3 / 3").assertIsDisplayed()
+        repeat(3) { swipeToNextPage() }
+        composeRule.onNodeWithText("4 / 4").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Close").performClick()
 
-        // The viewer's third image is the gallery's fourth item: the animated one isn't in the viewer.
         composeRule.onNodeWithContentDescription("Photo 4").assertIsDisplayed()
+    }
+
+    private fun swipeToNextPage() {
+        composeRule.onRoot().performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+    }
+
+    private fun videoSurfaces(): Int {
+        fun count(view: View): Int = (if (view is TextureView) 1 else 0) + ((view as? ViewGroup)?.children?.sumOf(::count) ?: 0)
+        return composeRule.runOnIdle { count(rootView) }
     }
 
     // The post's image is the first thing on the screen with a long-press menu.
@@ -92,6 +118,7 @@ class PostDetailScreenMediaTest {
     private fun showPost(thread: (String) -> String) {
         fakeReddit.reddit.respond(POST_PATH, thread(postListing("post_with_comments.json")))
         composeRule.setContent {
+            rootView = LocalView.current
             KarmaKameleonTheme(dynamicColor = false) {
                 PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
             }

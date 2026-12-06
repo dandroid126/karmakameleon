@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.karmakameleon.android.navigation.NavigationHandler
 import com.karmakameleon.android.ui.components.CommentCountLabel
+import com.karmakameleon.android.ui.components.GifPlayer
 import com.karmakameleon.android.ui.components.KeptWhenCollapsed
 import com.karmakameleon.android.ui.components.LongPressMenuBox
 import com.karmakameleon.android.ui.components.MarkdownText
@@ -51,6 +52,7 @@ import com.karmakameleon.android.ui.components.SelectableArea
 import com.karmakameleon.android.ui.components.SpoilerChip
 import com.karmakameleon.android.ui.components.SubredditFlairChip
 import com.karmakameleon.android.ui.components.VideoPlayer
+import com.karmakameleon.android.ui.components.ViewerMedia
 import com.karmakameleon.android.ui.components.YouTubePlayer
 import com.karmakameleon.android.ui.components.formatNumber
 import com.karmakameleon.android.ui.components.formatTimeAgo
@@ -66,8 +68,11 @@ import org.koin.compose.koinInject
 
 private val POST_DETAIL_IMAGE_MAX_HEIGHT = 400.dp
 
-/** Opens images full screen at one of them, and reports each one shown there, so the post's gallery can follow. */
-internal typealias ImageClick = (urls: List<String>, initialPage: Int, onPageChange: (Int) -> Unit) -> Unit
+/**
+ * Opens images full screen at one of them, and reports the one showing when the viewer closes, so the post's gallery
+ * can move to it.
+ */
+internal typealias ImageClick = (media: List<ViewerMedia>, initialPage: Int, onClosedAt: (Int) -> Unit) -> Unit
 
 /** What the post at the top of the comments does when its controls are tapped. */
 internal data class PostHeaderActions(
@@ -291,12 +296,7 @@ private fun PostMedia(
 
             mp4Url != null -> {
                 PostMediaSpacer()
-                VideoPlayer(
-                    videoUrl = mp4Url,
-                    isGif = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    menuItems = gifMenuItems(mp4Url, gifImageUrl = post.url),
-                )
+                GifPlayer(mp4Url = mp4Url, gifImageUrl = post.url, modifier = Modifier.fillMaxWidth())
             }
 
             highResUrl != null -> {
@@ -306,7 +306,7 @@ private fun PostMedia(
                         ?: post.thumbnail?.takeIf { it.startsWith("http") }
                 // Tapping a link post's image opens the link; otherwise it opens the image viewer.
                 PostImage(lowResUrl = lowResUrl, highResUrl = highResUrl) {
-                    if (post.isLinkPost) navigationHandler.handleLink(post.url) else onImageClick(listOf(highResUrl), 0) {}
+                    if (post.isLinkPost) navigationHandler.handleLink(post.url) else onImageClick(listOf(ViewerMedia(highResUrl)), 0) {}
                 }
             }
         }
@@ -344,7 +344,7 @@ private fun PostImage(
 }
 
 // A swipeable gallery with a dot per item. Animated items play as videos; tapping an image opens the image viewer
-// at it, with the gallery's other images.
+// at it, with the whole gallery, so the viewer's pages are the gallery's.
 @Composable
 private fun PostGallery(
     galleryItems: List<GalleryItem>,
@@ -352,11 +352,11 @@ private fun PostGallery(
 ) {
     val pagerState = rememberPagerState(pageCount = { galleryItems.size })
     val coroutineScope = rememberCoroutineScope()
-    val imageItems = remember(galleryItems) { galleryItems.filter { !it.isVideo } }
-    // The viewer only has the images, so its pages map back to the gallery's past any animated items.
-    val showImagePage: (Int) -> Unit = { page ->
-        coroutineScope.launch { pagerState.scrollToPage(galleryItems.indexOf(imageItems[page])) }
-    }
+    val viewerMedia =
+        remember(galleryItems) {
+            galleryItems.map { ViewerMedia(url = it.url.orEmpty(), isAnimated = it.isVideo, gifUrl = it.gifUrl) }
+        }
+    val showPage: (Int) -> Unit = { page -> coroutineScope.launch { pagerState.scrollToPage(page) } }
     Column {
         HorizontalPager(
             state = pagerState,
@@ -369,18 +369,13 @@ private fun PostGallery(
             val item = galleryItems[page]
             val itemUrl = item.url
             if (item.isVideo && itemUrl != null) {
-                VideoPlayer(
-                    videoUrl = itemUrl,
-                    isGif = true,
-                    modifier = Modifier.fillMaxSize(),
-                    menuItems = gifMenuItems(itemUrl, gifImageUrl = item.gifUrl),
-                )
+                GifPlayer(mp4Url = itemUrl, gifImageUrl = item.gifUrl, modifier = Modifier.fillMaxSize())
             } else {
                 LongPressMenuBox(
                     menuItems = imageMenuItems(item.url.orEmpty()),
                     modifier = Modifier.fillMaxSize(),
                     onClick = {
-                        onImageClick(imageItems.mapNotNull { it.url }, imageItems.indexOf(item).coerceAtLeast(0), showImagePage)
+                        onImageClick(viewerMedia, page, showPage)
                     },
                 ) {
                     AsyncImage(

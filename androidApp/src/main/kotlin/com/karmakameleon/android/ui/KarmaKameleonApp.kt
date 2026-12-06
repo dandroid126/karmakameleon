@@ -51,6 +51,7 @@ import com.karmakameleon.android.navigation.NavigationHandler
 import com.karmakameleon.android.ui.components.FullScreenImageViewer
 import com.karmakameleon.android.ui.components.FullScreenVideoScreen
 import com.karmakameleon.android.ui.components.ShowActionErrors
+import com.karmakameleon.android.ui.components.ViewerMedia
 import com.karmakameleon.android.ui.components.WebBrowserScreen
 import com.karmakameleon.android.ui.components.YouTubeVideoScreen
 import com.karmakameleon.android.ui.feed.FeedScreen
@@ -527,7 +528,7 @@ private fun NavGraphBuilder.contentScreens(navController: NavController) {
 private fun NavGraphBuilder.mediaViewers(navController: NavController) {
     val goBack: () -> Unit = { navController.popBackStack() }
     mediaViewer(DetailScreen.ImageViewer.route, "url") { url ->
-        FullScreenImageViewer(imageUrls = listOf(url), onDismiss = goBack)
+        FullScreenImageViewer(media = listOf(ViewerMedia(url)), onDismiss = goBack)
     }
     mediaViewer(DetailScreen.VideoViewer.route, "url") { url ->
         FullScreenVideoScreen(videoUrl = url, onBackClick = goBack)
