@@ -1,10 +1,12 @@
 package com.karmakameleon.android.ui.components
 
+import android.content.ContextWrapper
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,6 +41,8 @@ import com.karmakameleon.shared.ui.comment.ReplyImageStatus
 import com.karmakameleon.shared.ui.comment.previewImageUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +50,7 @@ import org.junit.rules.TestRule
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -66,6 +71,7 @@ class ReplyBarTest {
     val dialogLayout: TestRule = DialogLayoutRule()
 
     private var replyText by mutableStateOf("")
+    private var barShown by mutableStateOf(true)
     private val sent = mutableListOf<String>()
 
     private fun show(
@@ -75,13 +81,15 @@ class ReplyBarTest {
         replyText = text
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                ReplyBar(
-                    replyText = replyText,
-                    onReplyTextChange = { replyText = it },
-                    onSubmit = { sent += replyText },
-                    onCancel = {},
-                    images = images,
-                )
+                if (barShown) {
+                    ReplyBar(
+                        replyText = replyText,
+                        onReplyTextChange = { replyText = it },
+                        onSubmit = { sent += replyText },
+                        onCancel = {},
+                        images = images,
+                    )
+                }
             }
         }
     }
@@ -133,6 +141,28 @@ class ReplyBarTest {
     ) {
         val field = field()
         assertEquals(start to end, field.selectionStart to field.selectionEnd)
+    }
+
+    // Every way of closing the bar (cancel, discard, send, save) ends with the screen leaving it out.
+    @Test
+    fun closing_hidesTheKeyboard() {
+        show("Hello ")
+        select(6)
+        tap("Formatting")
+        tap("Italic")
+        assertTrue(keyboardShown())
+
+        barShown = false
+        composeRule.waitForIdle()
+
+        assertFalse(keyboardShown())
+    }
+
+    @Test
+    fun findWindow_findsTheActivityBehindWrappers() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        assertSame(activity.window, ContextWrapper(ContextWrapper(activity)).findWindow())
+        assertNull(RuntimeEnvironment.getApplication().findWindow())
     }
 
     @Test
