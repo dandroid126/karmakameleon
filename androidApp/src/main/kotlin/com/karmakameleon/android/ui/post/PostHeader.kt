@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,9 +61,13 @@ import com.karmakameleon.android.ui.components.videoMenuItems
 import com.karmakameleon.shared.domain.model.GalleryItem
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.util.extractYouTubeVideoId
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 private val POST_DETAIL_IMAGE_MAX_HEIGHT = 400.dp
+
+/** Opens images full screen at one of them, and reports each one shown there, so the post's gallery can follow. */
+internal typealias ImageClick = (urls: List<String>, initialPage: Int, onPageChange: (Int) -> Unit) -> Unit
 
 /** What the post at the top of the comments does when its controls are tapped. */
 internal data class PostHeaderActions(
@@ -72,7 +77,7 @@ internal data class PostHeaderActions(
     val onSave: () -> Unit,
     val onSortClick: () -> Unit,
     val onReply: () -> Unit,
-    val onImageClick: (urls: List<String>, initialPage: Int) -> Unit,
+    val onImageClick: ImageClick,
     val onInlineImageClick: (String) -> Unit,
     val onTouchStart: () -> Unit,
 )
@@ -239,7 +244,7 @@ private fun PostLink(
 @Composable
 private fun PostMedia(
     post: Post,
-    onImageClick: (urls: List<String>, initialPage: Int) -> Unit,
+    onImageClick: ImageClick,
     navigationHandler: NavigationHandler,
 ) {
     val galleryItems =
@@ -301,7 +306,7 @@ private fun PostMedia(
                         ?: post.thumbnail?.takeIf { it.startsWith("http") }
                 // Tapping a link post's image opens the link; otherwise it opens the image viewer.
                 PostImage(lowResUrl = lowResUrl, highResUrl = highResUrl) {
-                    if (post.isLinkPost) navigationHandler.handleLink(post.url) else onImageClick(listOf(highResUrl), 0)
+                    if (post.isLinkPost) navigationHandler.handleLink(post.url) else onImageClick(listOf(highResUrl), 0) {}
                 }
             }
         }
@@ -343,10 +348,15 @@ private fun PostImage(
 @Composable
 private fun PostGallery(
     galleryItems: List<GalleryItem>,
-    onImageClick: (urls: List<String>, initialPage: Int) -> Unit,
+    onImageClick: ImageClick,
 ) {
     val pagerState = rememberPagerState(pageCount = { galleryItems.size })
+    val coroutineScope = rememberCoroutineScope()
     val imageItems = remember(galleryItems) { galleryItems.filter { !it.isVideo } }
+    // The viewer only has the images, so its pages map back to the gallery's past any animated items.
+    val showImagePage: (Int) -> Unit = { page ->
+        coroutineScope.launch { pagerState.scrollToPage(galleryItems.indexOf(imageItems[page])) }
+    }
     Column {
         HorizontalPager(
             state = pagerState,
@@ -369,7 +379,9 @@ private fun PostGallery(
                 LongPressMenuBox(
                     menuItems = imageMenuItems(item.url.orEmpty()),
                     modifier = Modifier.fillMaxSize(),
-                    onClick = { onImageClick(imageItems.mapNotNull { it.url }, imageItems.indexOf(item).coerceAtLeast(0)) },
+                    onClick = {
+                        onImageClick(imageItems.mapNotNull { it.url }, imageItems.indexOf(item).coerceAtLeast(0), showImagePage)
+                    },
                 ) {
                     AsyncImage(
                         model = item.url,

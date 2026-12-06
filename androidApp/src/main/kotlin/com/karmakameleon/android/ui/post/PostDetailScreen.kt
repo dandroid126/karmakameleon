@@ -230,8 +230,9 @@ private class PostDetailScreenState(
     fun openImages(
         urls: List<String>,
         initialPage: Int = 0,
+        onPageChange: (Int) -> Unit = {},
     ) {
-        imageViewer = ImageViewerRequest(urls, initialPage)
+        imageViewer = ImageViewerRequest(urls, initialPage, onPageChange)
     }
 }
 
@@ -291,7 +292,7 @@ private fun PostDetailViewModel.headerActions(
     onSave = { savePost() },
     onSortClick = { screen.showCommentSortSheet = true },
     onReply = { post?.let { commentViewModel.setReplyingTo(it.name) } },
-    onImageClick = { urls, page -> screen.openImages(urls, page) },
+    onImageClick = { urls, page, onPageChange -> screen.openImages(urls, page, onPageChange) },
     onInlineImageClick = { url -> screen.openImages(listOf(url)) },
     onTouchStart = {
         screen.selection.onSelectableTouched()
@@ -368,10 +369,11 @@ private fun ConsumePendingQuotes(onQuote: (String) -> Unit) {
     }
 }
 
-// Images to show full screen, starting at one of them.
+// Images to show full screen, starting at one of them, and who to tell which one is showing.
 private class ImageViewerRequest(
     val urls: List<String>,
     val initialPage: Int,
+    val onPageChange: (Int) -> Unit,
 )
 
 // The image viewer, comment sort sheet and delete confirmation, when they're open.
@@ -384,7 +386,12 @@ private fun PostDetailOverlays(
     onDeleteComment: (String) -> Unit,
 ) {
     screen.imageViewer?.let {
-        FullScreenImageViewer(imageUrls = it.urls, initialPage = it.initialPage, onDismiss = { screen.imageViewer = null })
+        FullScreenImageViewer(
+            imageUrls = it.urls,
+            initialPage = it.initialPage,
+            onPageChange = it.onPageChange,
+            onDismiss = { screen.imageViewer = null },
+        )
     }
     if (screen.showCommentSortSheet) {
         CommentSortBottomSheet(
