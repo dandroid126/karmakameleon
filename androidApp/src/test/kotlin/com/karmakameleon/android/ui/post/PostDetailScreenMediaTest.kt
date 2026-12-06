@@ -82,9 +82,9 @@ class PostDetailScreenMediaTest {
         assertEquals(0, videoSurfaces())
         swipeToNextPage()
 
-        // One video in the viewer, and one in the gallery behind it, which followed it to the animated item.
+        // The gallery behind stays put while the viewer is open, so the only video is the viewer's.
         composeRule.onNodeWithText("2 / 4").assertIsDisplayed()
-        assertEquals(2, videoSurfaces())
+        assertEquals(1, videoSurfaces())
     }
 
     @Test

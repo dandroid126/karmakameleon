@@ -231,9 +231,9 @@ private class PostDetailScreenState(
     fun openImages(
         media: List<ViewerMedia>,
         initialPage: Int = 0,
-        onPageChange: (Int) -> Unit = {},
+        onClosedAt: (Int) -> Unit = {},
     ) {
-        imageViewer = ImageViewerRequest(media, initialPage, onPageChange)
+        imageViewer = ImageViewerRequest(media, initialPage, onClosedAt)
     }
 
     fun openImage(url: String) = openImages(listOf(ViewerMedia(url)))
@@ -372,12 +372,15 @@ private fun ConsumePendingQuotes(onQuote: (String) -> Unit) {
     }
 }
 
-// Images to show full screen, starting at one of them, and who to tell which one is showing.
+// Images to show full screen, starting at one of them, and who to tell which one was showing when the viewer closed.
+// The gallery behind only moves then: following each swipe, it would play an animated item there too, unseen.
 private class ImageViewerRequest(
     val media: List<ViewerMedia>,
     val initialPage: Int,
-    val onPageChange: (Int) -> Unit,
-)
+    val onClosedAt: (Int) -> Unit,
+) {
+    var page = initialPage
+}
 
 // The image viewer, comment sort sheet and delete confirmation, when they're open.
 @Composable
@@ -392,8 +395,11 @@ private fun PostDetailOverlays(
         FullScreenImageViewer(
             media = it.media,
             initialPage = it.initialPage,
-            onPageChange = it.onPageChange,
-            onDismiss = { screen.imageViewer = null },
+            onPageChange = { page -> it.page = page },
+            onDismiss = {
+                screen.imageViewer = null
+                it.onClosedAt(it.page)
+            },
         )
     }
     if (screen.showCommentSortSheet) {

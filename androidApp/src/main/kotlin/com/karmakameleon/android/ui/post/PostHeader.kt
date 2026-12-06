@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.karmakameleon.android.navigation.NavigationHandler
 import com.karmakameleon.android.ui.components.CommentCountLabel
+import com.karmakameleon.android.ui.components.GifPlayer
 import com.karmakameleon.android.ui.components.KeptWhenCollapsed
 import com.karmakameleon.android.ui.components.LongPressMenuBox
 import com.karmakameleon.android.ui.components.MarkdownText
@@ -67,8 +68,11 @@ import org.koin.compose.koinInject
 
 private val POST_DETAIL_IMAGE_MAX_HEIGHT = 400.dp
 
-/** Opens images full screen at one of them, and reports each one shown there, so the post's gallery can follow. */
-internal typealias ImageClick = (media: List<ViewerMedia>, initialPage: Int, onPageChange: (Int) -> Unit) -> Unit
+/**
+ * Opens images full screen at one of them, and reports the one showing when the viewer closes, so the post's gallery
+ * can move to it.
+ */
+internal typealias ImageClick = (media: List<ViewerMedia>, initialPage: Int, onClosedAt: (Int) -> Unit) -> Unit
 
 /** What the post at the top of the comments does when its controls are tapped. */
 internal data class PostHeaderActions(
@@ -292,12 +296,7 @@ private fun PostMedia(
 
             mp4Url != null -> {
                 PostMediaSpacer()
-                VideoPlayer(
-                    videoUrl = mp4Url,
-                    isGif = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    menuItems = gifMenuItems(mp4Url, gifImageUrl = post.url),
-                )
+                GifPlayer(mp4Url = mp4Url, gifImageUrl = post.url, modifier = Modifier.fillMaxWidth())
             }
 
             highResUrl != null -> {
@@ -370,12 +369,7 @@ private fun PostGallery(
             val item = galleryItems[page]
             val itemUrl = item.url
             if (item.isVideo && itemUrl != null) {
-                VideoPlayer(
-                    videoUrl = itemUrl,
-                    isGif = true,
-                    modifier = Modifier.fillMaxSize(),
-                    menuItems = gifMenuItems(itemUrl, gifImageUrl = item.gifUrl),
-                )
+                GifPlayer(mp4Url = itemUrl, gifImageUrl = item.gifUrl, modifier = Modifier.fillMaxSize())
             } else {
                 LongPressMenuBox(
                     menuItems = imageMenuItems(item.url.orEmpty()),

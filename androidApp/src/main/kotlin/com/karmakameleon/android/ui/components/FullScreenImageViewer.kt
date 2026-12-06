@@ -59,12 +59,7 @@ fun FullScreenImageViewer(
 @Composable
 private fun ViewerPage(item: ViewerMedia) {
     if (item.isAnimated) {
-        VideoPlayer(
-            videoUrl = item.url,
-            isGif = true,
-            modifier = Modifier.fillMaxSize(),
-            menuItems = gifMenuItems(item.url, gifImageUrl = item.gifUrl),
-        )
+        GifPlayer(mp4Url = item.url, gifImageUrl = item.gifUrl, modifier = Modifier.fillMaxSize())
     } else {
         ZoomableImage(url = item.url, modifier = Modifier.fillMaxSize())
     }
