@@ -20,6 +20,7 @@ import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.postListing
 import com.karmakameleon.android.ui.components.FakeImagesRule
 import com.karmakameleon.android.ui.feed.FIRST_POST_TITLE
+import com.karmakameleon.android.ui.post.POST_TITLE
 import com.karmakameleon.android.ui.profile.OWN_USERNAME
 import com.karmakameleon.android.ui.profile.respondWithProfile
 import com.karmakameleon.android.ui.profile.userAbout
@@ -228,6 +229,14 @@ class KarmaKameleonAppTest {
         composeRule.waitForIdle()
         assertEquals(DetailScreen.PostDetail.route, route())
         assertEquals(null, argument("commentId"))
+        // The post loaded with all its comments, rather than failing, which also shows no button.
+        assertEquals(
+            listOf("/r/pics/comments/1x65iks/comment/phx1a8k", "/r/pics/comments/1x65iks"),
+            fakeReddit.reddit.requests
+                .map { it.url.encodedPath }
+                .filter { it.startsWith("/r/pics/comments/") },
+        )
+        composeRule.onNodeWithText(POST_TITLE).assertExists()
         composeRule.onNodeWithText("View all comments").assertDoesNotExist()
 
         pressBack()
