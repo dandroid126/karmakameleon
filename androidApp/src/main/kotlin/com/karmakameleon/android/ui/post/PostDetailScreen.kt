@@ -106,6 +106,7 @@ import com.karmakameleon.android.ui.components.SubredditFlairChip
 import com.karmakameleon.android.ui.components.ThreadNavigation
 import com.karmakameleon.android.ui.components.UniversalTopAppBar
 import com.karmakameleon.android.ui.components.VideoPlayer
+import com.karmakameleon.android.ui.components.ViewerMedia
 import com.karmakameleon.android.ui.components.YouTubePlayer
 import com.karmakameleon.android.ui.components.commentActions
 import com.karmakameleon.android.ui.components.formatNumber
@@ -228,12 +229,14 @@ private class PostDetailScreenState(
     var imageViewer by mutableStateOf<ImageViewerRequest?>(null)
 
     fun openImages(
-        urls: List<String>,
+        media: List<ViewerMedia>,
         initialPage: Int = 0,
         onPageChange: (Int) -> Unit = {},
     ) {
-        imageViewer = ImageViewerRequest(urls, initialPage, onPageChange)
+        imageViewer = ImageViewerRequest(media, initialPage, onPageChange)
     }
+
+    fun openImage(url: String) = openImages(listOf(ViewerMedia(url)))
 }
 
 @Composable
@@ -292,8 +295,8 @@ private fun PostDetailViewModel.headerActions(
     onSave = { savePost() },
     onSortClick = { screen.showCommentSortSheet = true },
     onReply = { post?.let { commentViewModel.setReplyingTo(it.name) } },
-    onImageClick = { urls, page, onPageChange -> screen.openImages(urls, page, onPageChange) },
-    onInlineImageClick = { url -> screen.openImages(listOf(url)) },
+    onImageClick = screen::openImages,
+    onInlineImageClick = screen::openImage,
     onTouchStart = {
         screen.selection.onSelectableTouched()
         commentViewModel.setLastTouchedComment(null)
@@ -331,7 +334,7 @@ private fun PostDetailViewModel.threadComments(
                         screen.coroutineScope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", link))) }
                     },
                     openThread = { _, commentId -> onGoToCommentNav(commentId) },
-                    openImage = { url -> screen.openImages(listOf(url)) },
+                    openImage = screen::openImage,
                 ),
             onTouchStart = { comment ->
                 screen.selection.onSelectableTouched()
@@ -371,7 +374,7 @@ private fun ConsumePendingQuotes(onQuote: (String) -> Unit) {
 
 // Images to show full screen, starting at one of them, and who to tell which one is showing.
 private class ImageViewerRequest(
-    val urls: List<String>,
+    val media: List<ViewerMedia>,
     val initialPage: Int,
     val onPageChange: (Int) -> Unit,
 )
@@ -387,7 +390,7 @@ private fun PostDetailOverlays(
 ) {
     screen.imageViewer?.let {
         FullScreenImageViewer(
-            imageUrls = it.urls,
+            media = it.media,
             initialPage = it.initialPage,
             onPageChange = it.onPageChange,
             onDismiss = { screen.imageViewer = null },
