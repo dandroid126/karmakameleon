@@ -127,15 +127,17 @@ fun VideoPlayer(
     }
 
     if (isFullscreen) {
+        // The exit button and back both leave the same way, so the inline surface always takes the video back.
+        val leaveFullscreen: () -> Unit = {
+            state.touched()
+            isFullscreen = false
+            inlineViewKey++
+        }
         FullscreenVideoDialog(
             state = state,
             hasAudio = hasAudio,
-            onExitFullscreen = {
-                state.touched()
-                isFullscreen = false
-                inlineViewKey++
-            },
-            onDismiss = { isFullscreen = false },
+            onExitFullscreen = leaveFullscreen,
+            onDismiss = leaveFullscreen,
         )
     }
 }
