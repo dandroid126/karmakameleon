@@ -516,6 +516,7 @@ private fun NavGraphBuilder.contentScreens(navController: NavController) {
             commentContext = backStackEntry.arguments?.getInt("context"),
             onBackClick = { navController.popBackStack() },
             onGoToCommentNav = { targetCommentId -> navController.openPost(subreddit, postId, targetCommentId) },
+            onViewAllComments = { navController.openPost(subreddit, postId) },
         )
     }
     detailScreen(DetailScreen.WebBrowser.route, listOf(navArgument("url") { type = NavType.StringType })) { backStackEntry ->

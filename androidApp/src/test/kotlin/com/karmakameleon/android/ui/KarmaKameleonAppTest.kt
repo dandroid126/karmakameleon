@@ -20,6 +20,7 @@ import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.postListing
 import com.karmakameleon.android.ui.components.FakeImagesRule
 import com.karmakameleon.android.ui.feed.FIRST_POST_TITLE
+import com.karmakameleon.android.ui.post.POST_TITLE
 import com.karmakameleon.android.ui.profile.OWN_USERNAME
 import com.karmakameleon.android.ui.profile.respondWithProfile
 import com.karmakameleon.android.ui.profile.userAbout
@@ -217,6 +218,31 @@ class KarmaKameleonAppTest {
         assertEquals(DetailScreen.PostDetail.route, route())
         assertEquals("phx1a8k", argument("commentId"))
         assertEquals(3, navController.currentBackStackEntry?.arguments?.getInt("context"))
+    }
+
+    @Test
+    fun viewAllCommentsOpensThePostAndBackReturnsToTheThread() {
+        showApp()
+        fakeReddit.reddit.respond("/r/pics/comments/1x65iks/comment/phx1a8k", postListing("post_with_comments.json"))
+        openLink("https://www.reddit.com/r/pics/comments/1x65iks/title/phx1a8k/?context=3")
+        composeRule.onNodeWithText("View all comments").performClick()
+        composeRule.waitForIdle()
+        assertEquals(DetailScreen.PostDetail.route, route())
+        assertEquals(null, argument("commentId"))
+        // The post loaded with all its comments, rather than failing, which also shows no button.
+        assertEquals(
+            listOf("/r/pics/comments/1x65iks/comment/phx1a8k", "/r/pics/comments/1x65iks"),
+            fakeReddit.reddit.requests
+                .map { it.url.encodedPath }
+                .filter { it.startsWith("/r/pics/comments/") },
+        )
+        composeRule.onNodeWithText(POST_TITLE).assertExists()
+        composeRule.onNodeWithText("View all comments").assertDoesNotExist()
+
+        pressBack()
+        composeRule.waitForIdle()
+        assertEquals("phx1a8k", argument("commentId"))
+        composeRule.onNodeWithText("View all comments").assertExists()
     }
 
     @Test

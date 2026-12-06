@@ -147,6 +147,8 @@ fun PostDetailScreen(
     commentId: String? = null,
     commentContext: Int? = null,
     onGoToCommentNav: (commentId: String) -> Unit = {},
+    // Opens the post with all its comments, from a single thread. It's a screen of its own, so back returns to the thread.
+    onViewAllComments: () -> Unit = {},
     viewModel: PostDetailViewModel = koinViewModel { parametersOf(PostDetailTarget(subreddit, postId, commentId, commentContext)) },
     settingsRepository: SettingsRepository = koinInject(),
 ) {
@@ -194,7 +196,7 @@ fun PostDetailScreen(
             headerActions = viewModel.headerActions(uiState.post, screen, onToggleBodyExpanded = { isBodyExpanded = !isBodyExpanded }),
             threadComments =
                 viewModel.threadComments(screen, isSingleThread = uiState.focusedCommentId != null, clipboard, context, onGoToCommentNav),
-            listActions = viewModel.listActions(),
+            listActions = viewModel.listActions(onViewAllComments),
             nsfwEnabled = nsfwEnabled,
         )
     }
@@ -548,11 +550,11 @@ private class ThreadContent(
     val renderInlineImages: Boolean,
 )
 
-private fun PostDetailViewModel.listActions() =
+private fun PostDetailViewModel.listActions(onViewAllComments: () -> Unit) =
     PostDetailListActions(
         onRefresh = { loadPostWithComments(forceRefresh = true) },
         onRetry = { loadPostWithComments() },
-        onViewAllComments = ::viewAllComments,
+        onViewAllComments = onViewAllComments,
         onLoadMoreComments = ::loadMoreComments,
     )
 
