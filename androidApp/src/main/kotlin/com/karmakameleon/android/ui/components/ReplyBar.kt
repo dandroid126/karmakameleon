@@ -1,11 +1,15 @@
 package com.karmakameleon.android.ui.components
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import android.os.Build
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewTreeObserver
+import android.view.Window
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.compose.foundation.border
@@ -29,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,10 +43,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import com.karmakameleon.shared.ui.comment.imageLink
 
@@ -63,6 +71,7 @@ fun ReplyBar(
 ) {
     val field = remember { ReplyFieldRef() }
     val formatting = remember { ReplyFormattingState(field) }
+    HideKeyboardWhenClosed()
     Surface(
         color = MaterialTheme.colorScheme.surface,
         modifier =
@@ -111,6 +120,29 @@ fun ReplyBar(
     }
     ReplyFormattingDialogs(formatting, field, replyText, images, onSubmit)
 }
+
+// The keyboard stays up when the field it was typing into leaves the screen, so it's hidden as the bar leaves, however
+// it closes: cancel, discard, save draft, send or save an edit, on every screen. The field is already detached by then,
+// so this goes through the window, which doesn't need the field to be the one the keyboard serves.
+@Composable
+private fun HideKeyboardWhenClosed() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        onDispose {
+            view.context.findWindow()?.let { window ->
+                WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.ime())
+            }
+        }
+    }
+}
+
+// The window of the activity this context belongs to, if it belongs to one.
+internal tailrec fun Context.findWindow(): Window? =
+    when (this) {
+        is Activity -> window
+        is ContextWrapper -> baseContext.findWindow()
+        else -> null
+    }
 
 // The formatting bar's link dialog and preview, while one is open.
 @Composable
