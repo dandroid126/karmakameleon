@@ -17,12 +17,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -42,23 +45,28 @@ fun FullScreenImageViewer(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     initialPage: Int = 0,
+    onPageChange: (Int) -> Unit = {},
 ) {
     MediaScreen(onClose = onDismiss, modifier = modifier) {
         if (imageUrls.size == 1) {
             ZoomableImage(url = imageUrls[0], modifier = Modifier.fillMaxSize())
         } else {
-            ImagePager(imageUrls = imageUrls, initialPage = initialPage)
+            ImagePager(imageUrls = imageUrls, initialPage = initialPage, onPageChange = onPageChange)
         }
     }
 }
 
-// Swipe between images, with "page / count" at the bottom.
+// Swipe between images, with "page / count" at the bottom. Reports each page it shows, so a gallery behind it can
+// follow along.
 @Composable
 private fun BoxScope.ImagePager(
     imageUrls: List<String>,
     initialPage: Int,
+    onPageChange: (Int) -> Unit,
 ) {
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { imageUrls.size })
+    val currentOnPageChange by rememberUpdatedState(onPageChange)
+    LaunchedEffect(pagerState) { snapshotFlow { pagerState.currentPage }.collect { currentOnPageChange(it) } }
     HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
         ZoomableImage(url = imageUrls[page], modifier = Modifier.fillMaxSize())
     }
