@@ -31,6 +31,8 @@ jobs:
         with:
           # The open-source cache; the default one is a proprietary Gradle component.
           cache-provider: basic
+          # Only the Gradle Cache workflow saves the cache, so it has everything the PR checks need (#234).
+          cache-read-only: true
 
       - name: Run unit tests
         run: ./gradlew :shared:testAndroidHostTest
