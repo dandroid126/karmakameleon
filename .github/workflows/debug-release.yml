@@ -5,6 +5,11 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+env:
+  # Gradle retries a download that fails with 429, 408 or 5xx 3 times from a 1 second wait, which ends before Maven
+  # Central's rate limit does. This waits 5, 10, 20, 40 and 80 seconds (#234).
+  GRADLE_OPTS: -Dorg.gradle.internal.network.retry.max.attempts=6 -Dorg.gradle.internal.network.retry.initial.backOff=5000
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,6 +36,8 @@ jobs:
         with:
           # The open-source cache; the default one is a proprietary Gradle component.
           cache-provider: basic
+          # Only the Gradle Cache workflow saves the cache, so it has everything the PR checks need (#234).
+          cache-read-only: true
 
       - name: Run unit tests
         run: ./gradlew :shared:testAndroidHostTest

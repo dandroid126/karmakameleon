@@ -1,0 +1,56 @@
+name: Gradle Cache
+
+# Saves the Gradle cache that the PR checks restore. Jobs on PRs only read it, and there is one entry per version of
+# the Gradle files, which the first job on main to finish saves. So this job runs every task the PR checks run, and
+# the other jobs on main only read the cache: an entry saved by a job that only built the debug APK would leave out
+# what the tests and static checks need, and each PR would download that from Maven Central, which then rate-limits
+# the runners (#234).
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Gradle retries a download that fails with 429, 408 or 5xx 3 times from a 1 second wait, which ends before Maven
+  # Central's rate limit does. This waits 5, 10, 20, 40 and 80 seconds.
+  GRADLE_OPTS: -Dorg.gradle.internal.network.retry.max.attempts=6 -Dorg.gradle.internal.network.retry.initial.backOff=5000
+
+jobs:
+  warm-up:
+    name: Save Gradle cache
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the token in .git/config, where later steps and actions could read it.
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'corretto'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The open-source cache; the default one is a proprietary Gradle component.
+          cache-provider: basic
+
+      # The PR checks' tasks. diffCoverage compares with main, so it has nothing to check here: only the coverage
+      # reports it reads run. --continue runs every task even when one fails, so the cache still gets everything they
+      # download.
+      - name: Run the PR checks' tasks
+        env:
+          # zizmor uses it to check the pinned actions, like in the PR checks. The job's token can only read the repo.
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          ./gradlew --continue
+          qualityGate
+          :shared:testAndroidHostTest :shared:koverVerify :androidApp:verifyRoborazziDebug :androidApp:koverVerifyDebug
+          :shared:koverXmlReport :androidApp:koverXmlReportDebug
+          :androidApp:assembleDebug :androidApp:assembleRelease :androidApp:assembleProfileable
