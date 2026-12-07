@@ -339,6 +339,54 @@ class RedditApiReadTest {
         }
 
     @Test
+    fun getAccountCreationTimes() =
+        runTest {
+            reddit.respond(
+                "/api/user_data_by_account_ids",
+                """{"t2_a": {"name": "a", "created_utc": 1664982191.0, "link_karma": 1}, "t2_b": {"name": "b"}}""",
+            )
+
+            val times = api().getAccountCreationTimes(listOf("t2_a", "t2_b", "t2_a", "t2_gone"))
+
+            assertEquals(mapOf("t2_a" to 1664982191L), times)
+            assertGet("/api/user_data_by_account_ids", mapOf("ids" to "t2_a,t2_b,t2_gone"))
+        }
+
+    @Test
+    fun getAccountCreationTimes_asksForAHundredAtATime() =
+        runTest {
+            reddit.respond("/api/user_data_by_account_ids", "{}")
+
+            api().getAccountCreationTimes((1..201).map { "t2_$it" })
+
+            assertEquals(
+                listOf(100, 100, 1),
+                reddit.requests.map {
+                    it.url.parameters["ids"]!!
+                        .split(",")
+                        .size
+                },
+            )
+        }
+
+    @Test
+    fun getAccountCreationTimes_noneFoundIsEmpty() =
+        runTest {
+            reddit.respond("/api/user_data_by_account_ids", "", HttpStatusCode.NotFound)
+
+            assertEquals(emptyMap(), api().getAccountCreationTimes(listOf("t2_gone")))
+        }
+
+    @Test
+    fun getAccountCreationTimes_otherErrorsFail() =
+        runTest {
+            reddit.respond("/api/user_data_by_account_ids", "", HttpStatusCode.Forbidden)
+
+            val error = assertFailsWith<RedditHttpException> { api().getAccountCreationTimes(listOf("t2_a")) }
+            assertEquals(HttpStatusCode.Forbidden.value, error.status)
+        }
+
+    @Test
     fun getUserPosts() =
         runTest {
             reddit.respond("/user/someone/submitted", readFixture("post_listing.json"))

@@ -9,6 +9,7 @@ data class MessageDto(
     val id: String,
     val name: String,
     val author: String? = null,
+    @SerialName("author_fullname") val authorFullname: String? = null,
     val dest: String = "",
     val subject: String,
     val body: String,

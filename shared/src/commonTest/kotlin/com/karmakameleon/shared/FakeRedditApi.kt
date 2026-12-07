@@ -47,6 +47,9 @@ class FakeRedditApi(
     var userResult: User? = null
     var trophiesResult: List<Trophy> = emptyList()
     val trophyRequests = mutableListOf<String>()
+    var accountCreationTimes: Map<String, Long> = emptyMap()
+    var accountCreationTimesError: Throwable? = null
+    val accountCreationRequests = mutableListOf<List<String>>()
     var userPostsResult: Listing<Post> = createTestListing()
     var userCommentsResult: Listing<Comment> = createTestListing()
     var savedPostsResult: Listing<Post> = createTestListing()
@@ -231,6 +234,13 @@ class FakeRedditApi(
     override suspend fun getMe(): User? = answerUserRequest(meResult)
 
     override suspend fun getUser(username: String): User? = answerUserRequest(userResult)
+
+    override suspend fun getAccountCreationTimes(fullnames: Collection<String>): Map<String, Long> {
+        accountCreationRequests += fullnames.toList()
+        accountCreationTimesError?.let { throw it }
+        val wanted = fullnames.toSet()
+        return accountCreationTimes.filterKeys { it in wanted }
+    }
 
     override suspend fun getTrophies(username: String): List<Trophy> {
         trophyRequests += username

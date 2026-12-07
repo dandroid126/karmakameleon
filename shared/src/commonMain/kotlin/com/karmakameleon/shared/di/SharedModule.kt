@@ -5,6 +5,7 @@ import com.karmakameleon.shared.data.api.HttpClientFactory
 import com.karmakameleon.shared.data.api.RedditApi
 import com.karmakameleon.shared.data.api.createHttpClientWithConfig
 import com.karmakameleon.shared.data.backup.BackupFileStore
+import com.karmakameleon.shared.data.repository.AccountCreatedRepository
 import com.karmakameleon.shared.data.repository.ActionRepository
 import com.karmakameleon.shared.data.repository.BackupRepository
 import com.karmakameleon.shared.data.repository.CommentDraftRepository
@@ -24,6 +25,10 @@ import org.koin.dsl.module
 
 // The settings that hold the login tokens, which each platform keeps out of backups.
 val TOKEN_SETTINGS = named("tokenSettings")
+
+// The settings that hold the cache of when authors' accounts were made, which can be rebuilt, so each platform keeps it out
+// of backups.
+val ACCOUNT_CACHE_SETTINGS = named("accountCacheSettings")
 
 val sharedModule =
     module {
@@ -45,6 +50,7 @@ val sharedModule =
         single { MessageRepository(get()) }
         single { InboxPoller(get(), get()) }
         single { ReadPostsRepository(get()) }
+        single { AccountCreatedRepository(get(), get(ACCOUNT_CACHE_SETTINGS)) }
         single { CommentDraftRepository(get()) }
         single { BackupFileStore(get(), get()) }
         single { BackupRepository(get(), get(), get(), get(), get(), get()) }

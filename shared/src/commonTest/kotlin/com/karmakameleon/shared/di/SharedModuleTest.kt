@@ -4,6 +4,7 @@ import com.karmakameleon.shared.data.api.AuthManager
 import com.karmakameleon.shared.data.api.HttpClientFactory
 import com.karmakameleon.shared.data.api.RedditApi
 import com.karmakameleon.shared.data.backup.BackupFiles
+import com.karmakameleon.shared.data.repository.AccountCreatedRepository
 import com.karmakameleon.shared.data.repository.BackupRepository
 import com.karmakameleon.shared.data.repository.CommentDraftRepository
 import com.karmakameleon.shared.data.repository.CommentRepository
@@ -69,6 +70,7 @@ class SharedModuleTest {
                 module {
                     single<Settings> { settings }
                     single<Settings>(TOKEN_SETTINGS) { tokenSettings }
+                    single<Settings>(ACCOUNT_CACHE_SETTINGS) { MapSettings() }
                     single { httpClientFactory }
                     single<BackupFiles> { FakeBackupFiles() }
                 },
@@ -98,6 +100,7 @@ class SharedModuleTest {
                 ReadPostsRepository::class,
                 CommentDraftRepository::class,
                 BackupRepository::class,
+                AccountCreatedRepository::class,
             )
 
         types.forEach { type ->

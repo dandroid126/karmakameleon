@@ -1,5 +1,6 @@
 package com.karmakameleon.shared.data.api
 
+import com.karmakameleon.shared.data.api.dto.AccountDataDto
 import com.karmakameleon.shared.data.api.dto.CommentDto
 import com.karmakameleon.shared.data.api.dto.GalleryDataDto
 import com.karmakameleon.shared.data.api.dto.ListingData
@@ -108,6 +109,9 @@ open class RedditApi(
 
         // Reddit's /api/info returns at most 100 items per request.
         private const val MAX_SUBREDDITS_PER_INFO_REQUEST = 100
+
+        // Reddit doesn't document a limit for /api/user_data_by_account_ids. PRAW sends 100 per request.
+        private const val MAX_ACCOUNTS_PER_REQUEST = 100
 
         // The most results the subreddit autocomplete gives.
         private const val AUTOCOMPLETE_LIMIT = 10
@@ -386,6 +390,22 @@ open class RedditApi(
     }
 
     open suspend fun getUser(username: String): User? = parser.user(getJson<RedditResponse<UserDto>>("/user/$username/about").data)
+
+    /**
+     * Looks up when each account was made, in seconds since the epoch (UTC), by account fullname (t2_...). Accounts
+     * Reddit doesn't know, like deleted or suspended ones, are left out of the result.
+     */
+    open suspend fun getAccountCreationTimes(fullnames: Collection<String>): Map<String, Long> =
+        fullnames.distinct().chunked(MAX_ACCOUNTS_PER_REQUEST).fold(emptyMap()) { found, batch ->
+            val accounts =
+                try {
+                    getJson<Map<String, AccountDataDto>>("/api/user_data_by_account_ids") { parameter("ids", batch.joinToString(",")) }
+                } catch (e: RedditHttpException) {
+                    // Reddit answers 404 when none of the accounts exist.
+                    if (e.status == HttpStatusCode.NotFound.value) emptyMap() else throw e
+                }
+            found + accounts.mapNotNull { (fullname, account) -> account.createdUtc?.let { fullname to it.toLong() } }
+        }
 
     open suspend fun getTrophies(username: String): List<Trophy> =
         parser.trophies(getJson<RedditResponse<TrophyListDto>>("/api/v1/user/$username/trophies").data)

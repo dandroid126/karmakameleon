@@ -23,6 +23,8 @@ data class Message(
     val type: MessageType,
     val linkTitle: String? = null,
     val likes: Boolean? = null,
+    // The author's account fullname (t2_...), which looks up their account's creation date. Null for deleted authors.
+    val authorFullname: String? = null,
 )
 
 enum class MessageType {
