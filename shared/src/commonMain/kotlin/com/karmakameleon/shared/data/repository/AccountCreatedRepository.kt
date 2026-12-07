@@ -128,13 +128,17 @@ class AccountCreatedRepository(
     private fun knownAccounts(): Map<String, Long> =
         entries.mapNotNull { (fullname, entry) -> entry.createdUtc?.let { fullname to it } }.toMap()
 
-    // Saves after a pause, so a burst of lookups writes once.
+    // Saves after a pause, so a burst of lookups writes once. The job is cleared under the lock before it saves, so a
+    // change made after that schedules another save, even while this job is still finishing.
     private fun scheduleSave() {
-        if (saveJob?.isActive == true) return
+        if (saveJob != null) return
         saveJob =
             scope.launch {
                 delay(SAVE_DELAY_MILLIS)
-                mutex.withLock { save() }
+                mutex.withLock {
+                    saveJob = null
+                    save()
+                }
             }
     }
 

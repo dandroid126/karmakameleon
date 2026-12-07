@@ -84,6 +84,19 @@ class AccountCreatedRepositoryTest {
         }
 
     @Test
+    fun aChangeAfterASaveIsSavedToo() =
+        runTest {
+            val repo = repo()
+
+            repo.request(listOf("t2_a"))
+            advanceTimeBy(2_001)
+            repo.request(listOf("t2_b"))
+            advanceTimeBy(2_001)
+
+            assertEquals(2, settings.getString("accounts", "").split(",").size)
+        }
+
+    @Test
     fun brokenSavedEntriesAreSkipped() =
         runTest {
             settings.putString("accounts", "t2_a|100|5,t2_b|200,t2_c|300|x,,t2_gone||5")
