@@ -1,6 +1,7 @@
 package com.karmakameleon.android.di
 
 import android.content.Context
+import com.karmakameleon.shared.di.ACCOUNT_CACHE_SETTINGS
 import com.karmakameleon.shared.di.TOKEN_SETTINGS
 import com.russhwolf.settings.Settings
 import org.junit.After
@@ -33,5 +34,12 @@ class AppModulesTest {
         app.koin.get<Settings>(TOKEN_SETTINGS).putString("token_info", "{}")
 
         assertTrue(context.getSharedPreferences("auth_tokens", Context.MODE_PRIVATE).contains("token_info"))
+    }
+
+    @Test
+    fun accountCacheIsSavedInTheFileTheBackupRulesExclude() {
+        app.koin.get<Settings>(ACCOUNT_CACHE_SETTINGS).putString("accounts", "")
+
+        assertTrue(context.getSharedPreferences("account_cache", Context.MODE_PRIVATE).contains("accounts"))
     }
 }

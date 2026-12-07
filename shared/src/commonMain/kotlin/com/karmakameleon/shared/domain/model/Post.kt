@@ -55,6 +55,8 @@ data class Post(
     val crosspostParentSubreddit: String? = null,
     val crosspostParentPermalink: String? = null,
     val suggestedSort: CommentSort? = null,
+    // The author's account fullname (t2_...), which looks up their account's creation date. Null for deleted authors.
+    val authorFullname: String? = null,
 ) {
     val isTextPost: Boolean get() = postHint == "self" || (url.contains("reddit.com") && selfText != null)
     val isImagePost: Boolean get() =

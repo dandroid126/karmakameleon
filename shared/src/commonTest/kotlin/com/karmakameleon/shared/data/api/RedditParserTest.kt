@@ -206,6 +206,7 @@ class RedditParserTest {
         assertEquals("phx9z01", reply.id)
         assertEquals("t1_phx9z01", reply.name)
         assertEquals("user1", reply.author)
+        assertEquals("t2_user1", reply.authorFullname)
         assertEquals("user2", reply.dest)
         assertEquals("comment reply", reply.subject)
         assertEquals("Coroutines & flows work well here.", reply.body)

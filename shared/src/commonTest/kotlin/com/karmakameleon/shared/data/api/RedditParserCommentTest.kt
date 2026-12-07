@@ -107,6 +107,7 @@ class RedditParserCommentTest {
         assertEquals("t3_1xawzaz", comment.parentId)
         assertEquals("t3_1xawzaz", comment.linkId)
         assertEquals("user25", comment.author)
+        assertEquals("t2_user26", comment.authorFullname)
         assertTrue(comment.body.startsWith("B-B-B-B-B-Basketball! Gimme gimme gimme the ball"))
         assertTrue(comment.bodyHtml.startsWith("<div class=\"md\"><p>B-B-B-B-B-Basketball!"))
         assertEquals(582, comment.score)

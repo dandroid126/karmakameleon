@@ -52,3 +52,10 @@ data class TrophyDto(
     @SerialName("icon_40") val icon40: String? = null,
     @SerialName("granted_at") val grantedAt: Double? = null,
 )
+
+/** One account in the answer to /api/user_data_by_account_ids, which maps each account's fullname to one of these. */
+@Serializable
+data class AccountDataDto(
+    val name: String? = null,
+    @SerialName("created_utc") val createdUtc: Double? = null,
+)

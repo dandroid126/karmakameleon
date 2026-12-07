@@ -40,6 +40,8 @@ data class Comment(
     val sourceBody: String = body,
     // The images Reddit has finished processing, by media ID, which [body] shows in place of their placeholders.
     val readyMedia: Map<String, String> = emptyMap(),
+    // The author's account fullname (t2_...), which looks up their account's creation date. Null for deleted authors.
+    val authorFullname: String? = null,
 ) {
     val voteState: VoteState get() =
         when (likes) {

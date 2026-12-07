@@ -54,6 +54,7 @@ class RedditParserPostTest {
         val post = post("1x65iks")
 
         assertEquals("t3_1x65iks", post.name)
+        assertEquals("t2_user1", post.authorFullname)
         assertEquals("Enter the Pics Halloween Photo Contest!", post.title)
         assertEquals("pics", post.subreddit)
         assertEquals("t5_2qh0u", post.subredditId)

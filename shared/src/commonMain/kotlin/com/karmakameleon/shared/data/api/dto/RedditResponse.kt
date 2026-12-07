@@ -31,6 +31,7 @@ data class PostDto(
     val name: String,
     val title: String,
     val author: String,
+    @SerialName("author_fullname") val authorFullname: String? = null,
     val subreddit: String,
     @SerialName("subreddit_id") val subredditId: String,
     val selftext: String? = null,

@@ -11,6 +11,7 @@ data class CommentDto(
     @SerialName("parent_id") val parentId: String,
     @SerialName("link_id") val linkId: String,
     val author: String,
+    @SerialName("author_fullname") val authorFullname: String? = null,
     val body: String,
     @SerialName("body_html") val bodyHtml: String,
     val score: Int = 0,
