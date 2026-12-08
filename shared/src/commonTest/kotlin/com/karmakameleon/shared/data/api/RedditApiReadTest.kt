@@ -504,4 +504,18 @@ class RedditApiReadTest {
 
             assertGet("/message/inbox", mapOf("limit" to "25"))
         }
+
+    // ==================== Reports ====================
+
+    @Test
+    fun getReportRules() =
+        runTest {
+            reddit.respond("/r/androiddev/about/rules", readFixture("subreddit_rules.json"))
+
+            val rules = api().getReportRules("androiddev")
+
+            assertGet("/r/androiddev/about/rules")
+            assertEquals("Be Respectful and Professional", rules.subredditRules.first().shortName)
+            assertEquals("This is spam", rules.siteReasons.first().reasonText)
+        }
 }

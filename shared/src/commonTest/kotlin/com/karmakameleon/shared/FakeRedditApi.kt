@@ -9,6 +9,8 @@ import com.karmakameleon.shared.domain.model.Listing
 import com.karmakameleon.shared.domain.model.Message
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.PostSort
+import com.karmakameleon.shared.domain.model.ReportReason
+import com.karmakameleon.shared.domain.model.ReportRules
 import com.karmakameleon.shared.domain.model.SearchSort
 import com.karmakameleon.shared.domain.model.Subreddit
 import com.karmakameleon.shared.domain.model.TimeFilter
@@ -69,6 +71,8 @@ class FakeRedditApi(
     var submitPostResult: String? = null
     var fetchPostsByIdsResult: List<Post> = emptyList()
     var resolveShareLinkResult: RedditLink? = null
+    var reportRulesResult: ReportRules = ReportRules(emptyList(), emptyList())
+    var reportError: Exception? = null
 
     var shouldThrow: Exception? = null
 
@@ -85,6 +89,14 @@ class FakeRedditApi(
     val inboxRequests = mutableListOf<InboxFilter>()
     val postsRequests = mutableListOf<String?>()
     val subscriptionChanges = mutableListOf<String>()
+    val reportRulesRequests = mutableListOf<String>()
+    val reports = mutableListOf<Report>()
+
+    data class Report(
+        val thingId: String,
+        val subreddit: String,
+        val reason: ReportReason,
+    )
 
     /** The votes, saves and hides sent, like "vote t3_p1 1" or "unsave t1_c1". */
     val actions = mutableListOf<String>()
@@ -365,6 +377,20 @@ class FakeRedditApi(
     override suspend fun blockUser(username: String): Boolean {
         blockedUsers += username
         return throwOrReturn(blockUserResult)
+    }
+
+    override suspend fun getReportRules(subreddit: String): ReportRules {
+        reportRulesRequests += subreddit
+        return throwOrReturn(reportRulesResult)
+    }
+
+    override suspend fun report(
+        thingId: String,
+        subreddit: String,
+        reason: ReportReason,
+    ) {
+        reports += Report(thingId, subreddit, reason)
+        reportError?.let { throw it }
     }
 
     override suspend fun markAllMessagesRead(): Boolean = throwOrReturn(markAllMessagesReadResult)

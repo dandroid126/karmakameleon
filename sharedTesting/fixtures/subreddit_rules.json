@@ -1,0 +1,199 @@
+{
+  "rules": [
+    {
+      "kind": "all",
+      "description": "Engage respectfully and professionally with the community. Participate in good faith. Do not encourage illegal or inadvisable activity. Do not target users based on race, ethnicity, or other personal qualities. Give feedback in a constructive manner.",
+      "short_name": "Be Respectful and Professional",
+      "violation_reason": "Be Respectful and Professional",
+      "created_utc": 1652978885,
+      "priority": 0,
+      "description_html": "<!-- SC_OFF --><div class=\"md\"><p>Engage respectfully and professionally with the community. Participate in good faith. Do not encourage illegal or inadvisable activity. Do not target users based on race, ethnicity, or other personal qualities. Give feedback in a constructive manner.</p>\n</div><!-- SC_ON -->"
+    },
+    {
+      "kind": "link",
+      "description": "Must be related to native Android application development. Sales and marketing questions should be directed to their respective communities. Sharing applications or recruiting testers is not allowed. Cross-platform posts should be limited to those that are specific to the Android-native aspect of the framework; otherwise, they should be directed to the relevant framework community.",
+      "short_name": "Must be Related to Native Android Development, No App Promotion or Recruiting Testers",
+      "violation_reason": "Must be Related to Native Android Development, No App Promotion or Recruiting Testers",
+      "created_utc": 1652978885,
+      "priority": 1,
+      "description_html": "<!-- SC_OFF --><div class=\"md\"><p>Must be related to native Android application development. Sales and marketing questions should be directed to their respective communities. Sharing applications or recruiting testers is not allowed. Cross-platform posts should be limited to those that are specific to the Android-native aspect of the framework; otherwise, they should be directed to the relevant framework community.</p>\n</div><!-- SC_ON -->"
+    },
+    {
+      "kind": "link",
+      "description": "Research before posting. Avoid trivial posts easily answered with a search engine or that have been posted recently.",
+      "short_name": "Research Before Posting",
+      "violation_reason": "Research Before Posting",
+      "created_utc": 1652978885,
+      "priority": 2,
+      "description_html": "<!-- SC_OFF --><div class=\"md\"><p>Research before posting. Avoid trivial posts easily answered with a search engine or that have been posted recently.</p>\n</div><!-- SC_ON -->"
+    },
+    {
+      "kind": "link",
+      "description": "Posts must be applicable to the community as a whole. Posts that focus too much on a user's specific case, including purchasing advice or asking how to solve a personal development problem are not allowed. We also do not allow posts attempting to circumvent android security policy.",
+      "short_name": "Posts Must be Generally Applicable",
+      "violation_reason": "Posts Must be Generally Applicable",
+      "created_utc": 1652978885,
+      "priority": 3,
+      "description_html": "<!-- SC_OFF --><div class=\"md\"><p>Posts must be applicable to the community as a whole. Posts that focus too much on a user&#39;s specific case, including purchasing advice or asking how to solve a personal development problem are not allowed. We also do not allow posts attempting to circumvent android security policy.</p>\n</div><!-- SC_ON -->"
+    },
+    {
+      "kind": "all",
+      "description": "Posts should demonstrate effort.\n\nIf asking a question or seeking discussion, make sure to provide all relevant information and background, and present what you have tried so far, and your current understanding.\n\nMemes, rants, or posts poorly formatted or proofread to the point of being difficult to read will be removed.\n\nPosts and comments must be written in your own voice. Content indicative of LLM output, including excessive flourish, gushing or emojis, will be removed.",
+      "short_name": "Demonstrate Effort, Do Not Generate Content",
+      "violation_reason": "Demonstrate Effort",
+      "created_utc": 1652978885,
+      "priority": 4,
+      "description_html": "<!-- SC_OFF --><div class=\"md\"><p>Posts should demonstrate effort.</p>\n\n<p>If asking a question or seeking discussion, make sure to provide all relevant information and background, and present what you have tried so far, and your current understanding.</p>\n\n<p>Memes, rants, or posts poorly formatted or proofread to the point of being difficult to read will be removed.</p>\n\n<p>Posts and comments must be written in your own voice. Content indicative of LLM output, including excessive flourish, gushing or emojis, will be removed.</p>\n</div><!-- SC_ON -->"
+    },
+    {
+      "kind": "all",
+      "description": "Submissions should be in English and freely available without an account.",
+      "short_name": "English Only, No Paywall or Sign-Up",
+      "violation_reason": "English Only, No Paywall or Sign-Up",
+      "created_utc": 1652978885,
+      "priority": 5,
+      "description_html": "<!-- SC_OFF --><div class=\"md\"><p>Submissions should be in English and freely available without an account.</p>\n</div><!-- SC_ON -->"
+    },
+    {
+      "kind": "all",
+      "description": "Posts regarding application take-downs or account bans should first exhaust official channels, including the official Google support community, effort to resolve the issue, and an appeal. Posts should be presented as neutrally as possible without charged language or emotional appeal. A post in this category must include all relevant information, full copies of all communication with Google,  a link to the support thread or threads on the official forums,  and steps already taken to resolve.",
+      "short_name": "Strict rules for Google Play Issues posts",
+      "violation_reason": "Keep App or Account Issues emotionally neutral",
+      "created_utc": 1652978885,
+      "priority": 6,
+      "description_html": "<!-- SC_OFF --><div class=\"md\"><p>Posts regarding application take-downs or account bans should first exhaust official channels, including the official Google support community, effort to resolve the issue, and an appeal. Posts should be presented as neutrally as possible without charged language or emotional appeal. A post in this category must include all relevant information, full copies of all communication with Google,  a link to the support thread or threads on the official forums,  and steps already taken to resolve.</p>\n</div><!-- SC_ON -->"
+    }
+  ],
+  "site_rules": [
+    "Spam",
+    "Personal and confidential information",
+    "Threatening, harassing, or inciting violence"
+  ],
+  "site_rules_flow": [
+    {
+      "reasonTextToShow": "This is spam",
+      "reasonText": "This is spam"
+    },
+    {
+      "reasonTextToShow": "This is misinformation",
+      "reasonText": "This is misinformation"
+    },
+    {
+      "nextStepHeader": "In what way?",
+      "reasonTextToShow": "This is abusive or harassing",
+      "nextStepReasons": [
+        {
+          "nextStepHeader": "Who is the harassment targeted at?",
+          "reasonTextToShow": "It's targeted harassment",
+          "nextStepReasons": [
+            {
+              "reasonTextToShow": "At me",
+              "reasonText": "It's targeted harassment at me"
+            },
+            {
+              "reasonTextToShow": "At someone else",
+              "reasonText": "It's targeted harassment at someone else"
+            }
+          ],
+          "reasonText": ""
+        },
+        {
+          "nextStepHeader": "Who is the threat directed at?",
+          "reasonTextToShow": "It threatens violence or physical harm",
+          "nextStepReasons": [
+            {
+              "reasonTextToShow": "At me",
+              "reasonText": "It threatens violence or physical harm at me"
+            },
+            {
+              "reasonTextToShow": "At someone else",
+              "reasonText": "It threatens violence or physical harm at someone else"
+            }
+          ],
+          "reasonText": ""
+        },
+        {
+          "reasonTextToShow": "It's rude, vulgar or offensive",
+          "reasonText": "It's rude, vulgar or offensive"
+        },
+        {
+          "reasonTextToShow": "It's abusing the report button",
+          "canWriteNotes": true,
+          "isAbuseOfReportButton": true,
+          "notesInputTitle": "Additional information (optional)",
+          "reasonText": "It's abusing the report button"
+        }
+      ],
+      "reasonText": ""
+    },
+    {
+      "nextStepHeader": "What issue?",
+      "reasonTextToShow": "Other issues",
+      "nextStepReasons": [
+        {
+          "complaintButtonText": "File a complaint",
+          "complaintUrl": "https://www.reddit.com/api/report_redirect?thing=%25%28thing%29s&reason_code=COPYRIGHT&feature=from_r2",
+          "complaintPageTitle": "File a complaint?",
+          "reasonText": "It infringes my copyright",
+          "reasonTextToShow": "It infringes my copyright",
+          "fileComplaint": true,
+          "complaintPrompt": "If you think content on Reddit violates your intellectual property, please file a complaint at the link below:"
+        },
+        {
+          "complaintButtonText": "File a complaint",
+          "complaintUrl": "https://www.reddit.com/api/report_redirect?thing=%25%28thing%29s&reason_code=TRADEMARK&feature=from_r2",
+          "complaintPageTitle": "File a complaint?",
+          "reasonText": "It infringes my trademark rights",
+          "reasonTextToShow": "It infringes my trademark rights",
+          "fileComplaint": true,
+          "complaintPrompt": "If you think content on Reddit violates your intellectual property, please file a complaint at the link below:"
+        },
+        {
+          "reasonTextToShow": "It's personal and confidential information",
+          "reasonText": "It's personal and confidential information"
+        },
+        {
+          "reasonTextToShow": "It's sexual or suggestive content involving minors",
+          "reasonText": "It's sexual or suggestive content involving minors"
+        },
+        {
+          "nextStepHeader": "Do you appear in the image?",
+          "reasonTextToShow": "It's involuntary pornography",
+          "nextStepReasons": [
+            {
+              "reasonTextToShow": "I appear in the image",
+              "reasonText": "It's involuntary pornography and i appear in it"
+            },
+            {
+              "reasonTextToShow": "I do not appear in the image",
+              "reasonText": "It's involuntary pornography and i do not appear in it"
+            }
+          ],
+          "reasonText": ""
+        },
+        {
+          "reasonTextToShow": "It's a transaction for prohibited goods or services",
+          "reasonText": "It's a transaction for prohibited goods or services"
+        },
+        {
+          "complaintButtonText": "File a complaint",
+          "complaintUrl": "https://www.reddit.com/api/report_redirect?thing=%25%28thing%29s&reason_code=DSA_OSA_AU&feature=from_r2",
+          "complaintPageTitle": "File a complaint?",
+          "reasonText": "Illegal/restricted content (EU, UK, and AU only)",
+          "reasonTextToShow": "Illegal/restricted content (EU, UK, and AU only)",
+          "fileComplaint": true,
+          "complaintPrompt": "EU, UK, and AU users only: Use this form to report content that you believe is illegal or restricted in your region, including terrorism, violence, and child sexual exploitation."
+        },
+        {
+          "usernamesInputTitle": "Username",
+          "reasonTextToShow": "Someone is considering suicide or serious self-harm.",
+          "canSpecifyUsernames": true,
+          "reasonText": "Someone is considering suicide or serious self-harm.",
+          "requestCrisisSupport": true,
+          "oneUsername": true
+        }
+      ],
+      "reasonText": ""
+    }
+  ]
+}

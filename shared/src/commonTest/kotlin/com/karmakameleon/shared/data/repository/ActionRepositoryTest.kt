@@ -6,6 +6,7 @@ import com.karmakameleon.shared.createTestMessage
 import com.karmakameleon.shared.createTestPost
 import com.karmakameleon.shared.data.api.CommentOrMore
 import com.karmakameleon.shared.data.api.RedditApiException
+import com.karmakameleon.shared.domain.model.ReportReason
 import com.karmakameleon.shared.errorsOf
 import com.karmakameleon.shared.util.markdown.MarkdownParser
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -501,4 +502,31 @@ class ActionRepositoryTest {
         assertEquals(4, newReply.score)
         assertSame(tree[1], result[1])
     }
+
+    // ==================== Reports ====================
+
+    @Test
+    fun report_sendsIt() =
+        runTest {
+            val repository = repository()
+            val errors = errorsOf(repository)
+            val reason = ReportReason.FreeForm("Off topic")
+
+            assertTrue(repository.report("t1_c1", "kotlin", reason))
+
+            assertEquals(listOf(FakeRedditApi.Report("t1_c1", "kotlin", reason)), api.reports)
+            assertTrue(errors.isEmpty())
+        }
+
+    @Test
+    fun report_reportsAFailure() =
+        runTest {
+            val repository = repository()
+            val errors = errorsOf(repository)
+            api.reportError = RedditApiException("RATELIMIT", "Take a break for 3 minutes.")
+
+            assertFalse(repository.report("t3_p1", "kotlin", ReportReason.FreeForm("Off topic")))
+
+            assertEquals(listOf("Take a break for 3 minutes."), errors)
+        }
 }

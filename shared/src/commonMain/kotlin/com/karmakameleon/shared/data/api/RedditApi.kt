@@ -11,6 +11,7 @@ import com.karmakameleon.shared.data.api.dto.MoreCommentsDto
 import com.karmakameleon.shared.data.api.dto.PostDto
 import com.karmakameleon.shared.data.api.dto.PreviewDto
 import com.karmakameleon.shared.data.api.dto.RedditResponse
+import com.karmakameleon.shared.data.api.dto.ReportRulesDto
 import com.karmakameleon.shared.data.api.dto.SubredditDto
 import com.karmakameleon.shared.data.api.dto.ThingData
 import com.karmakameleon.shared.data.api.dto.TrophyListDto
@@ -34,6 +35,8 @@ import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.Preview
 import com.karmakameleon.shared.domain.model.PreviewImage
 import com.karmakameleon.shared.domain.model.RedditVideo
+import com.karmakameleon.shared.domain.model.ReportReason
+import com.karmakameleon.shared.domain.model.ReportRules
 import com.karmakameleon.shared.domain.model.SearchSort
 import com.karmakameleon.shared.domain.model.Subreddit
 import com.karmakameleon.shared.domain.model.TimeFilter
@@ -587,6 +590,49 @@ open class RedditApi(
     open suspend fun blockUser(username: String): Boolean = postForm("/api/block_user", "name" to username).isSuccess
 
     open suspend fun markAllMessagesRead(): Boolean = postForm("/api/read_all_messages").isSuccess
+
+    // ==================== Reports ====================
+
+    /** The rules a post or comment in [subreddit] can be reported for: the subreddit's own, and Reddit's. */
+    open suspend fun getReportRules(subreddit: String): ReportRules = getJson<ReportRulesDto>("/r/$subreddit/about/rules").toReportRules()
+
+    /**
+     * Reports the post or comment [thingId] in [subreddit] for [reason]. Throws when Reddit refuses, which it can say in
+     * the body with a success status.
+     *
+     * The fields follow the report form of Reddit's website, which `/api/report` was made for: `reason` holds what
+     * was chosen, or a marker that says which other field holds it. A subreddit rule goes by its short name, which
+     * Reddit's form sent, in both `reason` and the newer `rule_reason`.
+     */
+    open suspend fun report(
+        thingId: String,
+        subreddit: String,
+        reason: ReportReason,
+    ) {
+        val rule = (reason as? ReportReason.Rule)?.rule?.shortName?.take(ReportReason.MAX_REASON_LENGTH)
+        val site = reason as? ReportReason.Site
+        val other = (reason as? ReportReason.FreeForm)?.text?.trim()?.take(ReportReason.MAX_REASON_LENGTH)
+        val response =
+            postForm(
+                "/api/report",
+                "api_type" to "json",
+                "thing_id" to thingId,
+                "sr_name" to subreddit,
+                "reason" to (rule ?: if (site != null) "site_reason_selected" else "other"),
+                "rule_reason" to rule,
+                "site_reason" to site?.reason?.reasonText?.take(ReportReason.MAX_REASON_LENGTH),
+                "custom_text" to
+                    site
+                        ?.notes
+                        ?.trim()
+                        ?.take(ReportReason.MAX_NOTES_LENGTH)
+                        ?.ifEmpty { null },
+                "usernames" to site?.usernames?.trim()?.ifEmpty { null },
+                "other_reason" to other,
+            )
+        parser.parseApiErrors(response.body)?.let { throw it }
+        check(response.isSuccess) { "Report failed" }
+    }
 
     // ==================== Submit ====================
 

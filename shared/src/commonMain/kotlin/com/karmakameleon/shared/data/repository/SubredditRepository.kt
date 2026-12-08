@@ -2,6 +2,7 @@ package com.karmakameleon.shared.data.repository
 
 import com.karmakameleon.shared.data.api.RedditApi
 import com.karmakameleon.shared.domain.model.Listing
+import com.karmakameleon.shared.domain.model.ReportRules
 import com.karmakameleon.shared.domain.model.Subreddit
 import com.karmakameleon.shared.util.runSuspendCatching
 import io.github.aakira.napier.Napier
@@ -108,4 +109,15 @@ class SubredditRepository(
         runSuspendCatching { redditApi.getPopularSubreddits(after) }
 
     fun getCachedSubreddit(name: String): Subreddit? = cachedSubreddits.value[name.lowercase()]
+
+    // Rules rarely change, so they're loaded once per subreddit while the app runs.
+    private val cachedReportRules = MutableStateFlow<Map<String, ReportRules>>(emptyMap())
+
+    /** The rules a post or comment in [subreddit] can be reported for. */
+    suspend fun getReportRules(subreddit: String): Result<ReportRules> {
+        cachedReportRules.value[subreddit.lowercase()]?.let { return Result.success(it) }
+        return runSuspendCatching {
+            redditApi.getReportRules(subreddit).also { rules -> cachedReportRules.update { it + (subreddit.lowercase() to rules) } }
+        }
+    }
 }
