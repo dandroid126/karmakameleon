@@ -1,0 +1,87 @@
+package com.karmakameleon.android.ui.components
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import com.karmakameleon.shared.data.repository.AccountCreatedRepository
+import com.karmakameleon.shared.testing.MockReddit
+import com.russhwolf.settings.MapSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.asCoroutineDispatcher
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.Executors
+
+@RunWith(RobolectricTestRunner::class)
+class CakeDayTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private fun show(
+        cakeDays: CakeDays,
+        authorFullname: String?,
+    ) {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalCakeDays provides cakeDays) { AuthorCakeDay(authorFullname) }
+        }
+    }
+
+    @Test
+    fun showsACakeOnTheAuthorsCakeDay() {
+        show(cakeDayOf("t2_author"), "t2_author")
+
+        composeRule.onNodeWithContentDescription("Cake day").assertExists()
+    }
+
+    @Test
+    fun showsNothingForOtherAuthors() {
+        show(cakeDayOf("t2_author"), "t2_someone_else")
+
+        composeRule.onNodeWithContentDescription("Cake day").assertDoesNotExist()
+    }
+
+    @Test
+    fun asksForTheAuthorsAccountOnce() {
+        val requested = mutableListOf<String>()
+        show(CakeDays(request = { requested += it }), "t2_author")
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("t2_author"), requested)
+    }
+
+    @Test
+    fun aDeletedAuthorAsksForNothing() {
+        val requested = mutableListOf<String>()
+        show(CakeDays(request = { requested += it }), null)
+        composeRule.waitForIdle()
+
+        assertEquals(emptyList<String>(), requested)
+    }
+
+    // The whole way: the author's account is looked up, and the cake shows once Reddit answers.
+    @Test
+    fun provideCakeDays_showsTheCakeOnceTheAccountIsLookedUp() {
+        val reddit = MockReddit()
+        reddit.respond("/api/user_data_by_account_ids", """{"t2_author": {"name": "author", "created_utc": 1325741068.0}}""")
+        val accounts =
+            AccountCreatedRepository(
+                reddit.api(ioDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()),
+                MapSettings(),
+                CoroutineScope(Executors.newSingleThreadExecutor().asCoroutineDispatcher()),
+                nowMillis = { CAKE_DAY_NOW },
+            )
+
+        composeRule.setContent {
+            ProvideCakeDays(accounts, nowMillis = { CAKE_DAY_NOW }) { AuthorCakeDay("t2_author") }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithContentDescription("Cake day").fetchSemanticsNodes().size == 1
+        }
+        assertEquals("t2_author", reddit.request.url.parameters["ids"])
+    }
+}

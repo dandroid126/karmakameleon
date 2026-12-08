@@ -36,10 +36,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.karmakameleon.android.ui.components.CakeDayIcon
 import com.karmakameleon.android.ui.components.MarkdownText
 import com.karmakameleon.android.ui.components.formatNumber
 import com.karmakameleon.shared.domain.model.Trophy
 import com.karmakameleon.shared.domain.model.User
+import com.karmakameleon.shared.util.isCakeDay
 import com.karmakameleon.shared.util.markdown.parseMarkdownBlocks
 import java.text.DateFormat
 import java.util.Calendar
@@ -159,7 +161,7 @@ private fun AccountInfo(
     nowMillis: Long,
 ) {
     Column {
-        InfoRow("Cake day", formatCakeDay(user.createdUtc))
+        InfoRow("Cake day", formatCakeDay(user.createdUtc), showCake = isCakeDay(user.createdUtc, nowMillis))
         InfoRow("Account age", formatAccountAge(user.createdUtc, nowMillis))
         val badges =
             listOfNotNull(
@@ -226,11 +228,19 @@ private fun InfoRow(
     label: String,
     value: String,
     bold: Boolean = false,
+    showCake: Boolean = false,
 ) {
     val weight = if (bold) FontWeight.Bold else FontWeight.Normal
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, fontWeight = weight)
-        Text(value, fontWeight = weight)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (showCake) CakeDayIcon(Modifier.padding(end = 6.dp))
+            Text(value, fontWeight = weight)
+        }
     }
 }
 

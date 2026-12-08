@@ -29,7 +29,8 @@ fun userAbout(
     profileFields: Map<String, JsonElement> = emptyMap(),
 ): JsonObject {
     val about = Json.parseToJsonElement(readFixture("user_about.json")).jsonObject
-    val created = System.currentTimeMillis() / 1000 - (2 * 365).days.inWholeSeconds
+    // About two years ago, but never on the anniversary, which would show a cake day on some days and not others.
+    val created = System.currentTimeMillis() / 1000 - (2 * 365 + 45).days.inWholeSeconds
     val user = about.getValue("data").jsonObject
     val profile = JsonObject(user.getValue("subreddit").jsonObject + profileFields)
     val data = user + mapOf("name" to JsonPrimitive(username), "created_utc" to JsonPrimitive(created), "subreddit" to profile) + fields
@@ -41,6 +42,9 @@ const val FULL_PROFILE_CREATED = 1325741068L
 
 /** A time to show [fullProfile] at, Jun 15, 2026, so its cake day and age don't change from day to day. */
 const val FULL_PROFILE_NOW = 1781481600000L
+
+/** A time on [fullProfile]'s cake day: Jan 5, 2026, at noon UTC. */
+const val FULL_PROFILE_CAKE_DAY = 1767614400000L
 
 /**
  * [userAbout] with everything the About tab shows: a banner, a Snoovatar, a display name, a bio, followers, an NSFW

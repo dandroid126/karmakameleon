@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.karmakameleon.android.navigation.NavigationHandler
+import com.karmakameleon.android.ui.components.AuthorCakeDay
 import com.karmakameleon.android.ui.components.CommentCountLabel
 import com.karmakameleon.android.ui.components.GifPlayer
 import com.karmakameleon.android.ui.components.KeptWhenCollapsed
@@ -170,6 +171,7 @@ private fun PostHeaderByline(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.clickable { navigationHandler.onUserClick(post.author) },
         )
+        AuthorCakeDay(post.authorFullname)
         Spacer(modifier = Modifier.weight(1f))
         Text(
             text = formatTimeAgo(post.createdUtc),

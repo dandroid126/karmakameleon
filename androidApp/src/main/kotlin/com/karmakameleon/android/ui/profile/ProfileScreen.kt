@@ -81,6 +81,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.karmakameleon.android.navigation.NavigationHandler
+import com.karmakameleon.android.ui.components.CakeDayIcon
 import com.karmakameleon.android.ui.components.FeedPostItem
 import com.karmakameleon.android.ui.components.LoadMoreNearEnd
 import com.karmakameleon.android.ui.components.PostFeedSettings
@@ -111,6 +112,7 @@ import com.karmakameleon.shared.ui.profile.ProfileTab
 import com.karmakameleon.shared.ui.profile.ProfileUiState
 import com.karmakameleon.shared.ui.profile.ProfileViewModel
 import com.karmakameleon.shared.ui.profile.SavedContentType
+import com.karmakameleon.shared.util.isCakeDay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -903,7 +905,10 @@ private fun UserHeader(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column {
-                Text("u/$name", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("u/$name", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (isCakeDay(created, nowMillis)) CakeDayIcon(Modifier.padding(start = 6.dp).size(20.dp))
+                }
                 Text(
                     "${formatNumber(karma)} karma",
                     style = MaterialTheme.typography.bodyMedium,

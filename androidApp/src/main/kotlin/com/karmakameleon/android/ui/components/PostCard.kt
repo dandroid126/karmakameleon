@@ -172,6 +172,7 @@ private fun PostCardHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.clickable(onClick = onUserClick),
             )
+            AuthorCakeDay(post.authorFullname)
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = formatTimeAgo(post.createdUtc),

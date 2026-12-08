@@ -47,6 +47,19 @@ class AccountCreatedRepositoryTest {
         }
 
     @Test
+    fun requestsMadeCloseTogether_areLookedUpTogether() =
+        runTest {
+            val repo = repo()
+
+            repo.request(listOf("t2_a"))
+            advanceTimeBy(50)
+            repo.request(listOf("t2_b", "t2_a"))
+            advanceUntilIdle()
+
+            assertEquals(listOf(listOf("t2_a", "t2_b")), api.accountCreationRequests)
+        }
+
+    @Test
     fun request_withNothingToLookUpAsksNothing() =
         runTest {
             repo().request(listOf(null, "t3_post"))
@@ -79,7 +92,7 @@ class AccountCreatedRepositoryTest {
             runCurrent()
             assertFalse(settings.hasKey("accounts"))
 
-            advanceTimeBy(2_001)
+            advanceTimeBy(BATCH_AND_SAVE_MILLIS)
             assertEquals(setOf("t2_a|100|$now", "t2_b|200|$now"), settings.getString("accounts", "").split(",").toSet())
         }
 
@@ -89,9 +102,9 @@ class AccountCreatedRepositoryTest {
             val repo = repo()
 
             repo.request(listOf("t2_a"))
-            advanceTimeBy(2_001)
+            advanceTimeBy(BATCH_AND_SAVE_MILLIS)
             repo.request(listOf("t2_b"))
-            advanceTimeBy(2_001)
+            advanceTimeBy(BATCH_AND_SAVE_MILLIS)
 
             assertEquals(2, settings.getString("accounts", "").split(",").size)
         }
@@ -167,5 +180,8 @@ class AccountCreatedRepositoryTest {
 
     private companion object {
         const val DAY_MILLIS = 24 * 60 * 60 * 1000L
+
+        // Past the wait for more requests to look up together, and the wait before saving.
+        const val BATCH_AND_SAVE_MILLIS = 100 + 2_000 + 1L
     }
 }

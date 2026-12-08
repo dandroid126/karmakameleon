@@ -50,6 +50,7 @@ import com.karmakameleon.android.data.PendingNotificationAction
 import com.karmakameleon.android.navigation.NavigationHandler
 import com.karmakameleon.android.ui.components.FullScreenImageViewer
 import com.karmakameleon.android.ui.components.FullScreenVideoScreen
+import com.karmakameleon.android.ui.components.ProvideCakeDays
 import com.karmakameleon.android.ui.components.ShowActionErrors
 import com.karmakameleon.android.ui.components.ViewerMedia
 import com.karmakameleon.android.ui.components.WebBrowserScreen
@@ -168,6 +169,18 @@ fun KarmaKameleonApp(
     // Actions on posts, comments and messages report their failures here, whichever screen they were made on.
     ShowActionErrors(koinInject<ActionRepository>().errors)
 
+    ProvideCakeDays {
+        AppScaffold(navController, currentDestination, ownUsername = { currentAccount?.name }, modifier = modifier)
+    }
+}
+
+@Composable
+private fun AppScaffold(
+    navController: NavHostController,
+    currentDestination: NavDestination?,
+    ownUsername: () -> String?,
+    modifier: Modifier = Modifier,
+) {
     Scaffold(
         modifier = modifier,
         bottomBar = {
@@ -187,7 +200,7 @@ fun KarmaKameleonApp(
             mainTabs(navController)
             // A lambda, so the profile reads the account when it shows rather than when the graph was built, and
             // switches from the login prompt once signing in loads the account.
-            profileAndSettingsScreens(navController, ownUsername = { currentAccount?.name })
+            profileAndSettingsScreens(navController, ownUsername = ownUsername)
             contentScreens(navController)
             mediaViewers(navController)
         }

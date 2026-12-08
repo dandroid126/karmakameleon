@@ -17,6 +17,7 @@ import com.karmakameleon.shared.data.api.dto.TokenInfo
 import com.karmakameleon.shared.data.backup.BackupFiles
 import com.karmakameleon.shared.data.media.ImageFiles
 import com.karmakameleon.shared.data.repository.SettingsRepository
+import com.karmakameleon.shared.di.ACCOUNT_CACHE_SETTINGS
 import com.karmakameleon.shared.di.sharedModule
 import com.karmakameleon.shared.testing.FakeBackupFiles
 import com.karmakameleon.shared.testing.MockReddit
@@ -59,6 +60,7 @@ class FakeRedditRule : ExternalResource() {
                 // waits for, so a screen has its responses by the time the test looks at it.
                 module {
                     single<Settings> { MapSettings() }
+                    single<Settings>(ACCOUNT_CACHE_SETTINGS) { MapSettings() }
                     single { settings }
                     single<BackupFiles> { backupFiles }
                     single<AuthManager> { authManager(loggedIn) }
