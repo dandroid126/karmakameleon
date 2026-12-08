@@ -12,13 +12,18 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.ui.theme.userColors
 import com.karmakameleon.shared.data.repository.AccountCreatedRepository
+import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import com.karmakameleon.shared.util.isCakeDay as isAccountCakeDay
+
+private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
 
 /**
  * Which authors have their cake day at [nowMillis], from when their accounts were made ([createdUtc], by account
@@ -47,8 +52,15 @@ fun ProvideCakeDays(
     content: @Composable () -> Unit,
 ) {
     val createdUtc by accounts.createdUtc.collectAsState()
-    // The clock is read again whenever an account is added, which happens often enough to catch a new day.
-    val cakeDays = remember(createdUtc) { CakeDays(createdUtc, nowMillis()) { accounts.request(listOf(it)) } }
+    // Read again at each midnight UTC, when the cake days change, even if no account is added.
+    val currentNowMillis by rememberUpdatedState(nowMillis)
+    val now by produceState(nowMillis()) {
+        while (true) {
+            delay(DAY_MILLIS - value % DAY_MILLIS)
+            value = currentNowMillis()
+        }
+    }
+    val cakeDays = remember(createdUtc, now) { CakeDays(createdUtc, now) { accounts.request(listOf(it)) } }
     CompositionLocalProvider(LocalCakeDays provides cakeDays, content = content)
 }
 

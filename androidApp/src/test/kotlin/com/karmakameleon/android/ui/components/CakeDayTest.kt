@@ -1,6 +1,9 @@
 package com.karmakameleon.android.ui.components
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,10 +47,17 @@ class CakeDayTest {
         composeRule.onNodeWithContentDescription("Cake day").assertDoesNotExist()
     }
 
+    // The app provides new cake days whenever an account is learned, which recomposes every username.
     @Test
     fun asksForTheAuthorsAccountOnce() {
         val requested = mutableListOf<String>()
-        show(CakeDays(request = { requested += it }), "t2_author")
+        var cakeDays by mutableStateOf(CakeDays(request = { requested += it }))
+        composeRule.setContent {
+            CompositionLocalProvider(LocalCakeDays provides cakeDays) { AuthorCakeDay("t2_author") }
+        }
+        composeRule.waitForIdle()
+
+        cakeDays = CakeDays(mapOf("t2_other" to 1L), request = { requested += it })
         composeRule.waitForIdle()
 
         assertEquals(listOf("t2_author"), requested)
@@ -60,6 +70,36 @@ class CakeDayTest {
         composeRule.waitForIdle()
 
         assertEquals(emptyList<String>(), requested)
+    }
+
+    // A cached author is never looked up again, so the day has to change on its own.
+    @Test
+    fun provideCakeDays_movesToTheNextDayAtMidnightUtc() {
+        val reddit = MockReddit()
+        reddit.respond("/api/user_data_by_account_ids", """{"t2_author": {"name": "author", "created_utc": 1325741068.0}}""")
+        var now = CAKE_DAY_NOW
+        val accounts =
+            AccountCreatedRepository(
+                reddit.api(ioDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()),
+                MapSettings(),
+                CoroutineScope(Executors.newSingleThreadExecutor().asCoroutineDispatcher()),
+                nowMillis = { now },
+            )
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            ProvideCakeDays(accounts, nowMillis = { now }) { AuthorCakeDay("t2_author") }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.onAllNodesWithContentDescription("Cake day").fetchSemanticsNodes().size == 1
+        }
+
+        // Noon to past midnight: 12 hours.
+        now += 12 * 60 * 60 * 1000L + 1
+        composeRule.mainClock.advanceTimeBy(12 * 60 * 60 * 1000L + 1)
+
+        composeRule.onNodeWithContentDescription("Cake day").assertDoesNotExist()
     }
 
     // The whole way: the author's account is looked up, and the cake shows once Reddit answers.
