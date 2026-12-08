@@ -169,7 +169,9 @@ class ReportViewModel(
                 is ReportChoice.Site -> {
                     // What was typed for another reason isn't sent with one that doesn't ask for it.
                     val notes = state.notes.takeIf { choice.reason.notesTitle != null }.orEmpty()
-                    val usernames = state.usernames.takeIf { choice.reason.usernamesTitle != null }.orEmpty()
+                    val typed = state.usernames.takeIf { choice.reason.usernamesTitle != null }.orEmpty()
+                    // A reason that takes one username gets the first one typed.
+                    val usernames = if (choice.reason.oneUsername) typed.trim().split(USERNAME_SEPARATORS).first() else typed
                     ReportReason.Site(choice.reason, notes = notes, usernames = usernames)
                 }
 
@@ -188,3 +190,6 @@ class ReportViewModel(
         }
     }
 }
+
+// What separates usernames typed into one field: commas and spaces.
+private val USERNAME_SEPARATORS = Regex("[,\\s]+")

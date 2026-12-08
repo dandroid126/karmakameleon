@@ -220,6 +220,27 @@ class ReportViewModelTest {
         }
 
     @Test
+    fun aReasonForOneUsername_sendsTheFirstOneTyped() =
+        runTest {
+            val selfHarm = SiteReason("Self-harm", "Self-harm", usernamesTitle = "Username", oneUsername = true)
+            val anyNames = SiteReason("Ban evasion", "Ban evasion", usernamesTitle = "Usernames")
+            api.reportRulesResult = ReportRules(emptyList(), listOf(selfHarm, anyNames))
+
+            listOf(selfHarm, anyNames).forEach { reason ->
+                val viewModel = viewModel()
+                viewModel.setUsernames(" first, second third")
+                viewModel.chooseSiteReason(reason)
+                viewModel.submit()
+                advanceUntilIdle()
+            }
+
+            assertEquals(
+                listOf(ReportReason.Site(selfHarm, usernames = "first"), ReportReason.Site(anyNames, usernames = " first, second third")),
+                api.reports.map { it.reason },
+            )
+        }
+
+    @Test
     fun aComplaint_opensAWebFormInsteadOfSending() =
         runTest {
             val viewModel = viewModel()

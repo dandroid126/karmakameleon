@@ -36,6 +36,7 @@ private fun SiteRuleFlowDto.toSiteReason(): SiteReason? {
         nextReasons = next,
         notesTitle = if (canWriteNotes) notesInputTitle ?: DEFAULT_NOTES_TITLE else null,
         usernamesTitle = if (canSpecifyUsernames) usernamesInputTitle ?: DEFAULT_USERNAMES_TITLE else null,
+        oneUsername = canSpecifyUsernames && oneUsername,
         complaint = complaint,
     )
 }

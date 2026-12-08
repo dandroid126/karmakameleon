@@ -29,7 +29,7 @@ data class SubredditRule(
 /**
  * A reason to report something to Reddit, shown as [label]. It either leads to more specific reasons ([nextReasons],
  * under [nextHeader]), to a web form instead of a report ([complaint]), or is sent as [reasonText], with notes when
- * [notesTitle] is set and usernames when [usernamesTitle] is.
+ * [notesTitle] is set and usernames when [usernamesTitle] is: only one when [oneUsername].
  */
 data class SiteReason(
     val label: String,
@@ -38,6 +38,7 @@ data class SiteReason(
     val nextReasons: List<SiteReason> = emptyList(),
     val notesTitle: String? = null,
     val usernamesTitle: String? = null,
+    val oneUsername: Boolean = false,
     val complaint: Complaint? = null,
 )
 

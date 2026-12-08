@@ -75,6 +75,8 @@ class ReportRulesMappingTest {
         val selfHarm = rules.siteReasons[3].nextReasons.last()
         assertEquals("Someone is considering suicide or serious self-harm.", selfHarm.reasonText)
         assertEquals("Username", selfHarm.usernamesTitle)
+        assertTrue(selfHarm.oneUsername)
+        assertFalse(reportButton.oneUsername)
         assertNull(selfHarm.notesTitle)
     }
 
