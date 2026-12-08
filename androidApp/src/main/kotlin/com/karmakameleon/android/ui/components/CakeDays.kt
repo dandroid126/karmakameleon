@@ -23,7 +23,8 @@ import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import com.karmakameleon.shared.util.isCakeDay as isAccountCakeDay
 
-private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
+private const val MINUTE_MILLIS = 60 * 1000L
+private const val DAY_MILLIS = 24 * 60 * MINUTE_MILLIS
 
 /**
  * Which authors have their cake day at [nowMillis], from when their accounts were made ([createdUtc], by account
@@ -52,12 +53,15 @@ fun ProvideCakeDays(
     content: @Composable () -> Unit,
 ) {
     val createdUtc by accounts.createdUtc.collectAsState()
-    // Read again at each midnight UTC, when the cake days change, even if no account is added.
+    // Moves to the next day at midnight UTC, when the cake days change, even if no account is added. It checks every
+    // minute instead of waiting until midnight, since a delay doesn't count the time the device sleeps, and only a new
+    // day changes the state.
     val currentNowMillis by rememberUpdatedState(nowMillis)
     val now by produceState(nowMillis()) {
         while (true) {
-            delay(DAY_MILLIS - value % DAY_MILLIS)
-            value = currentNowMillis()
+            delay(minOf(DAY_MILLIS - value % DAY_MILLIS, MINUTE_MILLIS))
+            val time = currentNowMillis()
+            if (time / DAY_MILLIS != value / DAY_MILLIS) value = time
         }
     }
     val cakeDays = remember(createdUtc, now) { CakeDays(createdUtc, now) { accounts.request(listOf(it)) } }
