@@ -569,6 +569,7 @@ internal class RedditParser(
             userIsContributor = dto.userIsContributor,
             userIsMuted = dto.userIsMuted,
             allowedMediaInComments = dto.allowedMediaInComments.toSet(),
+            freeFormReports = dto.freeFormReports,
         )
 
     private fun mapUser(dto: UserDto): User =

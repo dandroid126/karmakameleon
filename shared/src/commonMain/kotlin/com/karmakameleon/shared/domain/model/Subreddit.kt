@@ -37,6 +37,8 @@ data class Subreddit(
     // What comments can hold, like "static" (uploaded images) and "animated" (uploaded GIFs). Also seen: "giphy", "video"
     // and "expression", whose meaning isn't known. A user's profile can have none.
     val allowedMediaInComments: Set<String> = emptySet(),
+    // Whether posts and comments here can be reported for a reason the user writes, not only for a rule.
+    val freeFormReports: Boolean = false,
 ) {
     /** Whether a comment here can have an uploaded image of this MIME type: a GIF needs "animated", any other image "static". */
     fun allowsCommentImage(mimeType: String): Boolean =

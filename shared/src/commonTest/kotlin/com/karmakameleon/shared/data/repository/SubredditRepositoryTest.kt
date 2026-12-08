@@ -3,6 +3,8 @@ package com.karmakameleon.shared.data.repository
 import com.karmakameleon.shared.FakeRedditApi
 import com.karmakameleon.shared.createTestListing
 import com.karmakameleon.shared.createTestSubreddit
+import com.karmakameleon.shared.domain.model.ReportRules
+import com.karmakameleon.shared.domain.model.SiteReason
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -293,5 +295,33 @@ class SubredditRepositoryTest {
             val sorted = repo.sortedSubscribedSubreddits.first()
 
             assertEquals(listOf("pics", "Zig", "Android", "kotlin"), sorted.map { it.displayName })
+        }
+
+    // ==================== getReportRules ====================
+
+    @Test
+    fun getReportRules_loadsOncePerSubreddit() =
+        runTest {
+            val (repo, api) = createRepo()
+            val rules = ReportRules(emptyList(), listOf(SiteReason("Spam", "Spam")))
+            api.reportRulesResult = rules
+
+            assertEquals(rules, repo.getReportRules("Kotlin").getOrThrow())
+            assertEquals(rules, repo.getReportRules("kotlin").getOrThrow())
+
+            assertEquals(listOf("Kotlin"), api.reportRulesRequests)
+        }
+
+    @Test
+    fun getReportRules_triesAgainAfterAFailure() =
+        runTest {
+            val (repo, api) = createRepo()
+            api.shouldThrow = IllegalStateException("Offline")
+
+            assertEquals("Offline", repo.getReportRules("kotlin").exceptionOrNull()?.message)
+            api.shouldThrow = null
+            assertTrue(repo.getReportRules("kotlin").isSuccess)
+
+            assertEquals(listOf("kotlin", "kotlin"), api.reportRulesRequests)
         }
 }

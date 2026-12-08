@@ -6,6 +6,7 @@ import com.karmakameleon.shared.domain.markdown.MarkdownBlock
 import com.karmakameleon.shared.domain.model.Comment
 import com.karmakameleon.shared.domain.model.Message
 import com.karmakameleon.shared.domain.model.Post
+import com.karmakameleon.shared.domain.model.ReportReason
 import com.karmakameleon.shared.util.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,13 +44,13 @@ data class CommentEdit(
 )
 
 /**
- * The only place that acts on posts, comments and messages: votes, saves, hides, replies, edits, deletes, blocks and
- * marking messages read, so an action works the same on every screen. Its changes are kept in [changes], keyed by the
+ * The only place that acts on posts, comments and messages: votes, saves, hides, replies, edits, deletes, blocks,
+ * reports and marking messages read, so an action works the same on every screen. Its changes are kept in [changes], keyed by the
  * item's fullname (`t3_…`, `t1_…`, `t4_…`), and every screen shows what it loaded with these changes on top, so a
  * change made on one screen shows on all of them. Failures go to [errors], which the app shows.
  *
  * A vote, save, hide or read state shows straight away, then Reddit is told, and the change is undone if Reddit
- * refuses. A reply, edit, delete or block waits for Reddit, since what it shows comes from Reddit's answer.
+ * refuses. A reply, edit, delete, block or report waits for Reddit, since what it shows comes from Reddit's answer.
  *
  * A change stays in [changes] until the user logs in or out, so a list loaded before it, or Reddit's cached copy of
  * one, still shows it. Applying a change to an item that already has it changes nothing. Logging in or out drops them
@@ -212,6 +213,13 @@ class ActionRepository(
     /** Blocks [username]. Returns whether it worked. */
     suspend fun blockUser(username: String): Boolean =
         reportingFailure("Failed to block user") { check(redditApi.blockUser(username)) { "Failed to block user" } } != null
+
+    /** Reports the post or comment [thingName] in [subreddit] for [reason]. Returns whether it worked. */
+    suspend fun report(
+        thingName: String,
+        subreddit: String,
+        reason: ReportReason,
+    ): Boolean = reportingFailure("Report failed") { redditApi.report(thingName, subreddit, reason) } != null
 
     // Runs a request that waits for Reddit, and reports its failure.
     private suspend fun <T : Any> reportingFailure(

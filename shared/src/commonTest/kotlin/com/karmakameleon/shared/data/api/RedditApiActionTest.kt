@@ -1,5 +1,8 @@
 package com.karmakameleon.shared.data.api
 
+import com.karmakameleon.shared.domain.model.ReportReason
+import com.karmakameleon.shared.domain.model.SiteReason
+import com.karmakameleon.shared.domain.model.SubredditRule
 import com.karmakameleon.shared.testing.MockReddit
 import com.karmakameleon.shared.testing.form
 import io.ktor.client.request.forms.FormDataContent
@@ -243,5 +246,76 @@ class RedditApiActionTest {
             reddit.respond("/api/submit", "", HttpStatusCode.Forbidden)
 
             assertNull(api().submitPost("test", "Hi", "self"))
+        }
+
+    // ==================== Reports ====================
+
+    private fun reportForm(vararg fields: Pair<String, String>) =
+        mapOf("api_type" to "json", "thing_id" to "t3_abc", "sr_name" to "androiddev") + fields
+
+    @Test
+    fun report_forASubredditRule_sendsItsShortName() =
+        runTest {
+            api().report("t3_abc", "androiddev", ReportReason.Rule(SubredditRule("No spam", "Don't.", "all")))
+
+            assertPost("/api/report", reportForm("reason" to "No spam", "rule_reason" to "No spam"))
+        }
+
+    @Test
+    fun report_forARedditRule_sendsItsReasonAndWhatTheUserAdded() =
+        runTest {
+            val api = api()
+            val reason = SiteReason("At me", "It's targeted harassment at me")
+
+            api.report("t3_abc", "androiddev", ReportReason.Site(reason))
+            assertPost("/api/report", reportForm("reason" to "site_reason_selected", "site_reason" to "It's targeted harassment at me"))
+
+            reddit.requests.clear()
+            api.report("t3_abc", "androiddev", ReportReason.Site(reason, notes = " Again ", usernames = " someone "))
+            assertPost(
+                "/api/report",
+                reportForm(
+                    "reason" to "site_reason_selected",
+                    "site_reason" to "It's targeted harassment at me",
+                    "custom_text" to "Again",
+                    "usernames" to "someone",
+                ),
+            )
+        }
+
+    @Test
+    fun report_forAFreeFormReason_sendsTheTextAsTheOtherReason() =
+        runTest {
+            api().report("t3_abc", "androiddev", ReportReason.FreeForm(" Off topic "))
+
+            assertPost("/api/report", reportForm("reason" to "other", "other_reason" to "Off topic"))
+        }
+
+    @Test
+    fun report_cutsTheReasonToRedditsLimit() =
+        runTest {
+            api().report("t3_abc", "androiddev", ReportReason.FreeForm("x".repeat(150)))
+
+            assertEquals("x".repeat(100), reddit.request.form()["other_reason"])
+        }
+
+    @Test
+    fun report_throwsAnErrorReportedWithASuccessStatus() =
+        runTest {
+            reddit.respond("/api/report", rateLimited)
+
+            val error = assertFailsWith<RedditApiException> { api().report("t3_abc", "androiddev", ReportReason.FreeForm("Hi")) }
+
+            assertEquals("RATELIMIT", error.errorCode)
+        }
+
+    @Test
+    fun report_throwsWhenItFailsWithoutAnError() =
+        runTest {
+            reddit.respond("/api/report", "", HttpStatusCode.Forbidden)
+
+            val error = assertFailsWith<IllegalStateException> { api().report("t3_abc", "androiddev", ReportReason.FreeForm("Hi")) }
+
+            assertEquals("Report failed", error.message)
         }
 }

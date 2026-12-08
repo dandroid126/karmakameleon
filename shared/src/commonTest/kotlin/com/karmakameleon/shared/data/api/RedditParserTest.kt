@@ -59,6 +59,7 @@ class RedditParserTest {
         assertTrue(subreddit.allowImages)
         assertFalse(subreddit.allowVideos)
         assertEquals(setOf("video"), subreddit.allowedMediaInComments)
+        assertTrue(subreddit.freeFormReports)
     }
 
     @Test

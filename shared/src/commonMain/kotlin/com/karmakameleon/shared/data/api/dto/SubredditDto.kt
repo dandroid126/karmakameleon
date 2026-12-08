@@ -36,4 +36,5 @@ data class SubredditDto(
     @SerialName("user_is_banned") val userIsBanned: Boolean = false,
     @SerialName("user_is_contributor") val userIsContributor: Boolean = false,
     @SerialName("user_is_muted") val userIsMuted: Boolean = false,
+    @SerialName("free_form_reports") val freeFormReports: Boolean = false,
 )
