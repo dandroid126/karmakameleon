@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.espresso.Espresso.pressBack
 import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.testing.form
@@ -99,6 +100,24 @@ class ReportSheetTest {
         submitButton().performClick()
 
         assertEquals(base("reason" to "Research Before Posting", "rule_reason" to "Research Before Posting"), reportForm())
+        assertEquals("Reported to r/androiddev's moderators", ShadowToast.getTextOfLatestToast())
+        composeRule.onNodeWithText("Goes to r/androiddev's moderators").assertDoesNotExist()
+    }
+
+    @Test
+    fun whileSending_backDoesntCloseTheSheet() {
+        openSheet()
+        fakeReddit.reddit.holdRequests("/api/report")
+
+        composeRule.onNodeWithText("Research Before Posting").performClick()
+        submitButton().performClick()
+        composeRule.waitForIdle()
+        pressBack()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Goes to r/androiddev's moderators").assertExists()
+        fakeReddit.reddit.letThrough("/api/report")
+        composeRule.waitForIdle()
         assertEquals("Reported to r/androiddev's moderators", ShadowToast.getTextOfLatestToast())
         composeRule.onNodeWithText("Goes to r/androiddev's moderators").assertDoesNotExist()
     }

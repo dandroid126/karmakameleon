@@ -169,18 +169,22 @@ fun ReportSheet(
                 }
             }
         val inStep = state.path.isNotEmpty()
+        // The sheet stays open while a report is sending: closing it would cancel the request, and the user wouldn't
+        // know whether Reddit got the report.
+        val sending by rememberUpdatedState(state.isSending)
         ModalBottomSheet(
-            onDismissRequest = onDismiss,
+            onDismissRequest = { if (!sending) onDismiss() },
             sheetState =
                 rememberBottomSheetState(
                     initialValue = SheetValue.Hidden,
                     // Opens all the way, since the button that sends the report is at the bottom.
                     enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                    confirmValueChange = { it != SheetValue.Hidden || !sending },
                 ),
             // Back goes up a step of Reddit's reasons first.
-            properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !inStep),
+            properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !inStep && !state.isSending),
         ) {
-            BackHandler(enabled = inStep) { viewModel.back() }
+            BackHandler(enabled = inStep || state.isSending) { if (!sending) viewModel.back() }
             ReportSheetContent(state = state, actions = actions)
         }
     }
