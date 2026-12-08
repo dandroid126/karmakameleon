@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.navigation.NavigationHandler
+import com.karmakameleon.android.ui.report.ReportMenuItem
 import com.karmakameleon.android.ui.theme.commentColors
 import com.karmakameleon.android.ui.theme.voteColors
 import com.karmakameleon.shared.domain.markdown.MarkdownBlock
@@ -367,7 +368,7 @@ private fun CommentActionRow(
     }
 }
 
-// Share, save (needs an account) and opening the comment on its own.
+// Share, save and report (which need an account) and opening the comment on its own.
 @Composable
 private fun CommentOverflowMenu(
     comment: Comment,
@@ -407,6 +408,7 @@ private fun CommentOverflowMenu(
                 onClick = { runAndClose { actions.onGoToCommentNav(comment.id) } },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
             )
+            if (isLoggedIn) ReportMenuItem(thingName = comment.name, subreddit = comment.subreddit, onDone = { showContextMenu = false })
         }
     }
 }

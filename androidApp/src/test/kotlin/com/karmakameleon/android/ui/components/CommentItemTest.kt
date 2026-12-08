@@ -1,5 +1,6 @@
 package com.karmakameleon.android.ui.components
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.karmakameleon.android.ui.report.LocalReport
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.domain.model.Comment
 import org.junit.Assert.assertEquals
@@ -27,6 +29,8 @@ class CommentItemTest {
 
     private val recorded = RecordedCommentActions()
 
+    private val reported = mutableListOf<String>()
+
     private fun showComment(
         comment: Comment = testComment(),
         isSelected: Boolean = true,
@@ -36,16 +40,18 @@ class CommentItemTest {
     ) {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                CommentItem(
-                    comment = comment,
-                    isSelected = isSelected,
-                    isHidden = false,
-                    actions = recorded.actions,
-                    isLoggedIn = isLoggedIn,
-                    loggedInUsername = "me",
-                    isSingleThreadMode = isSingleThreadMode,
-                    showSubreddit = showSubreddit,
-                )
+                CompositionLocalProvider(LocalReport provides { reported += "${it.thingName} ${it.subreddit}" }) {
+                    CommentItem(
+                        comment = comment,
+                        isSelected = isSelected,
+                        isHidden = false,
+                        actions = recorded.actions,
+                        isLoggedIn = isLoggedIn,
+                        loggedInUsername = "me",
+                        isSingleThreadMode = isSingleThreadMode,
+                        showSubreddit = showSubreddit,
+                    )
+                }
             }
         }
     }
@@ -172,5 +178,20 @@ class CommentItemTest {
         showComment(testComment().copy(scoreHidden = true))
         composeRule.onNodeWithText("[~]").performClick()
         assertEquals("Score hidden by subreddit rules", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun menuReportsComment_whenLoggedIn() {
+        showComment()
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("Report").performClick()
+        assertEquals(listOf("${testComment().name} ${testComment().subreddit}"), reported)
+    }
+
+    @Test
+    fun menuLeavesOutReport_whenLoggedOut() {
+        showComment(isLoggedIn = false)
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("Report").assertDoesNotExist()
     }
 }

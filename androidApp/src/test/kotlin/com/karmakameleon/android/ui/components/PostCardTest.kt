@@ -1,6 +1,7 @@
 package com.karmakameleon.android.ui.components
 
 import android.content.ClipboardManager
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.karmakameleon.android.ui.report.LocalReport
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.domain.model.Post
 import org.junit.Assert.assertEquals
@@ -65,7 +67,14 @@ class PostCardTest {
     ) {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                PostCard(post = post, actions = recorded.actions, isLoggedIn = isLoggedIn, spoilerPreviewsEnabled = spoilerPreviewsEnabled)
+                CompositionLocalProvider(LocalReport provides { recorded.calls += "report ${it.thingName} ${it.subreddit}" }) {
+                    PostCard(
+                        post = post,
+                        actions = recorded.actions,
+                        isLoggedIn = isLoggedIn,
+                        spoilerPreviewsEnabled = spoilerPreviewsEnabled,
+                    )
+                }
             }
         }
     }
@@ -156,6 +165,21 @@ class PostCardTest {
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Hide").performClick()
         assertCalls("hide")
+    }
+
+    @Test
+    fun menuReportsPost_whenLoggedIn() {
+        showPostCard()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Report").performClick()
+        assertCalls("report ${testPost().name} ${testPost().subreddit}")
+    }
+
+    @Test
+    fun menuLeavesOutReport_whenLoggedOut() {
+        showPostCard(isLoggedIn = false)
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Report").assertDoesNotExist()
     }
 
     @Test

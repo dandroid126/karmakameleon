@@ -15,6 +15,7 @@ import com.karmakameleon.shared.ui.feed.FeedViewModel
 import com.karmakameleon.shared.ui.inbox.InboxViewModel
 import com.karmakameleon.shared.ui.post.PostDetailViewModel
 import com.karmakameleon.shared.ui.profile.ProfileViewModel
+import com.karmakameleon.shared.ui.report.ReportViewModel
 import com.karmakameleon.shared.ui.search.SearchViewModel
 import com.karmakameleon.shared.ui.subreddit.SubredditViewModel
 import org.koin.android.ext.koin.androidContext
@@ -37,6 +38,7 @@ val androidModule =
         viewModel { ProfileViewModel(get(), get(), get()) }
         viewModel { InboxViewModel(get(), get(), get(), get()) }
         viewModel { SearchViewModel(get(), get(), get(), get()) }
+        viewModel { params -> ReportViewModel(params.get(), get(), get()) }
     }
 
 // Every module the app starts Koin with.
