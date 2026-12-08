@@ -175,6 +175,15 @@ private val MessageColorValues =
 
 fun messageColors(): MessageColors = MessageColorValues
 
+data class UserColors(
+    // The cake next to a username on its account's cake day.
+    val cakeDayColor: Color,
+)
+
+private val UserColorValues = UserColors(cakeDayColor = Color(0xFFFF66AC))
+
+fun userColors(): UserColors = UserColorValues
+
 data class MarkdownColors(
     val fadeMaskColor: Color, // erases a wide table's edge where it scrolls; only its alpha matters
 )

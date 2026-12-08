@@ -77,7 +77,10 @@ class ProfileScreenScreenshotTest {
     }
 
     // Your own profile with everything the About tab shows, at a fixed time, so its cake day and age stay the same.
-    private fun showOwnAbout(darkTheme: Boolean = false) {
+    private fun showOwnAbout(
+        darkTheme: Boolean = false,
+        nowMillis: Long = FULL_PROFILE_NOW,
+    ) {
         fakeReddit.loggedIn = true
         respondWithProfile(fakeReddit, OWN_USERNAME)
         loadOwnAccount(fakeReddit, fullProfile(OWN_USERNAME))
@@ -86,7 +89,7 @@ class ProfileScreenScreenshotTest {
                 _,
                 _,
                 ->
-            }, onSubredditClick = {}, currentTimeMillis = { FULL_PROFILE_NOW })
+            }, onSubredditClick = {}, currentTimeMillis = { nowMillis })
         }
         composeRule.onNodeWithText("About").performScrollTo().clickWithoutRipple()
     }
@@ -101,6 +104,13 @@ class ProfileScreenScreenshotTest {
     fun aboutDark() {
         showOwnAbout(darkTheme = true)
         composeRule.saveScreenshot("profile_screen_about_dark")
+    }
+
+    // A cake next to the name on the user card, and next to the date in the Account section.
+    @Test
+    fun aboutOnCakeDay() {
+        showOwnAbout(nowMillis = FULL_PROFILE_CAKE_DAY)
+        composeRule.saveScreenshot("profile_screen_about_cake_day")
     }
 
     // The rest of the tab, below the profile: the account, the karma and the trophies.

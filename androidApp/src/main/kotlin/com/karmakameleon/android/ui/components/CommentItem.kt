@@ -272,6 +272,7 @@ private fun CommentByline(
                 },
             modifier = Modifier.clickable(onClick = onUserClick),
         )
+        AuthorCakeDay(comment.authorFullname)
         if (comment.isSubmitter) {
             Spacer(modifier = Modifier.width(4.dp))
             Text("OP", style = MaterialTheme.typography.labelSmall, color = commentColors.submitterColor)

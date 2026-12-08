@@ -2,6 +2,7 @@ package com.karmakameleon.android.ui.components
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -30,20 +31,23 @@ class CommentItemScreenshotTest {
         isLoggedIn: Boolean = true,
         darkTheme: Boolean = false,
         showSubreddit: Boolean = false,
+        cakeDays: CakeDays = CakeDays(),
     ) {
         composeRule.setContent {
             // Dynamic colors come from the wallpaper, which would make the screenshots depend on the machine.
             KarmaKameleonTheme(darkTheme = darkTheme, dynamicColor = false) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    CommentItem(
-                        comment = comment,
-                        isSelected = isSelected,
-                        isHidden = isHidden,
-                        actions = RecordedCommentActions().actions,
-                        isLoggedIn = isLoggedIn,
-                        loggedInUsername = "me",
-                        showSubreddit = showSubreddit,
-                    )
+                    CompositionLocalProvider(LocalCakeDays provides cakeDays) {
+                        CommentItem(
+                            comment = comment,
+                            isSelected = isSelected,
+                            isHidden = isHidden,
+                            actions = RecordedCommentActions().actions,
+                            isLoggedIn = isLoggedIn,
+                            loggedInUsername = "me",
+                            showSubreddit = showSubreddit,
+                        )
+                    }
                 }
             }
         }
@@ -68,6 +72,14 @@ class CommentItemScreenshotTest {
 
     @Test
     fun selectedLoggedOut() = capture("comment_selected_logged_out", testComment(), isSelected = true, isLoggedIn = false)
+
+    @Test
+    fun cakeDay() =
+        capture(
+            "comment_cake_day",
+            testComment().copy(authorFullname = "t2_commenter", isSubmitter = true),
+            cakeDays = cakeDayOf("t2_commenter"),
+        )
 
     @Test
     fun submitter() = capture("comment_submitter", testComment().copy(isSubmitter = true, depth = 1))

@@ -101,3 +101,12 @@ class NavigationRule : ExternalResource() {
         stopKoin()
     }
 }
+
+// When cakeDayOf's account was made: Jan 5, 2012, at 05:24 UTC.
+private const val CAKE_DAY_ACCOUNT_CREATED = 1325741068L
+
+/** A time on cakeDayOf's cake day: Jan 5, 2026, at noon UTC. */
+const val CAKE_DAY_NOW = 1767614400000L
+
+/** Cake days where only [authorFullname]'s account has its cake day, at a fixed time. */
+fun cakeDayOf(authorFullname: String): CakeDays = CakeDays(mapOf(authorFullname to CAKE_DAY_ACCOUNT_CREATED), CAKE_DAY_NOW)

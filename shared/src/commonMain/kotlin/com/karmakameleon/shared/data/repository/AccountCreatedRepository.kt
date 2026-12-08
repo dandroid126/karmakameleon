@@ -44,6 +44,8 @@ class AccountCreatedRepository(
     private val mutex = Mutex()
     private val entries: MutableMap<String, Entry> = load()
     private val inFlight = mutableSetOf<String>()
+    private val pending = mutableSetOf<String>()
+    private var batchJob: Job? = null
     private var pausedUntil = 0L
     private var saveJob: Job? = null
 
@@ -54,25 +56,43 @@ class AccountCreatedRepository(
 
     /**
      * Looks up, in the background, when the accounts with these fullnames were made, unless that's known or already
-     * being looked up. The answers show up in [createdUtc].
+     * being looked up. The answers show up in [createdUtc]. Requests made within [BATCH_DELAY_MILLIS] of each other
+     * are looked up together, so each username on a screen can ask for its own account.
      */
     fun request(fullnames: Collection<String?>) {
-        val wanted = fullnames.filterNotNull().filter { it.startsWith(ACCOUNT_PREFIX) }.distinct()
+        val wanted = fullnames.filterNotNull().filter { it.startsWith(ACCOUNT_PREFIX) }
         if (wanted.isEmpty()) return
         scope.launch {
-            val missing = mutex.withLock { claim(wanted) }
-            if (missing.isEmpty()) return@launch
-            val result = runSuspendCatching { redditApi.getAccountCreationTimes(missing) }
             mutex.withLock {
-                inFlight -= missing.toSet()
-                result
-                    .onSuccess { found -> record(missing, found) }
-                    .onFailure {
-                        Napier.w("Looking up ${missing.size} accounts' creation dates failed", it)
-                        // Every screen asks, so wait a while instead of asking again on the next one.
-                        pausedUntil = nowMillis() + FAILURE_PAUSE_MILLIS
-                    }
+                pending += wanted
+                if (batchJob == null) {
+                    batchJob =
+                        scope.launch {
+                            delay(BATCH_DELAY_MILLIS)
+                            lookUpPending()
+                        }
+                }
             }
+        }
+    }
+
+    private suspend fun lookUpPending() {
+        val missing =
+            mutex.withLock {
+                batchJob = null
+                claim(pending.toList()).also { pending.clear() }
+            }
+        if (missing.isEmpty()) return
+        val result = runSuspendCatching { redditApi.getAccountCreationTimes(missing) }
+        mutex.withLock {
+            inFlight -= missing.toSet()
+            result
+                .onSuccess { found -> record(missing, found) }
+                .onFailure {
+                    Napier.w("Looking up ${missing.size} accounts' creation dates failed", it)
+                    // Every screen asks, so wait a while instead of asking again on the next one.
+                    pausedUntil = nowMillis() + FAILURE_PAUSE_MILLIS
+                }
         }
     }
 
@@ -173,5 +193,6 @@ class AccountCreatedRepository(
         const val TOUCH_INTERVAL_MILLIS = DAY_MILLIS
         const val FAILURE_PAUSE_MILLIS = MINUTE_MILLIS
         const val SAVE_DELAY_MILLIS = 2_000L
+        const val BATCH_DELAY_MILLIS = 100L
     }
 }

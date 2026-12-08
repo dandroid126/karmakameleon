@@ -91,12 +91,15 @@ private fun MessageListItem(
             Column {
                 message.author?.let { author ->
                     InlineLinks {
-                        Text(
-                            text = "u/$author",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { onUserClick(author) },
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "u/$author",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clickable { onUserClick(author) },
+                            )
+                            AuthorCakeDay(message.authorFullname)
+                        }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -67,6 +68,14 @@ class PostCardScreenshotTest {
     ) = capture(name, darkTheme) {
         PostCard(post = post, actions = noPostActions, isLoggedIn = isLoggedIn, isRead = isRead, nsfwPreviewMode = nsfwPreviewMode)
     }
+
+    @Test
+    fun cakeDay() =
+        capture("post_card_cake_day") {
+            CompositionLocalProvider(LocalCakeDays provides cakeDayOf("t2_poster")) {
+                PostCard(post = testPost().copy(authorFullname = "t2_poster"), actions = noPostActions, isLoggedIn = true)
+            }
+        }
 
     @Test
     fun textPost() = capturePostCard("post_card_text", testPost().copy(linkFlairText = "Discussion", linkFlairBackgroundColor = "#0079d3"))
