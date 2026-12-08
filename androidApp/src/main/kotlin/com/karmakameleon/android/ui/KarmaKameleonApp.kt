@@ -60,6 +60,7 @@ import com.karmakameleon.android.ui.inbox.InboxScreen
 import com.karmakameleon.android.ui.menu.GlobalMenuManager
 import com.karmakameleon.android.ui.post.PostDetailScreen
 import com.karmakameleon.android.ui.profile.ProfileScreen
+import com.karmakameleon.android.ui.report.ProvideReporting
 import com.karmakameleon.android.ui.search.SearchScreen
 import com.karmakameleon.android.ui.settings.SettingsScreen
 import com.karmakameleon.android.ui.subreddit.SubredditListScreen
@@ -170,7 +171,9 @@ fun KarmaKameleonApp(
     ShowActionErrors(koinInject<ActionRepository>().errors)
 
     ProvideCakeDays {
-        AppScaffold(navController, currentDestination, ownUsername = { currentAccount?.name }, modifier = modifier)
+        ProvideReporting {
+            AppScaffold(navController, currentDestination, ownUsername = { currentAccount?.name }, modifier = modifier)
+        }
     }
 }
 

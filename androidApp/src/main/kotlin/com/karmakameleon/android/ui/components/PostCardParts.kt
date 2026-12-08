@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.karmakameleon.android.ui.report.ReportMenuItem
 import com.karmakameleon.android.ui.theme.voteColors
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.VoteState
@@ -174,6 +175,18 @@ internal fun SavePostButton(
             tint = if (post.isSaved) MaterialTheme.colorScheme.primary else unsavedTint,
         )
     }
+}
+
+/** The last items of a post's menu: blocking its subreddit, when [onBlockSubreddit] is given, and reporting it, when logged in. */
+@Composable
+internal fun BlockAndReportMenuItems(
+    post: Post,
+    isLoggedIn: Boolean,
+    onBlockSubreddit: (() -> Unit)?,
+    onDone: () -> Unit,
+) {
+    BlockSubredditMenuItem(post = post, onBlockSubreddit = onBlockSubreddit, onDone = onDone)
+    if (isLoggedIn) ReportMenuItem(thingName = post.name, subreddit = post.subreddit, onDone = onDone)
 }
 
 /** A menu item that blocks the post's subreddit and confirms it with a toast. Left out when [onBlockSubreddit] is null. */

@@ -1,5 +1,6 @@
 package com.karmakameleon.android.ui.components
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.karmakameleon.android.ui.report.LocalReport
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.domain.model.Post
 import org.junit.Assert.assertEquals
@@ -36,14 +38,16 @@ class CompactPostCardTest {
     ) {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                CompactPostCard(
-                    post = post,
-                    isExpanded = isExpanded,
-                    isHighlighted = isExpanded,
-                    onToggleExpansion = { recorded.calls += "toggle" },
-                    actions = recorded.actions,
-                    isLoggedIn = isLoggedIn,
-                )
+                CompositionLocalProvider(LocalReport provides { recorded.calls += "report ${it.thingName} ${it.subreddit}" }) {
+                    CompactPostCard(
+                        post = post,
+                        isExpanded = isExpanded,
+                        isHighlighted = isExpanded,
+                        onToggleExpansion = { recorded.calls += "toggle" },
+                        actions = recorded.actions,
+                        isLoggedIn = isLoggedIn,
+                    )
+                }
             }
         }
     }
@@ -115,6 +119,21 @@ class CompactPostCardTest {
         composeRule.onNodeWithText("Copy comments link").performClick()
         composeRule.waitForIdle()
         assertEquals("https://www.reddit.com${testPost().permalink}", copiedText())
+    }
+
+    @Test
+    fun menuReportsPost_whenLoggedIn() {
+        showCompactPostCard()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Report").performClick()
+        assertCalls("report ${testPost().name} ${testPost().subreddit}")
+    }
+
+    @Test
+    fun menuLeavesOutReport_whenLoggedOut() {
+        showCompactPostCard(isLoggedIn = false)
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Report").assertDoesNotExist()
     }
 
     @Test

@@ -368,6 +368,7 @@ private fun CompactControlBar(
 
             CompactMoreMenu(
                 post = post,
+                isLoggedIn = isLoggedIn,
                 iconTint = iconTint,
                 onUserClick = actions.onUserClick,
                 onBlockSubreddit = actions.onBlockSubreddit,
@@ -403,6 +404,7 @@ private fun CompactShareMenu(
 @Composable
 private fun CompactMoreMenu(
     post: Post,
+    isLoggedIn: Boolean,
     iconTint: Color,
     onUserClick: () -> Unit,
     onBlockSubreddit: (() -> Unit)?,
@@ -431,7 +433,7 @@ private fun CompactMoreMenu(
                     Icon(Icons.Default.Person, contentDescription = null)
                 },
             )
-            BlockSubredditMenuItem(post = post, onBlockSubreddit = onBlockSubreddit, onDone = { showMenu = false })
+            BlockAndReportMenuItems(post, isLoggedIn, onBlockSubreddit, onDone = { showMenu = false })
         }
     }
 }

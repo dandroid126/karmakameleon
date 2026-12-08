@@ -447,7 +447,7 @@ private fun PostMoreMenu(
                 )
             }
             CopyLinkMenuItems(post = post, onDone = { showMenu = false })
-            BlockSubredditMenuItem(post = post, onBlockSubreddit = onBlockSubreddit, onDone = { showMenu = false })
+            BlockAndReportMenuItems(post, isLoggedIn, onBlockSubreddit, onDone = { showMenu = false })
         }
     }
 }
