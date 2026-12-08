@@ -72,32 +72,48 @@ class CakeDayTest {
         assertEquals(emptyList<String>(), requested)
     }
 
-    // A cached author is never looked up again, so the day has to change on its own.
-    @Test
-    fun provideCakeDays_movesToTheNextDayAtMidnightUtc() {
+    // Shows the cake for an author whose cake day it is at [now], once their account is looked up.
+    private fun showProvidedCakeDay(now: () -> Long) {
         val reddit = MockReddit()
         reddit.respond("/api/user_data_by_account_ids", """{"t2_author": {"name": "author", "created_utc": 1325741068.0}}""")
-        var now = CAKE_DAY_NOW
         val accounts =
             AccountCreatedRepository(
                 reddit.api(ioDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()),
                 MapSettings(),
                 CoroutineScope(Executors.newSingleThreadExecutor().asCoroutineDispatcher()),
-                nowMillis = { now },
+                nowMillis = now,
             )
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
-            ProvideCakeDays(accounts, nowMillis = { now }) { AuthorCakeDay("t2_author") }
+            ProvideCakeDays(accounts, nowMillis = now) { AuthorCakeDay("t2_author") }
         }
-        composeRule.mainClock.advanceTimeByFrame()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.mainClock.advanceTimeByFrame()
             composeRule.onAllNodesWithContentDescription("Cake day").fetchSemanticsNodes().size == 1
         }
+    }
+
+    // A cached author is never looked up again, so the day has to change on its own.
+    @Test
+    fun provideCakeDays_movesToTheNextDayAtMidnightUtc() {
+        var now = CAKE_DAY_NOW
+        showProvidedCakeDay { now }
 
         // Noon to past midnight: 12 hours.
-        now += 12 * 60 * 60 * 1000L + 1
-        composeRule.mainClock.advanceTimeBy(12 * 60 * 60 * 1000L + 1)
+        now += HALF_DAY_MILLIS + 1
+        composeRule.mainClock.advanceTimeBy(HALF_DAY_MILLIS + 1)
+
+        composeRule.onNodeWithContentDescription("Cake day").assertDoesNotExist()
+    }
+
+    // A delay doesn't count the time the device sleeps: past midnight, the app may have waited only a minute.
+    @Test
+    fun provideCakeDays_movesToTheNextDayAMinuteAfterSleepingPastMidnight() {
+        var now = CAKE_DAY_NOW
+        showProvidedCakeDay { now }
+
+        now += HALF_DAY_MILLIS + 1
+        composeRule.mainClock.advanceTimeBy(61_000)
 
         composeRule.onNodeWithContentDescription("Cake day").assertDoesNotExist()
     }
@@ -123,5 +139,9 @@ class CakeDayTest {
             composeRule.onAllNodesWithContentDescription("Cake day").fetchSemanticsNodes().size == 1
         }
         assertEquals("t2_author", reddit.request.url.parameters["ids"])
+    }
+
+    private companion object {
+        const val HALF_DAY_MILLIS = 12 * 60 * 60 * 1000L
     }
 }
