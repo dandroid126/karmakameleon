@@ -118,6 +118,7 @@ fun CommentItem(
                         onTextClick = actions.onSelect,
                         renderInlineImages = renderInlineImages,
                         onInlineImageClick = actions.onInlineImageClick,
+                        onInlineImageResize = actions.onInlineImageResize,
                     )
                 }
 
@@ -150,6 +151,7 @@ private fun CommentBody(
     onTextClick: () -> Unit,
     renderInlineImages: Boolean,
     onInlineImageClick: (String) -> Unit,
+    onInlineImageResize: () -> Unit,
 ) {
     SelectableArea(
         selectionVersion = selectionVersion,
@@ -162,6 +164,7 @@ private fun CommentBody(
             onTextClick = onTextClick,
             renderInlineImages = renderInlineImages,
             onImageClick = onInlineImageClick,
+            onImageResize = onInlineImageResize,
         )
     }
 }

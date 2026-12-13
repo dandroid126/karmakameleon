@@ -8,7 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +83,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -221,7 +221,9 @@ fun PostDetailScreen(
 private class PostDetailScreenState(
     val listState: LazyListState,
     val coroutineScope: CoroutineScope,
+    endSpace: Int,
 ) {
+    val pinnedComment = PinnedItem(listState, minEndSpace = endSpace)
     val draftDialogs = ReplyDraftDialogState()
     val selection = TextSelectionTracker()
     var showCommentSortSheet by mutableStateOf(false)
@@ -243,7 +245,9 @@ private class PostDetailScreenState(
 private fun rememberPostDetailScreenState(): PostDetailScreenState {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    return remember { PostDetailScreenState(listState, coroutineScope) }
+    // Room at the end of the list for the reply bar.
+    val endSpace = with(LocalDensity.current) { 80.dp.roundToPx() }
+    return remember { PostDetailScreenState(listState, coroutineScope, endSpace) }
 }
 
 @Composable
@@ -297,6 +301,7 @@ private fun PostDetailViewModel.headerActions(
     onReply = { post?.let { commentViewModel.setReplyingTo(it.name) } },
     onImageClick = screen::openImages,
     onInlineImageClick = screen::openImage,
+    onInlineImageResize = screen.pinnedComment::keepInPlace,
     onTouchStart = {
         screen.selection.onSelectableTouched()
         commentViewModel.setLastTouchedComment(null)
@@ -319,9 +324,11 @@ private fun PostDetailViewModel.threadComments(
                 previousSelectedId = commentViewModel.uiState.value.selectedCommentId,
                 select = commentViewModel::selectComment,
                 flattenedComments = commentViewModel::getFlattenedComments,
+                pin = screen.pinnedComment,
             )
         }
     },
+    keepInPlace = screen.pinnedComment::keepInPlace,
     context = context,
     screenActions = { thread ->
         CommentScreenActions(
@@ -483,6 +490,7 @@ private class ThreadComments(
     private val viewModel: PostDetailViewModel,
     private val isSingleThread: Boolean,
     private val scrollTo: (commentId: String) -> Unit,
+    private val keepInPlace: () -> Unit,
     private val context: Context,
     // What the screen does with a comment, given how to move around the thread.
     screenActions: (ThreadNavigation) -> CommentScreenActions,
@@ -497,6 +505,7 @@ private class ThreadComments(
                 next = ::next,
                 root = ::root,
                 parent = ::parent,
+                keepInPlace = keepInPlace,
             ),
         )
 
@@ -530,29 +539,32 @@ private class ThreadComments(
     }
 }
 
-// Selects a comment and scrolls so it lands where the previously selected comment was. Selecting changes item
-// heights (control bars appear and disappear), so this waits for the next layout before measuring.
+// Selects a comment and slides it to where the previously selected comment was, from where it is or, when it isn't on
+// screen, from a screen away. Selecting changes item heights (control bars appear and disappear), so this waits for
+// the next layout before measuring where it starts.
 private suspend fun LazyListState.scrollToSelectedComment(
     targetCommentId: String,
     previousSelectedId: String?,
     select: (String) -> Unit,
     flattenedComments: () -> List<FlatCommentItem>,
+    pin: PinnedItem,
 ) {
-    val currentOffset = previousSelectedId?.let { id -> layoutInfo.visibleItemsInfo.find { it.key == id }?.offset } ?: 0
+    val goal = previousSelectedId?.let { id -> layoutInfo.visibleItemsInfo.find { it.key == id }?.offset } ?: 0
     select(targetCommentId)
     snapshotFlow { layoutInfo }.drop(1).first()
 
-    val newTargetInfo = layoutInfo.visibleItemsInfo.find { it.key == targetCommentId }
-    if (newTargetInfo != null) {
-        val scrollAmount = newTargetInfo.offset - currentOffset
-        if (scrollAmount != 0) scroll { scrollBy(scrollAmount.toFloat()) }
-        return
-    }
-    val targetIndex = flattenedComments().indexOfFirst { it is FlatCommentItem.CommentEntry && it.comment.id == targetCommentId }
-    if (targetIndex >= 0) {
-        scrollToItem(targetIndex + COMMENTS_FIRST_INDEX, 0)
-        if (currentOffset > 0) scroll { scrollBy(-currentOffset.toFloat()) }
-    }
+    val target = layoutInfo.visibleItemsInfo.find { it.key == targetCommentId }
+    val index =
+        target?.index
+            ?: flattenedComments()
+                .indexOfFirst { it is FlatCommentItem.CommentEntry && it.comment.id == targetCommentId }
+                .takeIf { it >= 0 }
+                ?.plus(COMMENTS_FIRST_INDEX)
+            ?: return
+    val isBelow = index > (layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0)
+    val screenHeight = layoutInfo.viewportSize.height
+    val start = target?.offset ?: if (isBelow) goal + screenHeight else goal - screenHeight
+    pin.slide(targetCommentId, index, from = start, to = goal)
 }
 
 // The post header and the divider come before the comments in the list.
@@ -605,7 +617,13 @@ private fun PostDetailBody(
                 .padding(padding),
     ) {
         val post = uiState.post
-        Box(modifier = with(screen.selection) { Modifier.fillMaxSize().clearSelectionOnOutsideTap() }) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .then(with(screen.selection) { Modifier.clearSelectionOnOutsideTap() })
+                    .then(with(screen.pinnedComment) { Modifier.releaseOnTapEnd() }),
+        ) {
             when {
                 uiState.isLoading && post == null -> {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -620,6 +638,7 @@ private fun PostDetailBody(
                 }
 
                 post != null -> {
+                    LaunchedEffect(screen.pinnedComment) { screen.pinnedComment.followList() }
                     KeepPlaceOnRemoval(screen.listState, content.flattenedComments) { it.listKey() }
                     LazyColumn(state = screen.listState, modifier = Modifier.fillMaxSize()) {
                         item {
@@ -700,7 +719,9 @@ private fun LazyListScope.commentItems(
             }
         }
     }
-    item { Spacer(modifier = Modifier.height(80.dp)) }
+    item(key = PinnedItem.END_SPACE_KEY) {
+        Spacer(modifier = Modifier.height(with(LocalDensity.current) { screen.pinnedComment.endSpace.toDp() }))
+    }
 }
 
 @Composable

@@ -68,6 +68,8 @@ fun MarkdownText(
     onTextClick: (() -> Unit)? = null,
     renderInlineImages: Boolean = true,
     onImageClick: (String) -> Unit = {},
+    // Called when an image is about to change size, once it has loaded, so a list can keep what's on screen in place.
+    onImageResize: () -> Unit = {},
     navigationHandler: NavigationHandler = koinInject(),
     // Images shown from what's given here instead of from their URL, like those of a reply that aren't uploaded yet.
     // They have no long-press menu, since their URL doesn't lead anywhere.
@@ -78,6 +80,7 @@ fun MarkdownText(
     // The same objects while only the callbacks change, so a recomposition of the screen around unchanged text (a vote,
     // or hiding the post body) can skip its blocks. Callers usually pass new lambdas each time.
     val currentOnImageClick by rememberUpdatedState(onImageClick)
+    val currentOnImageResize by rememberUpdatedState(onImageResize)
     val currentOnTextClick by rememberUpdatedState(onTextClick)
     val linkColor = MaterialTheme.colorScheme.primary
     val rendering =
@@ -87,6 +90,7 @@ fun MarkdownText(
                 onLinkClick = { url -> if (linksOpen) navigationHandler.handleLink(url) },
                 renderInlineImages = renderInlineImages,
                 onImageClick = { url -> currentOnImageClick(url) },
+                onImageResize = { currentOnImageResize() },
                 localImages = localImages,
             )
         }
@@ -106,6 +110,7 @@ internal data class InlineRendering(
     val onLinkClick: (String) -> Unit,
     val renderInlineImages: Boolean,
     val onImageClick: (String) -> Unit,
+    val onImageResize: () -> Unit = {},
     val localImages: Map<String, Any> = emptyMap(),
 )
 
@@ -371,6 +376,7 @@ private fun RenderInlineList(
                         localImage = rendering.localImages[segment.url],
                         modifier = Modifier.padding(vertical = 4.dp),
                         onImageClick = rendering.onImageClick,
+                        onResize = rendering.onImageResize,
                     )
                 }
             }
@@ -581,6 +587,8 @@ private fun InlineImage(
     localImage: Any?,
     modifier: Modifier = Modifier,
     onImageClick: (String) -> Unit = {},
+    // Called right as the image changes size, before the next frame.
+    onResize: () -> Unit = {},
 ) {
     var aspectRatio by remember(url, localImage) { mutableStateOf(if (localImage == null) aspectRatioCache[url] else null) }
     var showMenu by remember { mutableStateOf(false) }
@@ -615,7 +623,10 @@ private fun InlineImage(
                     val ratio = w.toFloat() / h.toFloat()
                     // A local image's URL can stand for another image in the next reply.
                     if (localImage == null) aspectRatioCache[url] = ratio
-                    aspectRatio = ratio
+                    if (ratio != aspectRatio) {
+                        aspectRatio = ratio
+                        onResize()
+                    }
                 }
             },
         )
