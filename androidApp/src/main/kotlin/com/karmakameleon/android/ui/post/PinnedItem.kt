@@ -62,14 +62,16 @@ internal class PinnedItem(
         to: Int,
     ) {
         slide?.cancel()
-        slide = currentCoroutineContext()[Job]
+        val job = currentCoroutineContext()[Job]
+        slide = job
         sliding = true
         try {
             endSpace = maxOf(endSpace, listState.layoutInfo.viewportSize.height)
             moveTo(key, index, from)
             animate(from.toFloat(), to.toFloat(), animationSpec = SLIDE) { value, _ -> moveTo(key, index, value.roundToInt()) }
         } finally {
-            sliding = false
+            // A cancelled slide gets here only once the one that cancelled it is already sliding, so it ends only itself.
+            if (slide === job) sliding = false
         }
     }
 
