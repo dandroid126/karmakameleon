@@ -68,6 +68,7 @@ class RecordedCommentActions {
             onParent = { calls += "parent" },
             onTouchStart = {},
             onInlineImageClick = { calls += "image $it" },
+            onInlineImageResize = {},
         )
 }
 

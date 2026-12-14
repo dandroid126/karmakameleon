@@ -22,6 +22,7 @@ data class CommentActions(
     val onParent: () -> Unit,
     val onTouchStart: () -> Unit,
     val onInlineImageClick: (String) -> Unit,
+    val onInlineImageResize: () -> Unit,
 )
 
 /**
@@ -45,13 +46,17 @@ class CommentLinks(
     val openImage: (url: String) -> Unit,
 )
 
-/** Collapsing a comment in a thread, and moving to the previous or next top-level comment, its root or its parent. */
+/**
+ * Collapsing a comment in a thread, and moving to the previous or next top-level comment, its root or its parent.
+ * [keepInPlace] runs when an image in a comment is about to change size, so the comment moved to can stay where it is.
+ */
 class ThreadNavigation(
     val hide: (Comment) -> Unit,
     val previous: (Comment) -> Unit,
     val next: (Comment) -> Unit,
     val root: (Comment) -> Unit,
     val parent: (Comment) -> Unit,
+    val keepInPlace: () -> Unit,
 )
 
 /**
@@ -85,5 +90,6 @@ fun commentActions(
         onParent = { thread?.parent(comment) },
         onTouchStart = { screen.onTouchStart(comment) },
         onInlineImageClick = screen.links.openImage,
+        onInlineImageResize = { thread?.keepInPlace() },
     )
 }

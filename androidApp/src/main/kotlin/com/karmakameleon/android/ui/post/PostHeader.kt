@@ -85,6 +85,7 @@ internal data class PostHeaderActions(
     val onReply: () -> Unit,
     val onImageClick: ImageClick,
     val onInlineImageClick: (String) -> Unit,
+    val onInlineImageResize: () -> Unit,
     val onTouchStart: () -> Unit,
 )
 
@@ -210,6 +211,7 @@ private fun PostBody(
                         style = MaterialTheme.typography.bodyMedium,
                         renderInlineImages = renderInlineImages,
                         onImageClick = actions.onInlineImageClick,
+                        onImageResize = actions.onInlineImageResize,
                     )
                 }
             }
