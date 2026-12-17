@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -217,6 +218,21 @@ class KarmaKameleonAppTest {
         openLink("https://www.reddit.com/r/pics/comments/1x65iks/title/phx1a8k/?context=3")
         assertEquals(DetailScreen.PostDetail.route, route())
         assertEquals("phx1a8k", argument("commentId"))
+        assertEquals(3, navController.currentBackStackEntry?.arguments?.getInt("context"))
+    }
+
+    @Test
+    fun goToCommentOpensTheCommentWithItsParents() {
+        showApp()
+        composeRule.onNodeWithText(FIRST_POST_TITLE).performClick()
+        composeRule.onNodeWithText("B-B-B-B-B-Basketball!", substring = true).performClick()
+        // The comment's buttons are below the screen's bottom edge.
+        composeRule.onNodeWithContentDescription("More").performScrollTo().performClick()
+        composeRule.onNodeWithText("Go to comment").performClick()
+        composeRule.waitForIdle()
+        assertEquals(DetailScreen.PostDetail.route, route())
+        assertEquals("phx1a8k", argument("commentId"))
+        // Like a ?context=3 link, rather than a direct link that starts the thread at the comment.
         assertEquals(3, navController.currentBackStackEntry?.arguments?.getInt("context"))
     }
 

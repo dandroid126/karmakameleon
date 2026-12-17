@@ -359,10 +359,14 @@ private fun AppBottomBar(
 private fun NavController.openPost(
     subreddit: String,
     postId: String,
-    commentId: String? = null,
-) {
-    navigate(DetailScreen.PostDetail.createRoute(subreddit, postId, commentId))
-}
+) = navigate(DetailScreen.PostDetail.createRoute(subreddit, postId))
+
+// Going to a comment shows a few of its parents above it, like Reddit's ?context=3, so the user sees what it replies to.
+private fun NavController.openComment(
+    subreddit: String,
+    postId: String,
+    commentId: String,
+) = navigate(DetailScreen.PostDetail.createRoute(subreddit, postId, commentId, GO_TO_COMMENT_CONTEXT))
 
 private fun NavController.openSubreddit(name: String) = navigate(DetailScreen.SubredditDetail.createRoute(name))
 
@@ -387,6 +391,9 @@ private fun NavController.openLink(url: String) {
 }
 
 private const val TRANSITION_MS = 300
+
+// How many parent comments "Go to comment" shows above the comment, as many as a Reddit comment link usually does.
+private const val GO_TO_COMMENT_CONTEXT = 3
 
 // A screen that slides in from the right.
 private fun NavGraphBuilder.detailScreen(
@@ -438,7 +445,7 @@ private fun NavGraphBuilder.mainTabs(navController: NavController) {
     composable(Screen.Search.route) {
         SearchScreen(
             onPostClick = { subreddit, postId -> navController.openPost(subreddit, postId) },
-            onCommentClick = navController::openPost,
+            onCommentClick = navController::openComment,
             onSubredditClick = navController::openSubreddit,
             onUserClick = navController::openUser,
             onLinkClick = navController::openLink,
@@ -478,7 +485,7 @@ private fun NavGraphBuilder.profileAndSettingsScreens(
                 }
             },
             onPostClick = { subreddit, postId -> navController.openPost(subreddit, postId) },
-            onCommentClick = navController::openPost,
+            onCommentClick = navController::openComment,
             onSubredditClick = navController::openSubreddit,
             onLinkClick = navController::openLink,
         )
@@ -488,7 +495,7 @@ private fun NavGraphBuilder.profileAndSettingsScreens(
             username = backStackEntry.stringArgument("username"),
             onBackClick = { navController.popBackStack() },
             onPostClick = { subreddit, postId -> navController.openPost(subreddit, postId) },
-            onCommentClick = navController::openPost,
+            onCommentClick = navController::openComment,
             onSubredditClick = navController::openSubreddit,
         )
     }
@@ -532,7 +539,7 @@ private fun NavGraphBuilder.contentScreens(navController: NavController) {
             commentId = backStackEntry.arguments?.getString("commentId"),
             commentContext = backStackEntry.arguments?.getInt("context"),
             onBackClick = { navController.popBackStack() },
-            onGoToCommentNav = { targetCommentId -> navController.openPost(subreddit, postId, targetCommentId) },
+            onGoToCommentNav = { targetCommentId -> navController.openComment(subreddit, postId, targetCommentId) },
             onViewAllComments = { navController.openPost(subreddit, postId) },
         )
     }
