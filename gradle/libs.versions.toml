@@ -1,8 +1,8 @@
 [versions]
 agp = "9.5.3"
 composeBom = "2026.12.00"
-kotlin = "2.4.21"
-compose-multiplatform = "1.12.2"
+kotlin = "2.5.0"
+compose-multiplatform = "1.13.0"
 androidx-activityCompose = "1.13.0"
 androidx-core = "1.19.1"
 androidx-annotation = "1.11.0"
