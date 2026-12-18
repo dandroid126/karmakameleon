@@ -486,7 +486,7 @@ class BlockParserTest {
     @Test
     fun table_escapedBackslashBeforePipe_separatesCells() {
         assertEquals(listOf("C:\\\\", "D"), parseTableRow("| C:\\\\| D |"))
-        assertEquals(listOf("a\\\\|b"), parseTableRow("| a\\\\\\|b |"))
+        assertEquals(listOf("""a\\|b"""), parseTableRow("""| a\\\|b |"""))
         assertEquals(listOf("C:\\\\", "D"), parseTableRow("| C:\\\\ | D |"))
     }
 

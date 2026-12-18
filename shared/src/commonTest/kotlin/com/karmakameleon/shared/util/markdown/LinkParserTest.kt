@@ -139,7 +139,7 @@ class LinkParserTest {
                 MarkdownInline.Link(listOf(MarkdownInline.Text(url)), url),
                 MarkdownInline.Text(")"),
             ),
-            parse("(https://en.wikipedia.org/wiki/Mercury\\_\\(planet\\))"),
+            parse("""(https://en.wikipedia.org/wiki/Mercury\_\(planet\))"""),
         )
     }
 
@@ -165,7 +165,7 @@ class LinkParserTest {
 
     @Test
     fun link_escapedParenthesesStayInUrl() {
-        val link = assertIs<MarkdownInline.Link>(parse("[a](https://en.wikipedia.org/wiki/Mercury\\_\\(planet\\))").single())
+        val link = assertIs<MarkdownInline.Link>(parse("""[a](https://en.wikipedia.org/wiki/Mercury\_\(planet\))""").single())
         assertEquals("https://en.wikipedia.org/wiki/Mercury_(planet)", link.url)
         val spaced = assertIs<MarkdownInline.Link>(parse("[a](two \\(words\\))").single())
         assertEquals("two (words)", spaced.url)

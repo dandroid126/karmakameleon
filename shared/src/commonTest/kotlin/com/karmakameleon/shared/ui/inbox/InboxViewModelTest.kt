@@ -14,7 +14,6 @@ import com.karmakameleon.shared.domain.model.Message
 import com.karmakameleon.shared.errorsOf
 import com.karmakameleon.shared.testActionRepository
 import com.karmakameleon.shared.testing.FakeAuthManager
-import com.karmakameleon.shared.util.markdown.MarkdownParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

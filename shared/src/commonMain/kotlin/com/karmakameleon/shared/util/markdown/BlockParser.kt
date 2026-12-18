@@ -30,7 +30,7 @@ private const val MAX_LIST_INDENT = 3
 // or "- - -" is a horizontal rule rather than an item.
 private fun listItemMatch(line: String): MatchResult? = if (horizontalRuleRegex.matches(line)) null else listItemRegex.matchEntire(line)
 
-private val tableSeparatorRegex = Regex("^\\|?\\s*[-:\\s|]+\\s*\\|?$")
+private val tableSeparatorRegex = Regex("""^\|?\s*[-:\s|]+\s*\|?$""")
 
 // A reference link's definition: up to three spaces, [label]: and the URL, optionally in angle brackets, then
 // optionally a title in double quotes, single quotes or parentheses, which is a tooltip on Reddit, so it's dropped.

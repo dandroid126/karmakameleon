@@ -1,40 +1,21 @@
 package com.karmakameleon.shared.data.api
 
 import com.karmakameleon.shared.data.api.dto.AccountDataDto
-import com.karmakameleon.shared.data.api.dto.CommentDto
-import com.karmakameleon.shared.data.api.dto.GalleryDataDto
 import com.karmakameleon.shared.data.api.dto.ListingData
-import com.karmakameleon.shared.data.api.dto.MediaDto
-import com.karmakameleon.shared.data.api.dto.MediaMetadataDto
-import com.karmakameleon.shared.data.api.dto.MessageDto
-import com.karmakameleon.shared.data.api.dto.MoreCommentsDto
-import com.karmakameleon.shared.data.api.dto.PostDto
-import com.karmakameleon.shared.data.api.dto.PreviewDto
 import com.karmakameleon.shared.data.api.dto.RedditResponse
 import com.karmakameleon.shared.data.api.dto.ReportRulesDto
 import com.karmakameleon.shared.data.api.dto.SubredditDto
-import com.karmakameleon.shared.data.api.dto.ThingData
 import com.karmakameleon.shared.data.api.dto.TrophyListDto
 import com.karmakameleon.shared.data.api.dto.UserDto
-import com.karmakameleon.shared.data.api.dto.UserSubredditDto
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.domain.model.Comment
 import com.karmakameleon.shared.domain.model.CommentSort
-import com.karmakameleon.shared.domain.model.FlairRichtext
-import com.karmakameleon.shared.domain.model.GalleryData
-import com.karmakameleon.shared.domain.model.GalleryItem
-import com.karmakameleon.shared.domain.model.ImageSource
 import com.karmakameleon.shared.domain.model.InboxFilter
 import com.karmakameleon.shared.domain.model.Listing
-import com.karmakameleon.shared.domain.model.Media
 import com.karmakameleon.shared.domain.model.Message
-import com.karmakameleon.shared.domain.model.MessageType
 import com.karmakameleon.shared.domain.model.MoreComments
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.PostSort
-import com.karmakameleon.shared.domain.model.Preview
-import com.karmakameleon.shared.domain.model.PreviewImage
-import com.karmakameleon.shared.domain.model.RedditVideo
 import com.karmakameleon.shared.domain.model.ReportReason
 import com.karmakameleon.shared.domain.model.ReportRules
 import com.karmakameleon.shared.domain.model.SearchSort
@@ -42,7 +23,6 @@ import com.karmakameleon.shared.domain.model.Subreddit
 import com.karmakameleon.shared.domain.model.TimeFilter
 import com.karmakameleon.shared.domain.model.Trophy
 import com.karmakameleon.shared.domain.model.User
-import com.karmakameleon.shared.domain.model.UserSubreddit
 import com.karmakameleon.shared.util.RedditLink
 import com.karmakameleon.shared.util.parseRedditLink
 import com.karmakameleon.shared.util.runSuspendCatching
@@ -73,16 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.double
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 open class RedditApi(
     private val httpClient: HttpClient,
