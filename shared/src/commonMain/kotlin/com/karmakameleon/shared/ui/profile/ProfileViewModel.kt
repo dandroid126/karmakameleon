@@ -7,7 +7,6 @@ import com.karmakameleon.shared.data.api.OAuthRedirect
 import com.karmakameleon.shared.data.repository.ActionRepository
 import com.karmakameleon.shared.data.repository.ItemChanges
 import com.karmakameleon.shared.data.repository.UserRepository
-import com.karmakameleon.shared.data.repository.withChanges
 import com.karmakameleon.shared.data.repository.withCommentChanges
 import com.karmakameleon.shared.data.repository.withPostChanges
 import com.karmakameleon.shared.domain.model.Comment
@@ -277,7 +276,7 @@ class ProfileViewModel(
 
     // How to read one paged list from the state, write it back, and fetch a page of it for a user.
     private class ListSource<T>(
-        val get: (ProfileUiState) -> PagedList<T>,
+        val read: (ProfileUiState) -> PagedList<T>,
         val set: (ProfileUiState, PagedList<T>) -> ProfileUiState,
         val id: (T) -> String,
         val fetchPage: suspend (username: String, after: String?) -> Result<Listing<T>>,
@@ -285,7 +284,7 @@ class ProfileViewModel(
         fun update(
             state: ProfileUiState,
             change: (PagedList<T>) -> PagedList<T>,
-        ): ProfileUiState = set(state, change(get(state)))
+        ): ProfileUiState = set(state, change(read(state)))
     }
 
     private val userPosts =
@@ -369,7 +368,7 @@ class ProfileViewModel(
 
     // Appends the next page of a list.
     private fun <T> loadMore(source: ListSource<T>) {
-        val current = source.get(_uiState.value)
+        val current = source.read(_uiState.value)
         if (!current.canLoadMore) return
         val username = getUsername() ?: return
         _uiState.update { state -> source.update(state) { it.copy(isLoadingMore = true) } }
@@ -404,7 +403,7 @@ class ProfileViewModel(
             }
 
             else -> {
-                sourcesFor(tab).filter { it.get(_uiState.value).items.isEmpty() }.forEach { load(it, username) }
+                sourcesFor(tab).filter { it.read(_uiState.value).items.isEmpty() }.forEach { load(it, username) }
             }
         }
     }

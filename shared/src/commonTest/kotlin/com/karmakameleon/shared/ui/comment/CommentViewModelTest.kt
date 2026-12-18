@@ -8,7 +8,6 @@ import com.karmakameleon.shared.data.repository.CommentDraftRepository
 import com.karmakameleon.shared.data.repository.CommentEdit
 import com.karmakameleon.shared.data.repository.ItemChanges
 import com.karmakameleon.shared.testActionRepository
-import com.karmakameleon.shared.util.markdown.MarkdownParser
 import com.karmakameleon.shared.util.markdown.parseMarkdownBlocks
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers

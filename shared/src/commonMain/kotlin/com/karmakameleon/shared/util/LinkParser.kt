@@ -79,7 +79,7 @@ sealed interface RedditLink {
     ) : RedditLink
 }
 
-private val redditHostRegex = Regex("^(www\\.|old\\.|new\\.|np\\.)?reddit\\.com$", RegexOption.IGNORE_CASE)
+private val redditHostRegex = Regex("""^(www\.|old\.|new\.|np\.)?reddit\.com$""", RegexOption.IGNORE_CASE)
 
 fun parseRedditLink(url: String): RedditLink {
     val normalizedUrl =

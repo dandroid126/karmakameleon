@@ -97,7 +97,10 @@ private const val AUTOLINKS_MARKDOWN = "Read <https://www.reddit.com/wiki/markdo
 private const val BACKTICK_CODE_MARKDOWN = "Code with ``this ` backtick`` and ``` `` two ```, then ``unclosed."
 
 // A backslash at the end of a line breaks it, like two spaces; an escaped one (\\) joins the lines.
-private const val BACKSLASH_BREAK_MARKDOWN = "Line one\\\nline two  \nline three\\\\\nstill line three"
+// A backslash at the end of a line breaks it, and an escaped one doesn't. Kept out of the string, which also has
+// newlines and the two trailing spaces of a break, so it can't be a raw string.
+private const val BACKSLASH = "\\"
+private const val BACKSLASH_BREAK_MARKDOWN = "Line one$BACKSLASH\nline two  \nline three$BACKSLASH$BACKSLASH\nstill line three"
 
 // Each column is wider than its text, so the text shows where it's aligned, the header too.
 private val alignedTableMarkdown =

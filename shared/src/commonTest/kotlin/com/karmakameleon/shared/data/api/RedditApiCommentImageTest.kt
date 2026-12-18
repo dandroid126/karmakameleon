@@ -51,7 +51,7 @@ class RedditApiCommentImageTest {
             val body = upload.body.toByteArray().decodeToString()
             val key = body.indexOf("name=\"key\"")
             val policy = body.indexOf("name=\"policy\"")
-            val file = body.indexOf("name=\"file\"; filename=\"photo.jpeg\"")
+            val file = body.indexOf("""name="file"; filename="photo.jpeg"""")
             assertTrue(key in 0 until policy && policy < file, body)
             assertTrue("Content-Type: image/jpeg" in body, body)
             assertTrue("JPEGDATA" in body, body)
