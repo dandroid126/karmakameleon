@@ -162,7 +162,7 @@ class MarkdownFormattingTest {
     @Test
     fun linkMarkdown_escapesWhatWouldEndTheLinkEarly() {
         assertEquals(
-            "[\\[1\\] a\\\\b](https://en.wikipedia.org/wiki/Fish_%28food%29%20x)",
+            """[\[1\] a\\b](https://en.wikipedia.org/wiki/Fish_%28food%29%20x)""",
             linkMarkdown("[1] a\\b", " https://en.wikipedia.org/wiki/Fish_(food) x "),
         )
     }

@@ -14,6 +14,10 @@ style:
   ReturnCount:
     # Early returns for guard clauses (`?: return`, `if (...) return`) keep code flat; count only the other returns.
     excludeGuardClauses: true
+  StringShouldBeRawString:
+    # Markdown inputs in tests are written with \n, and some depend on trailing spaces before it, which a raw string
+    # would hide. Strings with other escapes, like backslashes in regexes, still read better raw.
+    ignoredCharacters: ['\n', '\t']
 
 naming:
   FunctionNaming:

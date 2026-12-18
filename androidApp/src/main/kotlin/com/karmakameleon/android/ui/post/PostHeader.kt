@@ -46,7 +46,6 @@ import com.karmakameleon.android.ui.components.KeptWhenCollapsed
 import com.karmakameleon.android.ui.components.LongPressMenuBox
 import com.karmakameleon.android.ui.components.MarkdownText
 import com.karmakameleon.android.ui.components.NsfwChip
-import com.karmakameleon.android.ui.components.PostScore
 import com.karmakameleon.android.ui.components.PostVotePill
 import com.karmakameleon.android.ui.components.ProgressiveAsyncImage
 import com.karmakameleon.android.ui.components.SelectableArea
@@ -55,7 +54,6 @@ import com.karmakameleon.android.ui.components.SubredditFlairChip
 import com.karmakameleon.android.ui.components.VideoPlayer
 import com.karmakameleon.android.ui.components.ViewerMedia
 import com.karmakameleon.android.ui.components.YouTubePlayer
-import com.karmakameleon.android.ui.components.formatNumber
 import com.karmakameleon.android.ui.components.formatTimeAgo
 import com.karmakameleon.android.ui.components.gifMenuItems
 import com.karmakameleon.android.ui.components.imageMenuItems

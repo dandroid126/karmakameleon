@@ -73,7 +73,7 @@ class PostDetailScreenTest {
             POST_PATH,
             thread(
                 postListing("post_with_comments.json")
-                    .replace("\"selftext\": \"\"", "\"selftext\": \"$selfText\"")
+                    .replace(""""selftext": """"", """"selftext": "$selfText"""")
                     .replace("\"over_18\": false", "\"over_18\": $nsfwAndSpoiler")
                     .replace("\"spoiler\": false", "\"spoiler\": $nsfwAndSpoiler"),
             ),

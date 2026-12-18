@@ -286,7 +286,7 @@ class ReplyBarTest {
 
         // Links don't open, so a mistap doesn't leave the reply.
         inPreview("Some bold and a link")
-            .performFirstLinkClick({ link: AnnotatedString.Range<LinkAnnotation> -> true })
+            .performFirstLinkClick { link: AnnotatedString.Range<LinkAnnotation> -> true }
         assertEquals(emptyList<String>(), navigation.calls)
 
         composeRule.onNodeWithText("Close").performClick()

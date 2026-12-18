@@ -180,7 +180,7 @@ class FeedScreenTest {
     fun noPostsMessageWaitsForTheNextPage() {
         fakeReddit.settings.addBlockedSubreddit("pics")
         fakeReddit.settings.addBlockedSubreddit("aww")
-        fakeReddit.reddit.respond("/hot", postListing().replace(Regex(""""after": *null"""), "\"after\": \"t3_next\""))
+        fakeReddit.reddit.respond("/hot", postListing().replace(Regex(""""after": *null"""), """"after": "t3_next""""))
         fakeReddit.reddit.holdRequests("/hot")
         fakeReddit.reddit.letThrough("/hot")
         composeRule.setContent {

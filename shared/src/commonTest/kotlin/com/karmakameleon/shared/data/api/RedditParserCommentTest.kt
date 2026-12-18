@@ -4,7 +4,6 @@ import com.karmakameleon.shared.data.api.dto.ThingData
 import com.karmakameleon.shared.domain.model.Comment
 import com.karmakameleon.shared.domain.model.FlairRichtext
 import com.karmakameleon.shared.domain.model.MoreComments
-import com.karmakameleon.shared.testing.readFixture
 import com.karmakameleon.shared.util.markdown.parseMarkdownBlocks
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray

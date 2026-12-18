@@ -58,7 +58,7 @@ class PostDetailScreenScreenshotTest {
     // Images can't be added in an edit, so the image button is grayed out.
     @Test
     fun editing() {
-        val ownComment = postListing("post_with_comments.json").replace("\"author\": \"user25\"", "\"author\": \"$OWN_USERNAME\"")
+        val ownComment = postListing("post_with_comments.json").replace(""""author": "user25"""", """"author": "$OWN_USERNAME"""")
         fakeReddit.reddit.respond(POST_PATH, ownComment)
         loadOwnAccount(fakeReddit)
         composeRule.showScreen { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }

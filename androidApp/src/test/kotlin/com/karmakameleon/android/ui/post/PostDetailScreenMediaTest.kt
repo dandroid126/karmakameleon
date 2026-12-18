@@ -50,7 +50,7 @@ class PostDetailScreenMediaTest {
 
     @Test
     fun imagePost_opensItsImageFullScreen() {
-        showPost { it.replace("\"post_hint\": \"rich:video\"", "\"post_hint\": \"image\"") }
+        showPost { it.replace(""""post_hint": "rich:video"""", """"post_hint": "image"""") }
 
         postImage().performClick()
 
@@ -63,8 +63,8 @@ class PostDetailScreenMediaTest {
         GlobalContext.get().get<NavigationHandler>().onExternalLinkClick = { links += it }
         showPost {
             it
-                .replace("\"post_hint\": \"rich:video\"", "\"post_hint\": \"link\"")
-                .replace("\"url\": \"https://streamable.com/n1s649\"", "\"url\": \"https://example.com/story\"")
+                .replace(""""post_hint": "rich:video"""", """"post_hint": "link"""")
+                .replace(""""url": "https://streamable.com/n1s649"""", """"url": "https://example.com/story"""")
         }
 
         postImage().performClick()

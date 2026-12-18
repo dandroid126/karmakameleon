@@ -1,14 +1,12 @@
 package com.karmakameleon.shared.data.repository
 
 import com.karmakameleon.shared.FakeRedditApi
-import com.karmakameleon.shared.createTestComment
 import com.karmakameleon.shared.createTestListing
 import com.karmakameleon.shared.createTestMessage
 import com.karmakameleon.shared.domain.model.InboxFilter
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MessageRepositoryTest {

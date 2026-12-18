@@ -1,6 +1,5 @@
 package com.karmakameleon.shared.data.api
 
-import com.karmakameleon.shared.domain.model.CommentSort
 import com.karmakameleon.shared.domain.model.InboxFilter
 import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.SearchSort

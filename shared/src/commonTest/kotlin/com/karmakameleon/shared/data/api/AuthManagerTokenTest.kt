@@ -83,7 +83,7 @@ class AuthManagerTokenTest {
             assertEquals("saved_refresh", forms.single()["refresh_token"])
             assertEquals("Basic bXlfY2xpZW50Og==", requests.single().headers[HttpHeaders.Authorization])
             assertTrue(authManager.isLoggedIn())
-            assertTrue(tokenSettings.getStringOrNull(TOKEN_KEY)!!.contains("\"refreshToken\":\"saved_refresh\""))
+            assertTrue(tokenSettings.getStringOrNull(TOKEN_KEY)!!.contains(""""refreshToken":"saved_refresh""""))
             // The refreshed token is used from then on.
             assertEquals("new_access", authManager.getAccessToken())
             assertEquals(1, requests.size)
