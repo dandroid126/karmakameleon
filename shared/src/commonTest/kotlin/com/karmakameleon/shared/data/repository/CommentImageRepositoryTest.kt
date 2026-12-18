@@ -213,7 +213,7 @@ class CommentImageRepositoryTest {
                 """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": ${thing("user_comments.json", "phx2cm1")}}]}}}""",
             )
 
-            commentRepo().submitComment("t3_post", "Plain").getOrThrow()
+            assertEquals("phx2cm1", commentRepo().submitComment("t3_post", "Plain").getOrThrow().id)
 
             assertEquals(listOf("/api/comment"), reddit.requests.map { it.url.encodedPath })
             assertEquals("Plain", reddit.request.form()["text"])

@@ -32,6 +32,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -121,7 +122,7 @@ fun ComposeContentTestRule.scrollIntoItem(
 ) {
     val list = onNode(hasScrollToIndexAction())
     val distance = with(density) { ((itemBottom - itemTop) / 2 + itemTop - list.getUnclippedBoundsInRoot().top).toPx() }
-    list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
+    list.performSemanticsAction(SemanticsActions.ScrollBy) { assertTrue("The list didn't scroll", it(0f, distance)) }
     waitForIdle()
 }
 

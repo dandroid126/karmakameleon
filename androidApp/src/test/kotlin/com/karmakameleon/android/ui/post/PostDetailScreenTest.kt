@@ -231,7 +231,7 @@ class PostDetailScreenTest {
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Load 1 more reply"))
         composeRule.onNodeWithText("Load 1 more reply").performClick()
         composeRule.waitForIdle()
-        requests("$POST_PATH/comment/phxmjnl").single()
+        assertEquals(1, requests("$POST_PATH/comment/phxmjnl").size)
     }
 
     @Test
