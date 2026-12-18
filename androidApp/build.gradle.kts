@@ -145,6 +145,10 @@ dependencies {
     implementation(libs.media3.exoplayer)
     // ExoPlayer finds the HLS support at runtime.
     runtimeOnly(libs.media3.exoplayer.hls)
+    constraints {
+        // Media3 brings in a Guava with a known vulnerability. Only raises its version: the app doesn't use Guava itself.
+        implementation(libs.guava.android)
+    }
 
     implementation(libs.android.youtube.player)
 
