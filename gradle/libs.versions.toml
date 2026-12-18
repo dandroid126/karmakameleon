@@ -49,6 +49,11 @@ httpclient = "4.5.14"
 freemarker = "2.3.35"
 # Detekt brings in 33.3.1, which has GHSA-xxph-c9ww-hj94. Build tooling only, so the -jre flavor.
 guava = "33.7.2-jre"
+# Detekt brings in org.lz4:lz4-java 1.7.1, which has known vulnerabilities and no fixed release. Its maintained fork
+# has the same classes under another group, and fixes them.
+lz4-java = "1.16.0"
+# Detekt brings in 1.41.0, which has GHSA-ccrj-gw8r-854m and GHSA-rcgg-9c38-7xpx.
+opentelemetry-api = "1.69.1"
 
 [libraries]
 # AndroidX
@@ -146,6 +151,8 @@ commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "co
 httpclient = { module = "org.apache.httpcomponents:httpclient", version.ref = "httpclient" }
 freemarker = { module = "org.freemarker:freemarker", version.ref = "freemarker" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
+lz4-java = { module = "at.yawk.lz4:lz4-java", version.ref = "lz4-java" }
+opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api", version.ref = "opentelemetry-api" }
 
 # Static analysis
 compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "compose-rules" }
@@ -158,7 +165,7 @@ konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 [bundles]
 # Fixed versions of libraries that the build tooling (mostly AGP and Detekt) brings in with known vulnerabilities.
 # They're required as constraints in build.gradle.kts, so they only raise a version and never add a library.
-security-fixes = ["bouncycastle-bcprov", "bouncycastle-bcpkix", "bouncycastle-bcutil", "jose4j", "jdom2", "commons-lang3", "httpclient", "freemarker", "guava"]
+security-fixes = ["bouncycastle-bcprov", "bouncycastle-bcpkix", "bouncycastle-bcutil", "jose4j", "jdom2", "commons-lang3", "httpclient", "freemarker", "guava", "opentelemetry-api"]
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

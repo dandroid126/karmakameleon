@@ -56,6 +56,13 @@ subprojects {
             dependencyConstraints.add(constraintHandler.create("${it.module}:${it.version}"))
         }
     }
+    // A constraint can't move a library to another group, so Detekt gets lz4-java's maintained fork by substitution.
+    configurations.matching { it.name == "detekt" }.configureEach {
+        val lz4 = libs.lz4.java.get()
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("org.lz4:lz4-java")).using(module("${lz4.module}:${lz4.version}"))
+        }
+    }
 }
 
 // Finds unused dependencies, dependencies on the wrong configuration (api vs implementation) and code that uses a
