@@ -45,6 +45,8 @@ jdom2 = "2.0.6.1"
 commons-lang3 = "3.22.0"
 httpclient = "4.5.14"
 freemarker = "2.3.35"
+# Detekt brings in 33.3.1, which has GHSA-xxph-c9ww-hj94. Build tooling only, so the -jre flavor.
+guava = "33.7.2-jre"
 
 [libraries]
 # AndroidX
@@ -140,6 +142,7 @@ jdom2 = { module = "org.jdom:jdom2", version.ref = "jdom2" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
 httpclient = { module = "org.apache.httpcomponents:httpclient", version.ref = "httpclient" }
 freemarker = { module = "org.freemarker:freemarker", version.ref = "freemarker" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 
 # Static analysis
 compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "compose-rules" }
@@ -150,9 +153,9 @@ pmd-kotlin = { module = "net.sourceforge.pmd:pmd-kotlin", version.ref = "pmd" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 
 [bundles]
-# Fixed versions of libraries that the build tooling (mostly AGP) brings in with known vulnerabilities.
+# Fixed versions of libraries that the build tooling (mostly AGP and Detekt) brings in with known vulnerabilities.
 # They're required as constraints in build.gradle.kts, so they only raise a version and never add a library.
-security-fixes = ["bouncycastle-bcprov", "bouncycastle-bcpkix", "bouncycastle-bcutil", "jose4j", "jdom2", "commons-lang3", "httpclient", "freemarker"]
+security-fixes = ["bouncycastle-bcprov", "bouncycastle-bcpkix", "bouncycastle-bcutil", "jose4j", "jdom2", "commons-lang3", "httpclient", "freemarker", "guava"]
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
