@@ -21,7 +21,7 @@ napier = "2.7.1"
 navigation = "2.10.2"
 media3 = "1.11.1"
 # Media3 brings in Guava 33.3.1, which has GHSA-xxph-c9ww-hj94. Media3 1.12.0-rc01 still does.
-guava-android = "33.7.2-android"
+guava-android = "33.8.0-android"
 work = "2.12.0"
 androidx-test-core = "1.7.0"
 android-youtube-player = "13.1.0"
@@ -48,7 +48,7 @@ commons-lang3 = "3.22.0"
 httpclient = "4.5.14"
 freemarker = "2.3.35"
 # Detekt brings in 33.3.1, which has GHSA-xxph-c9ww-hj94. Build tooling only, so the -jre flavor.
-guava = "33.7.2-jre"
+guava = "33.8.0-android"
 # Detekt brings in org.lz4:lz4-java 1.7.1, which has known vulnerabilities and no fixed release. Its maintained fork
 # has the same classes under another group, and fixes them.
 lz4-java = "1.16.0"
