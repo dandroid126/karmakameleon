@@ -83,6 +83,10 @@ private fun BlockedUsersContent(
     when {
         blockedUsers.users.isNotEmpty() -> {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
+                // A failed reload keeps the list it had, so it says so above it.
+                blockedUsers.error?.let { error ->
+                    item { RefreshFailedRow(error, onRetry) }
+                }
                 item {
                     Text(
                         text = "They can't message you or reply to your posts and comments",
@@ -117,6 +121,25 @@ private fun BlockedUsersContent(
         else -> {
             CenteredBox { Text("No blocked users", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
+    }
+}
+
+@Composable
+private fun RefreshFailedRow(
+    error: String,
+    onRetry: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Couldn't refresh: $error",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRetry) { Text("Retry") }
     }
 }
 
