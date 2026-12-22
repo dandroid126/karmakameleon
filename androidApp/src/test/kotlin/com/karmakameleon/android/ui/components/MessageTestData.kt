@@ -27,7 +27,6 @@ class RecordedMessageActions {
             onContext = { calls += "context" },
             onFullComments = { calls += "full comments" },
             onReport = { calls += "report" },
-            onBlockUser = { calls += "block" },
             onMarkUnread = { calls += "mark unread" },
             onReply = { calls += "reply" },
         )

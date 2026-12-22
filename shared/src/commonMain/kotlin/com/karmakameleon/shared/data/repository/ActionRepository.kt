@@ -44,13 +44,15 @@ data class CommentEdit(
 )
 
 /**
- * The only place that acts on posts, comments and messages: votes, saves, hides, replies, edits, deletes, blocks,
- * reports and marking messages read, so an action works the same on every screen. Its changes are kept in [changes], keyed by the
- * item's fullname (`t3_…`, `t1_…`, `t4_…`), and every screen shows what it loaded with these changes on top, so a
- * change made on one screen shows on all of them. Failures go to [errors], which the app shows.
+ * The only place that acts on posts, comments and messages: votes, saves, hides, replies, edits, deletes, blocking and
+ * unblocking their authors, reports and marking messages read, so an action works the same on every screen. Its
+ * changes are kept in [changes], keyed by the item's fullname (`t3_…`, `t1_…`, `t4_…`), and every screen shows what it
+ * loaded with these changes on top, so a change made on one screen shows on all of them. Blocked users are kept in
+ * [BlockedUsersRepository]. Failures go to [errors], which the app shows.
  *
  * A vote, save, hide or read state shows straight away, then Reddit is told, and the change is undone if Reddit
- * refuses. A reply, edit, delete, block or report waits for Reddit, since what it shows comes from Reddit's answer.
+ * refuses. A reply, edit, delete, block, unblock or report waits for Reddit, since what it shows comes from Reddit's
+ * answer.
  *
  * A change stays in [changes] until the user logs in or out, so a list loaded before it, or Reddit's cached copy of
  * one, still shows it. Applying a change to an item that already has it changes nothing. Logging in or out drops them
@@ -61,6 +63,7 @@ data class CommentEdit(
 class ActionRepository(
     private val redditApi: RedditApi,
     private val commentRepository: CommentRepository,
+    private val blockedUsers: BlockedUsersRepository,
     isLoggedIn: StateFlow<Boolean>,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
@@ -210,9 +213,24 @@ class ActionRepository(
         return true
     }
 
-    /** Blocks [username]. Returns whether it worked. */
-    suspend fun blockUser(username: String): Boolean =
-        reportingFailure("Failed to block user") { check(redditApi.blockUser(username)) { "Failed to block user" } } != null
+    /** Blocks [username], who then shows as blocked on every screen. Returns whether it worked. */
+    suspend fun blockUser(username: String): Boolean {
+        reportingFailure("Failed to block u/$username") { redditApi.blockUser(username) } ?: return false
+        blockedUsers.blocked(username)
+        return true
+    }
+
+    /** Unblocks [username]. Returns whether it worked. */
+    suspend fun unblockUser(username: String): Boolean {
+        val account = blockedUsers.accountFullname
+        if (account == null) {
+            _errors.emit("Log in to unblock u/$username")
+            return false
+        }
+        reportingFailure("Failed to unblock u/$username") { redditApi.unblockUser(username, account) } ?: return false
+        blockedUsers.unblocked(username)
+        return true
+    }
 
     /** Reports the post or comment [thingName] in [subreddit] for [reason]. Returns whether it worked. */
     suspend fun report(

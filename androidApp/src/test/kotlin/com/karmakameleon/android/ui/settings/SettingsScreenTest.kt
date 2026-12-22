@@ -14,12 +14,15 @@ import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.karmakameleon.android.notifications.InboxNotificationWorker
 import com.karmakameleon.android.testing.FakeRedditRule
+import com.karmakameleon.android.ui.block.ProvideUserBlocking
 import com.karmakameleon.android.ui.components.testPost
+import com.karmakameleon.android.ui.profile.loadOwnAccount
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.data.repository.ReadPostsRepository
 import com.karmakameleon.shared.domain.model.NotificationInterval
 import com.karmakameleon.shared.domain.model.NsfwHistoryMode
 import com.karmakameleon.shared.domain.model.NsfwPreviewMode
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -48,9 +51,18 @@ class SettingsScreenTest {
     private fun showSettings() {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                SettingsScreen(onBackClick = { backClicks++ })
+                ProvideUserBlocking { SettingsScreen(onBackClick = { backClicks++ }) }
             }
         }
+    }
+
+    private fun logIn(
+        blocked: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ) {
+        fakeReddit.loggedIn = true
+        fakeReddit.reddit.respond("/prefs/blocked", blocked, status)
+        loadOwnAccount(fakeReddit)
     }
 
     // Settings further down aren't composed until they're scrolled to.
@@ -144,4 +156,42 @@ class SettingsScreenTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
         assertEquals(1, backClicks)
     }
+
+    // ==================== Reddit account ====================
+
+    @Test
+    fun loggedOut_leavesOutTheRedditAccount() {
+        showSettings()
+
+        assertNotInList("Reddit Account")
+    }
+
+    @Test
+    fun blockedUsers_showsHowManyAndOpensTheList() {
+        logIn(BLOCKED_USERS)
+        var opened = 0
+        composeRule.setContent {
+            KarmaKameleonTheme(dynamicColor = false) {
+                ProvideUserBlocking { SettingsScreen(onBackClick = {}, onBlockedUsersClick = { opened++ }) }
+            }
+        }
+
+        scrollTo("2 users blocked on Reddit").performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun blockedUsers_failedToLoad() {
+        logIn("", HttpStatusCode.ServiceUnavailable)
+        showSettings()
+
+        scrollTo("Couldn't load blocked users").assertExists()
+    }
 }
+
+internal const val BLOCKED_USERS =
+    """{"kind": "UserList", "data": {"children": [
+        {"name": "troll", "date": 1600000000.0, "id": "t2_1"},
+        {"name": "spammer", "date": 1600000001.0, "id": "t2_2"}
+    ]}}"""

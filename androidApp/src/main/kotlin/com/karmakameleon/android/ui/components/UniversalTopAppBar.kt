@@ -31,6 +31,8 @@ fun UniversalTopAppBar(
     excludeProfile: Boolean = false,
     excludeInbox: Boolean = false,
     excludeSettings: Boolean = false,
+    // The screen's own items, first in the overflow menu.
+    screenMenuItems: List<OverflowMenuItem> = emptyList(),
     globalMenuManager: GlobalMenuManager = koinInject(),
     userRepository: UserRepository = koinInject(),
 ) {
@@ -39,7 +41,7 @@ fun UniversalTopAppBar(
     var showOverflowMenu by remember { mutableStateOf(false) }
 
     val menuItems =
-        globalMenuManager.getScreenItems() +
+        screenMenuItems + globalMenuManager.getScreenItems() +
             globalMenuManager.appMenuItems(isLoggedIn, currentAccount?.name, excludeProfile, excludeInbox, excludeSettings)
 
     TopAppBar(

@@ -168,9 +168,91 @@ class RedditApiActionTest {
     @Test
     fun blockUser() =
         runTest {
-            assertTrue(api().blockUser("someone"))
+            api().blockUser("someone")
 
             assertPost("/api/block_user", mapOf("name" to "someone"))
+        }
+
+    @Test
+    fun blockUser_throwsTheSentenceRedditGivesOnItsOwn() =
+        runTest {
+            val cooldown = "You can't block someone for 24 hours after unblocking them"
+            reddit.respond("/api/block_user", """{"explanation": "$cooldown", "message": "Bad Request"}""", HttpStatusCode.BadRequest)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            // A toast fits two lines, and Reddit's sentence already says what failed.
+            assertEquals(cooldown, error.message)
+        }
+
+    @Test
+    fun blockUser_throwsABareStatusPhraseAfterWhatFailed() =
+        runTest {
+            reddit.respond("/api/block_user", """{"message": "Bad Request", "error": 400}""", HttpStatusCode.BadRequest)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Failed to block u/someone: Bad Request", error.message)
+        }
+
+    @Test
+    fun blockUser_throwsAnErrorReportedWithASuccessStatus() =
+        runTest {
+            reddit.respond("/api/block_user", rateLimited)
+
+            val error = assertFailsWith<RedditApiException> { api().blockUser("someone") }
+
+            assertEquals("RATELIMIT", error.errorCode)
+        }
+
+    @Test
+    fun blockUser_throwsTheStatusWhenRedditGivesNoReason() =
+        runTest {
+            reddit.respond("/api/block_user", "<html>Too many</html>", HttpStatusCode.TooManyRequests)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Failed to block u/someone (HTTP 429)", error.message)
+        }
+
+    @Test
+    fun blockUser_forbiddenWithoutTheScope_saysToSignInAgain() =
+        runTest {
+            reddit.authManager.fakeScopes = setOf("read", "privatemessages")
+            reddit.respond("/api/block_user", """{"message": "Forbidden", "error": 403}""", HttpStatusCode.Forbidden)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Log out and sign in again to block users", error.message)
+        }
+
+    @Test
+    fun blockUser_forbiddenWithTheScope_givesRedditsReason() =
+        runTest {
+            reddit.authManager.fakeScopes = setOf("account")
+            reddit.respond("/api/block_user", """{"message": "Forbidden", "error": 403}""", HttpStatusCode.Forbidden)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Failed to block u/someone: Forbidden", error.message)
+        }
+
+    @Test
+    fun unblockUser() =
+        runTest {
+            api().unblockUser("someone", "t2_me")
+
+            assertPost("/api/unfriend", mapOf("name" to "someone", "container" to "t2_me", "type" to "enemy"))
+        }
+
+    @Test
+    fun unblockUser_throwsTheReasonRedditGives() =
+        runTest {
+            reddit.respond("/api/unfriend", """{"message": "Forbidden", "error": 403}""", HttpStatusCode.Forbidden)
+
+            val error = assertFailsWith<IllegalStateException> { api().unblockUser("someone", "t2_me") }
+
+            assertEquals("Failed to unblock u/someone: Forbidden", error.message)
         }
 
     @Test

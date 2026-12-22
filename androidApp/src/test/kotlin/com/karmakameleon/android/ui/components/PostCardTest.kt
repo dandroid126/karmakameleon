@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.karmakameleon.android.ui.block.LocalUserBlocking
 import com.karmakameleon.android.ui.report.LocalReport
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.domain.model.Post
@@ -64,10 +65,19 @@ class PostCardTest {
         post: Post = testPost(),
         isLoggedIn: Boolean = true,
         spoilerPreviewsEnabled: Boolean = false,
+        alreadyBlocked: List<String> = emptyList(),
     ) {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                CompositionLocalProvider(LocalReport provides { recorded.calls += "report ${it.thingName} ${it.subreddit}" }) {
+                CompositionLocalProvider(
+                    LocalReport provides { recorded.calls += "report ${it.thingName} ${it.subreddit}" },
+                    LocalUserBlocking provides
+                        blocking(
+                            blocked = { recorded.calls += "block $it" },
+                            unblocked = { recorded.calls += "unblock $it" },
+                            alreadyBlocked = alreadyBlocked,
+                        ),
+                ) {
                     PostCard(
                         post = post,
                         actions = recorded.actions,
@@ -233,5 +243,28 @@ class PostCardTest {
     fun spoilerPreviewIsShownWhenSpoilerPreviewsAreOn() {
         showPostCard(testImagePost().copy(isSpoiler = true), spoilerPreviewsEnabled = true)
         composeRule.onNodeWithText("Tap to view").assertDoesNotExist()
+    }
+
+    @Test
+    fun menuBlocksTheAuthor_whenLoggedIn() {
+        showPostCard()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Block u/kotlinfan").performClick()
+        assertCalls("block kotlinfan")
+    }
+
+    @Test
+    fun menuUnblocksABlockedAuthor() {
+        showPostCard(alreadyBlocked = listOf("KotlinFan"))
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Unblock u/kotlinfan").performClick()
+        assertCalls("unblock kotlinfan")
+    }
+
+    @Test
+    fun menuLeavesOutBlock_whenLoggedOut() {
+        showPostCard(isLoggedIn = false)
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Block u/kotlinfan").assertDoesNotExist()
     }
 }

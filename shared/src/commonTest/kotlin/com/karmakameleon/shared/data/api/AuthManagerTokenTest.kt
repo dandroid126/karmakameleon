@@ -71,6 +71,24 @@ class AuthManagerTokenTest {
         }
 
     @Test
+    fun hasScope_readsTheSavedLogin() {
+        tokenSettings.putString(
+            TOKEN_KEY,
+            """{"accessToken":"a","refreshToken":"r","expiresAt":$FAR_FUTURE,"scope":"read privatemessages"}""",
+        )
+        val auth = createAuthManager()
+
+        assertTrue(auth.hasScope("privatemessages"))
+        assertFalse(auth.hasScope("account"))
+        assertFalse(auth.hasScope("private"))
+    }
+
+    @Test
+    fun hasScope_withoutALogin_isFalse() {
+        assertFalse(createAuthManager().hasScope("read"))
+    }
+
+    @Test
     fun anExpiredTokenIsRefreshed() =
         runTest {
             saveToken(expiresAt = LONG_AGO)

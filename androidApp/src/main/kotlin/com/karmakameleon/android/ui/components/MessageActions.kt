@@ -7,7 +7,6 @@ data class MessageActions(
     val onContext: () -> Unit,
     val onFullComments: () -> Unit,
     val onReport: () -> Unit,
-    val onBlockUser: () -> Unit,
     val onMarkUnread: () -> Unit,
     val onReply: () -> Unit,
 )

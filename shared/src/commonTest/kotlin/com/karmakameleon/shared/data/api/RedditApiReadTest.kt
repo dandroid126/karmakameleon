@@ -1,5 +1,6 @@
 package com.karmakameleon.shared.data.api
 
+import com.karmakameleon.shared.domain.model.BlockedUser
 import com.karmakameleon.shared.domain.model.InboxFilter
 import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.SearchSort
@@ -516,5 +517,40 @@ class RedditApiReadTest {
             assertGet("/r/androiddev/about/rules")
             assertEquals("Be Respectful and Professional", rules.subredditRules.first().shortName)
             assertEquals("This is spam", rules.siteReasons.first().reasonText)
+        }
+
+    // ==================== Blocked users ====================
+
+    @Test
+    fun getBlockedUsers() =
+        runTest {
+            reddit.respond(
+                "/prefs/blocked",
+                """{"kind": "UserList", "data": {"children": [
+                    {"date": 1600000000.0, "rel_id": "r9_1", "name": "troll", "id": "t2_1"},
+                    {"rel_id": "r9_2", "name": "spammer", "id": "t2_2"}
+                ]}}""",
+            )
+
+            val users = api().getBlockedUsers()
+
+            assertGet("/prefs/blocked")
+            assertEquals(listOf(BlockedUser("troll", 1_600_000_000), BlockedUser("spammer")), users)
+        }
+
+    @Test
+    fun getBlockedUsers_inAnArray() =
+        runTest {
+            reddit.respond("/prefs/blocked", """[{"kind": "UserList", "data": {"children": [{"name": "troll"}, {"id": "t2_x"}]}}, 1]""")
+
+            assertEquals(listOf(BlockedUser("troll")), api().getBlockedUsers())
+        }
+
+    @Test
+    fun getBlockedUsers_none() =
+        runTest {
+            reddit.respond("/prefs/blocked", """{"kind": "UserList", "data": {"children": []}}""")
+
+            assertEquals(emptyList(), api().getBlockedUsers())
         }
 }

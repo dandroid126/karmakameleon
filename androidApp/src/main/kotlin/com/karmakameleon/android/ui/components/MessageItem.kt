@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AlternateEmail
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Flag
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.navigation.NavigationHandler
+import com.karmakameleon.android.ui.block.BlockUserMenuItem
 import com.karmakameleon.android.ui.theme.messageColors
 import com.karmakameleon.shared.domain.model.Message
 import com.karmakameleon.shared.domain.model.MessageType
@@ -155,19 +155,21 @@ private fun MessageActionRow(
     ) {
         ActionIconButton(Icons.AutoMirrored.Filled.OpenInNew, "Context", actions.onContext)
         VoteArrows(message.likes, enabled = isLoggedIn, onVote = actions.onVote)
-        MessageMoreMenu(actions)
+        MessageMoreMenu(message.author, actions)
         if (isLoggedIn) ReplyButton(actions.onReply)
     }
 }
 
 @Composable
-private fun MessageMoreMenu(actions: MessageActions) {
+private fun MessageMoreMenu(
+    author: String?,
+    actions: MessageActions,
+) {
     var showMenu by remember { mutableStateOf(false) }
     val entries =
         listOf(
             Triple("Full comments", Icons.AutoMirrored.Filled.Article, actions.onFullComments),
             Triple("Report", Icons.Default.Flag, actions.onReport),
-            Triple("Block user", Icons.Default.Block, actions.onBlockUser),
             Triple("Mark as unread", Icons.Default.Email, actions.onMarkUnread),
         )
     Box {
@@ -183,6 +185,8 @@ private fun MessageMoreMenu(actions: MessageActions) {
                     leadingIcon = { Icon(icon, contentDescription = null) },
                 )
             }
+            // Blocking works as in every other menu, so it shows Unblock for a blocked author.
+            BlockUserMenuItem(username = author, onDone = { showMenu = false })
         }
     }
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.karmakameleon.android.ui.block.BlockUserMenuItem
 import com.karmakameleon.android.ui.report.ReportMenuItem
 import com.karmakameleon.android.ui.theme.voteColors
 import com.karmakameleon.shared.domain.model.Post
@@ -177,7 +178,10 @@ internal fun SavePostButton(
     }
 }
 
-/** The last items of a post's menu: blocking its subreddit, when [onBlockSubreddit] is given, and reporting it, when logged in. */
+/**
+ * The last items of a post's menu: blocking its subreddit, when [onBlockSubreddit] is given, and, when logged in,
+ * blocking its author and reporting it.
+ */
 @Composable
 internal fun BlockAndReportMenuItems(
     post: Post,
@@ -186,6 +190,7 @@ internal fun BlockAndReportMenuItems(
     onDone: () -> Unit,
 ) {
     BlockSubredditMenuItem(post = post, onBlockSubreddit = onBlockSubreddit, onDone = onDone)
+    if (isLoggedIn) BlockUserMenuItem(username = post.author, onDone = onDone)
     if (isLoggedIn) ReportMenuItem(thingName = post.name, subreddit = post.subreddit, onDone = onDone)
 }
 

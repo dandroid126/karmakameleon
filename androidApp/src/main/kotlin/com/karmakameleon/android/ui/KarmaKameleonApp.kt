@@ -47,6 +47,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.karmakameleon.android.data.PendingNotificationAction
 import com.karmakameleon.android.navigation.NavigationHandler
+import com.karmakameleon.android.ui.block.ProvideUserBlocking
 import com.karmakameleon.android.ui.components.FullScreenImageViewer
 import com.karmakameleon.android.ui.components.FullScreenVideoScreen
 import com.karmakameleon.android.ui.components.ProvideCakeDays
@@ -61,6 +62,7 @@ import com.karmakameleon.android.ui.post.PostDetailScreen
 import com.karmakameleon.android.ui.profile.ProfileScreen
 import com.karmakameleon.android.ui.report.ProvideReporting
 import com.karmakameleon.android.ui.search.SearchScreen
+import com.karmakameleon.android.ui.settings.BlockedUsersScreen
 import com.karmakameleon.android.ui.settings.SettingsScreen
 import com.karmakameleon.android.ui.subreddit.SubredditListScreen
 import com.karmakameleon.android.ui.subreddit.SubredditScreen
@@ -128,6 +130,8 @@ sealed class DetailScreen(
 
     data object Settings : DetailScreen("settings")
 
+    data object BlockedUsers : DetailScreen("settings/blocked-users")
+
     data object ImageViewer : DetailScreen("image/{url}") {
         fun createRoute(url: String) = "image/${encodeUrl(url)}"
     }
@@ -171,7 +175,9 @@ fun KarmaKameleonApp(
 
     ProvideCakeDays {
         ProvideReporting {
-            AppScaffold(navController, currentDestination, ownUsername = { currentAccount?.name }, modifier = modifier)
+            ProvideUserBlocking {
+                AppScaffold(navController, currentDestination, ownUsername = { currentAccount?.name }, modifier = modifier)
+            }
         }
     }
 }
@@ -499,7 +505,13 @@ private fun NavGraphBuilder.profileAndSettingsScreens(
         )
     }
     detailScreen(DetailScreen.Settings.route) {
-        SettingsScreen(onBackClick = { navController.popBackStack() })
+        SettingsScreen(
+            onBackClick = { navController.popBackStack() },
+            onBlockedUsersClick = { navController.navigate(DetailScreen.BlockedUsers.route) },
+        )
+    }
+    detailScreen(DetailScreen.BlockedUsers.route) {
+        BlockedUsersScreen(onBackClick = { navController.popBackStack() })
     }
 }
 

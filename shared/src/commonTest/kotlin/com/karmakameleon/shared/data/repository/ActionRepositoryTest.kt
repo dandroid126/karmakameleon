@@ -4,11 +4,15 @@ import com.karmakameleon.shared.FakeRedditApi
 import com.karmakameleon.shared.createTestComment
 import com.karmakameleon.shared.createTestMessage
 import com.karmakameleon.shared.createTestPost
+import com.karmakameleon.shared.createTestUser
 import com.karmakameleon.shared.data.api.CommentOrMore
 import com.karmakameleon.shared.data.api.RedditApiException
+import com.karmakameleon.shared.domain.model.BlockedUser
 import com.karmakameleon.shared.domain.model.ReportReason
+import com.karmakameleon.shared.domain.model.User
 import com.karmakameleon.shared.errorsOf
 import com.karmakameleon.shared.util.markdown.MarkdownParser
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -27,15 +31,26 @@ import kotlin.test.assertTrue
 class ActionRepositoryTest {
     private val api = FakeRedditApi()
     private val isLoggedIn = MutableStateFlow(true)
+    private val account = MutableStateFlow<User?>(createTestUser(id = "me"))
+    private var blockedUsers: BlockedUsersRepository? = null
 
     // Runs in backgroundScope, since it follows the login state for as long as it runs.
-    private fun TestScope.repository() =
-        ActionRepository(
+    private fun TestScope.repository(): ActionRepository {
+        val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
+        val blocked = BlockedUsersRepository(api, account, scope).also { blockedUsers = it }
+        return ActionRepository(
             api,
             CommentRepository(api, MarkdownParser(UnconfinedTestDispatcher(testScheduler))),
+            blocked,
             isLoggedIn,
             backgroundScope,
         )
+    }
+
+    private fun blockedNames() =
+        blockedUsers!!
+            .blockedUsers.value.users
+            .map { it.name }
 
     // Runs what's waiting, requests included. advanceUntilIdle doesn't run backgroundScope's work.
     private fun TestScope.settle() {
@@ -387,17 +402,67 @@ class ActionRepositoryTest {
         }
 
     @Test
-    fun blockUser_reportsAFailure() =
+    fun blockUser_addsThemToTheBlockedUsers() =
+        runTest {
+            api.blockedUsersResult = listOf(BlockedUser("troll", 1_600_000_000))
+            val repository = repository()
+
+            assertTrue(repository.blockUser("spammer"))
+
+            assertEquals(listOf("spammer"), api.blockedUsers)
+            assertEquals(listOf("spammer", "troll"), blockedNames())
+        }
+
+    @Test
+    fun blockUser_reportsWhyRedditRefused() =
         runTest {
             val repository = repository()
             val errors = errorsOf(repository)
+            api.shouldThrow = IllegalStateException("Failed to block u/spammer: You can't block this user right now")
 
-            assertTrue(repository.blockUser("spammer"))
-            api.blockUserResult = false
             assertFalse(repository.blockUser("spammer"))
 
-            assertEquals(listOf("spammer", "spammer"), api.blockedUsers)
-            assertEquals(listOf("Failed to block user"), errors)
+            assertEquals(listOf("Failed to block u/spammer: You can't block this user right now"), errors)
+            assertEquals(emptyList(), blockedNames())
+        }
+
+    @Test
+    fun unblockUser_sendsTheAccountAndTakesThemOut() =
+        runTest {
+            api.blockedUsersResult = listOf(BlockedUser("troll"), BlockedUser("spammer"))
+            val repository = repository()
+
+            assertTrue(repository.unblockUser("Troll"))
+
+            assertEquals(listOf("Troll" to "t2_me"), api.unblockedUsers)
+            assertEquals(listOf("spammer"), blockedNames())
+        }
+
+    @Test
+    fun unblockUser_reportsAFailureAndKeepsThem() =
+        runTest {
+            api.blockedUsersResult = listOf(BlockedUser("troll"))
+            val repository = repository()
+            val errors = errorsOf(repository)
+            api.unblockUserResult = false
+
+            assertFalse(repository.unblockUser("troll"))
+
+            assertEquals(listOf("Failed to unblock u/troll"), errors)
+            assertEquals(listOf("troll"), blockedNames())
+        }
+
+    @Test
+    fun unblockUser_withoutAnAccount_reportsIt() =
+        runTest {
+            account.value = null
+            val repository = repository()
+            val errors = errorsOf(repository)
+
+            assertFalse(repository.unblockUser("troll"))
+
+            assertEquals(emptyList(), api.unblockedUsers)
+            assertEquals(listOf("Log in to unblock u/troll"), errors)
         }
 
     @Test

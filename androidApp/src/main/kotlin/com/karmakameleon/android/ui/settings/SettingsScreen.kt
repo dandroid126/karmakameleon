@@ -49,8 +49,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.karmakameleon.android.notifications.InboxNotificationWorker
+import com.karmakameleon.android.ui.block.LocalUserBlocking
 import com.karmakameleon.android.ui.components.UniversalTopAppBar
 import com.karmakameleon.shared.data.repository.BackupRepository
+import com.karmakameleon.shared.data.repository.BlockedUsersRepository
 import com.karmakameleon.shared.data.repository.ReadPostsRepository
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.domain.model.NotificationInterval
@@ -63,12 +65,16 @@ import org.koin.compose.koinInject
 fun SettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onBlockedUsersClick: () -> Unit = {},
     settingsRepository: SettingsRepository = koinInject(),
     readPostsRepository: ReadPostsRepository = koinInject(),
     backupRepository: BackupRepository = koinInject(),
+    blockedUsersRepository: BlockedUsersRepository = koinInject(),
 ) {
     val nsfwEnabled by settingsRepository.nsfwEnabled.collectAsState()
     val blockedSubreddits by settingsRepository.blockedSubreddits.collectAsState()
+    val blockedUsers by blockedUsersRepository.blockedUsers.collectAsState()
+    val accountName = LocalUserBlocking.current?.accountName
     val context = LocalContext.current
     var showPurgeConfirmDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -116,6 +122,10 @@ fun SettingsScreen(
             spoilerSettings(settingsRepository)
             blockedSubredditSettings(blockedSubreddits, onUnblock = settingsRepository::removeBlockedSubreddit)
             item { SettingsDivider() }
+            if (accountName != null) {
+                redditAccountSettings(blockedUsers, onBlockedUsersClick)
+                item { SettingsDivider() }
+            }
             backupSettings(backupFiles, backupController)
         }
     }

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.karmakameleon.android.ui.block.LocalUserBlocking
 import com.karmakameleon.android.ui.report.LocalReport
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.domain.model.Comment
@@ -40,7 +41,10 @@ class CommentItemTest {
     ) {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                CompositionLocalProvider(LocalReport provides { reported += "${it.thingName} ${it.subreddit}" }) {
+                CompositionLocalProvider(
+                    LocalReport provides { reported += "${it.thingName} ${it.subreddit}" },
+                    LocalUserBlocking provides blocking(blocked = { reported += "block $it" }),
+                ) {
                     CommentItem(
                         comment = comment,
                         isSelected = isSelected,
@@ -193,5 +197,20 @@ class CommentItemTest {
         showComment(isLoggedIn = false)
         composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText("Report").assertDoesNotExist()
+    }
+
+    @Test
+    fun menuBlocksTheAuthor_whenLoggedIn() {
+        showComment()
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("Block u/commenter").performClick()
+        assertEquals(listOf("block commenter"), reported)
+    }
+
+    @Test
+    fun menuLeavesOutBlock_whenLoggedOut() {
+        showComment(isLoggedIn = false)
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("Block u/commenter").assertDoesNotExist()
     }
 }
