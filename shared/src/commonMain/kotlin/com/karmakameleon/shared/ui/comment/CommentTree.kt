@@ -6,12 +6,18 @@ import com.karmakameleon.shared.domain.model.MoreComments
 
 // Pure functions on a comment tree: the top-level items of a post, each comment holding its replies.
 
-/** The comments in display order, without the replies of hidden comments. */
-internal fun List<CommentOrMore>.flatten(hiddenIds: Set<String>): List<FlatCommentItem> =
+/**
+ * The comments in display order, without the replies of hidden comments. The comments [isBlocked] says to collapse are
+ * marked, and keep their replies, so the thread under them still shows where it belongs.
+ */
+internal fun List<CommentOrMore>.flatten(
+    hiddenIds: Set<String>,
+    isBlocked: (Comment) -> Boolean = { false },
+): List<FlatCommentItem> =
     buildList {
         for (item in this@flatten) {
             when (item) {
-                is CommentOrMore.CommentItem -> addWithReplies(item.comment, hiddenIds)
+                is CommentOrMore.CommentItem -> addWithReplies(item.comment, hiddenIds, isBlocked)
                 is CommentOrMore.More -> add(FlatCommentItem.MoreEntry(item.more))
             }
         }
@@ -20,10 +26,11 @@ internal fun List<CommentOrMore>.flatten(hiddenIds: Set<String>): List<FlatComme
 private fun MutableList<FlatCommentItem>.addWithReplies(
     comment: Comment,
     hiddenIds: Set<String>,
+    isBlocked: (Comment) -> Boolean,
 ) {
-    add(FlatCommentItem.CommentEntry(comment))
+    add(FlatCommentItem.CommentEntry(comment, isBlocked = isBlocked(comment)))
     if (comment.id in hiddenIds) return
-    comment.replies.forEach { addWithReplies(it, hiddenIds) }
+    comment.replies.forEach { addWithReplies(it, hiddenIds, isBlocked) }
     comment.moreReplies?.takeIf { it.count > 0 && it.children.isNotEmpty() }?.let { add(FlatCommentItem.MoreEntry(it)) }
 }
 

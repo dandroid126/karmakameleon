@@ -3,6 +3,7 @@ package com.karmakameleon.shared.ui.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.karmakameleon.shared.data.repository.ActionRepository
+import com.karmakameleon.shared.data.repository.BlockedUsers
 import com.karmakameleon.shared.data.repository.PostRepository
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.data.repository.SubredditRepository
@@ -40,7 +41,14 @@ data class SearchUiState(
      * top, from more of the same ones, which don't.
      */
     val resultsId: Int = 0,
-)
+    val blockedUsers: BlockedUsers = BlockedUsers(),
+) {
+    /**
+     * The results to show: [posts] without those by blocked users. They stay in [posts], so unblocking a user brings
+     * their posts back without searching again.
+     */
+    val shownPosts: List<Post> get() = posts.filterNot { blockedUsers.isBlocked(it.author) }
+}
 
 // Shows the posts with the user's votes, saves and hides from [ActionRepository] on top. A post the user hides stays in
 // the results, marked hidden so it can be unhidden: only the feeds, which hiding is for, leave hidden posts out.
@@ -56,6 +64,9 @@ class SearchViewModel(
     init {
         viewModelScope.launch {
             actionRepository.changes.collect { changes -> _uiState.update { it.copy(posts = it.posts.withPostChanges(changes)) } }
+        }
+        viewModelScope.launch {
+            actionRepository.blockedUsers.collect { blockedUsers -> _uiState.update { it.copy(blockedUsers = blockedUsers) } }
         }
     }
 

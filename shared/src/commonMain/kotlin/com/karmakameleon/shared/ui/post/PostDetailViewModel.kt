@@ -95,6 +95,9 @@ class PostDetailViewModel(
             }
         }
         viewModelScope.launch {
+            actionRepository.blockedUsers.collect { commentViewModel.showBlockedUsers(it) }
+        }
+        viewModelScope.launch {
             userRepository.isLoggedIn.collect { isLoggedIn ->
                 _uiState.update { it.copy(isLoggedIn = isLoggedIn) }
             }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.karmakameleon.shared.data.api.CommentOrMore
 import com.karmakameleon.shared.data.media.ImageFile
 import com.karmakameleon.shared.data.repository.ActionRepository
+import com.karmakameleon.shared.data.repository.BlockedUsers
 import com.karmakameleon.shared.data.repository.CommentDraftRepository
 import com.karmakameleon.shared.data.repository.CommentImageRepository
 import com.karmakameleon.shared.data.repository.ItemChanges
@@ -19,8 +20,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface FlatCommentItem {
+    /** A comment, or the placeholder that stands in for it when [isBlocked]: its author is blocked. */
     data class CommentEntry(
         val comment: Comment,
+        val isBlocked: Boolean = false,
     ) : FlatCommentItem
 
     data class MoreEntry(
@@ -33,6 +36,9 @@ data class CommentUiState(
     val loadingMoreId: String? = null,
     val selectedCommentId: String? = null,
     val hiddenCommentIds: Set<String> = emptySet(),
+    // Whose comments collapse to a placeholder, and the comments by them the user tapped to show anyway.
+    val blockedUsers: BlockedUsers = BlockedUsers(),
+    val shownBlockedCommentIds: Set<String> = emptySet(),
     val lastTouchedCommentName: String? = null,
     val replyingTo: String? = null,
     val replyText: String = "",
@@ -102,6 +108,20 @@ class CommentViewModel(
         _uiState.update { it.copy(comments = it.comments.withTreeChanges(changes)) }
     }
 
+    /**
+     * Collapses the comments of [blockedUsers] to a placeholder. Like [showChanges], the view model that holds this one
+     * calls it, and only where blocked users' comments should collapse: a profile, say, shows the comments of the
+     * user it's for.
+     */
+    fun showBlockedUsers(blockedUsers: BlockedUsers) {
+        _uiState.update { it.copy(blockedUsers = blockedUsers) }
+    }
+
+    /** Shows the comment by a blocked user that the placeholder stands in for. */
+    fun showBlockedComment(commentId: String) {
+        _uiState.update { it.copy(shownBlockedCommentIds = it.shownBlockedCommentIds + commentId) }
+    }
+
     // The comments cleared to load others, like another sort of the thread, until those are set. Those that come back
     // with the same text keep the blocks they had.
     private var cleared: Map<String, Comment> = emptyMap()
@@ -157,7 +177,9 @@ class CommentViewModel(
 
     fun getFlattenedComments(): List<FlatCommentItem> {
         val state = _uiState.value
-        return state.comments.flatten(state.hiddenCommentIds)
+        return state.comments.flatten(state.hiddenCommentIds) {
+            it.id !in state.shownBlockedCommentIds && state.blockedUsers.isBlocked(it.author)
+        }
     }
 
     // ==================== Navigation ====================

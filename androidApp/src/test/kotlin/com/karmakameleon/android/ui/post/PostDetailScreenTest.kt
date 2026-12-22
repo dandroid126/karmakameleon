@@ -48,6 +48,9 @@ const val POST_TITLE = "First day of the NBA season... Hit it, Mr. Tesh!"
 const val FIRST_COMMENT = "B-B-B-B-B-Basketball!"
 const val POST_PATH = "/r/nba/comments/1xawzaz"
 
+// Blocks user25, who wrote FIRST_COMMENT.
+internal const val BLOCKED_FIRST_COMMENTER = """{"kind": "UserList", "data": {"children": [{"name": "user25", "date": 1600000000.0}]}}"""
+
 @RunWith(RobolectricTestRunner::class)
 class PostDetailScreenTest {
     @get:Rule
@@ -108,6 +111,22 @@ class PostDetailScreenTest {
         composeRule.onNodeWithContentDescription("68 comments").assertExists()
         composeRule.onNodeWithText(FIRST_COMMENT, substring = true).assertExists()
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Load 1 more reply"))
+    }
+
+    @Test
+    fun blockedUsersComment_isAPlaceholderUntilTapped() {
+        fakeReddit.loggedIn = true
+        fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_FIRST_COMMENTER)
+        loadOwnAccount(fakeReddit)
+        showPost()
+        composeRule.onNodeWithText(FIRST_COMMENT, substring = true).assertDoesNotExist()
+        // Its replies still show, under the placeholder.
+        composeRule.onNodeWithText("youtu.be/r-uSWAJd9GE", substring = true).assertExists()
+
+        composeRule.onNodeWithText("Blocked user · Tap to show").performClick()
+
+        composeRule.onNodeWithText(FIRST_COMMENT, substring = true).assertExists()
+        composeRule.onNodeWithText("Blocked user · Tap to show").assertDoesNotExist()
     }
 
     @Test

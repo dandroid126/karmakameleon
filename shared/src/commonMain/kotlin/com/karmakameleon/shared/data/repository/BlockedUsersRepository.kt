@@ -27,8 +27,11 @@ data class BlockedUsers(
     val isLoading: Boolean = false,
     val error: String? = null,
 ) {
+    // In lowercase, since Reddit's usernames aren't case-sensitive. Screens ask about every post and comment they show.
+    private val names = users.mapTo(HashSet()) { it.name.lowercase() }
+
     /** Whether [username] is blocked. Reddit's usernames aren't case-sensitive. */
-    fun isBlocked(username: String?): Boolean = username != null && users.any { it.name.equals(username, ignoreCase = true) }
+    fun isBlocked(username: String?): Boolean = username != null && username.lowercase() in names
 }
 
 /**

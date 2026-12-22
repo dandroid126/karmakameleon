@@ -126,6 +126,31 @@ fun CommentItem(
     }
 }
 
+/**
+ * One line in place of a comment by a blocked user, at the comment's depth in the thread. Tapping it calls [onShow] to
+ * show the comment. The replies under it show as usual.
+ */
+@Composable
+fun BlockedCommentPlaceholder(
+    depth: Int,
+    onShow: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val depthColors = commentColors().depthColors
+    Text(
+        text = "Blocked user · Tap to show",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = (depth * 12).dp)
+                .clickable(onClickLabel = "Show comment", onClick = onShow)
+                .then(if (depth > 0) Modifier.depthBar(depthColors[depth % depthColors.size]) else Modifier)
+                .padding(vertical = 8.dp, horizontal = 8.dp),
+    )
+}
+
 // The thread's depth line at the comment's left edge, as tall as the comment. It's drawn behind the comment because
 // an empty Box in the Row has no height of its own, so the line used to be invisible.
 private fun Modifier.depthBar(color: Color): Modifier =
