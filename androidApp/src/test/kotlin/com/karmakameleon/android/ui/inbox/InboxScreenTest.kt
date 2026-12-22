@@ -14,6 +14,7 @@ import com.karmakameleon.android.testing.postListing
 import com.karmakameleon.android.ui.block.ProvideUserBlocking
 import com.karmakameleon.android.ui.components.ShowActionErrors
 import com.karmakameleon.android.ui.post.submittedComment
+import com.karmakameleon.android.ui.profile.loadOwnAccount
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.data.repository.ActionRepository
 import com.karmakameleon.shared.domain.model.InboxFilter
@@ -169,10 +170,13 @@ class InboxScreenTest {
 
     @Test
     fun blockingAsksFirst() {
+        // The account loads first, so the menu knows the author is someone else.
+        fakeReddit.loggedIn = true
+        loadOwnAccount(fakeReddit)
         showInbox()
         composeRule.onNodeWithText(FIRST_MESSAGE).performClick()
         composeRule.onNodeWithContentDescription("More").performClick()
-        composeRule.onNodeWithText("Block user").performClick()
+        composeRule.onNodeWithText("Block u/user1").performClick()
         composeRule.onNodeWithText("Block u/user1?").assertExists()
         composeRule.onNodeWithText("Block").performClick()
         composeRule.waitForIdle()

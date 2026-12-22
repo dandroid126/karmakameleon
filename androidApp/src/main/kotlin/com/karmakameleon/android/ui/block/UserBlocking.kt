@@ -41,6 +41,17 @@ class UserBlocking(
     fun canBlock(username: String?): Boolean =
         accountName != null && username != null && username != DELETED_USER && !username.equals(accountName, ignoreCase = true)
 
+    /** What a menu item for [username] says: Block, or Unblock when they're blocked. Null when they can't be blocked. */
+    fun menuLabel(username: String?): String? {
+        if (username == null || !canBlock(username)) return null
+        return if (blockedUsers.isBlocked(username)) "Unblock u/$username" else "Block u/$username"
+    }
+
+    /** Blocks [username], or unblocks them when they're blocked. */
+    fun toggle(username: String) {
+        if (blockedUsers.isBlocked(username)) unblock(username) else block(username)
+    }
+
     private companion object {
         const val DELETED_USER = "[deleted]"
     }
@@ -105,13 +116,12 @@ fun BlockUserMenuItem(
     modifier: Modifier = Modifier,
 ) {
     val blocking = LocalUserBlocking.current ?: return
-    if (username == null || !blocking.canBlock(username)) return
-    val isBlocked = blocking.blockedUsers.isBlocked(username)
+    val label = blocking.menuLabel(username) ?: return
     DropdownMenuItem(
-        text = { Text(if (isBlocked) "Unblock u/$username" else "Block u/$username") },
+        text = { Text(label) },
         onClick = {
             onDone()
-            if (isBlocked) blocking.unblock(username) else blocking.block(username)
+            username?.let(blocking::toggle)
         },
         leadingIcon = { Icon(Icons.Default.Block, contentDescription = null) },
         modifier = modifier,

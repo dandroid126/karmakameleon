@@ -915,12 +915,8 @@ private fun UserHeader(
     }
 }
 
-// Blocks the profile's user, or unblocks them when they're blocked. Null when they can't be blocked.
+// Blocks the profile's user, or unblocks them when they're blocked, like BlockUserMenuItem. Null when they can't be blocked.
 private fun UserBlocking.menuItem(username: String?): OverflowMenuItem? {
-    if (username == null || !canBlock(username)) return null
-    return if (blockedUsers.isBlocked(username)) {
-        OverflowMenuItem("Unblock u/$username", Icons.Default.Block) { unblock(username) }
-    } else {
-        OverflowMenuItem("Block u/$username", Icons.Default.Block) { block(username) }
-    }
+    val label = menuLabel(username) ?: return null
+    return OverflowMenuItem(label, Icons.Default.Block) { username?.let(::toggle) }
 }

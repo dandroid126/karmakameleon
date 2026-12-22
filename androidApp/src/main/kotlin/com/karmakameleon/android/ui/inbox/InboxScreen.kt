@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.navigation.NavigationHandler
-import com.karmakameleon.android.ui.block.LocalUserBlocking
 import com.karmakameleon.android.ui.components.MessageActions
 import com.karmakameleon.android.ui.components.MessageItem
 import com.karmakameleon.android.ui.components.ReplyBar
@@ -62,7 +61,6 @@ fun InboxScreen(
     navigationHandler: NavigationHandler = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val blocking = LocalUserBlocking.current
 
     SideEffect(initialFilter) {
         if (initialFilter != null) {
@@ -105,11 +103,7 @@ fun InboxScreen(
             InboxContent(
                 uiState = uiState,
                 messageActions = { message ->
-                    viewModel.messageActions(message, navigationHandler, onBlockUser = {
-                        it.author?.let { author ->
-                            blocking?.block(author)
-                        }
-                    })
+                    viewModel.messageActions(message, navigationHandler)
                 },
             )
         }
@@ -119,7 +113,6 @@ fun InboxScreen(
 private fun InboxViewModel.messageActions(
     message: Message,
     navigationHandler: NavigationHandler,
-    onBlockUser: (Message) -> Unit,
 ) = MessageActions(
     onSelect = {
         markAsRead(message)
@@ -131,10 +124,6 @@ private fun InboxViewModel.messageActions(
         message.context?.let(::postOfContextUrl)?.let { (subreddit, postId) -> navigationHandler.onPostClick(subreddit, postId) }
     },
     onReport = {},
-    onBlockUser = {
-        selectMessage(null)
-        onBlockUser(message)
-    },
     onMarkUnread = { markAsUnread(message) },
     onReply = { startReply(message) },
 )

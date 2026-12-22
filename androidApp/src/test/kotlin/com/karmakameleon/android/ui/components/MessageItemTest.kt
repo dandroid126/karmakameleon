@@ -1,5 +1,6 @@
 package com.karmakameleon.android.ui.components
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.karmakameleon.android.ui.block.LocalUserBlocking
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.domain.model.Message
 import org.junit.Assert.assertEquals
@@ -33,7 +35,9 @@ class MessageItemTest {
     ) {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                MessageItem(message = message, isSelected = isSelected, isLoggedIn = isLoggedIn, actions = recorded.actions)
+                CompositionLocalProvider(LocalUserBlocking provides blocking(blocked = { recorded.calls += "block $it" })) {
+                    MessageItem(message = message, isSelected = isSelected, isLoggedIn = isLoggedIn, actions = recorded.actions)
+                }
             }
         }
     }
@@ -84,10 +88,10 @@ class MessageItemTest {
         showMessage(testCommentReply())
         composeRule.onNodeWithContentDescription("Context").performClick()
         composeRule.onNodeWithContentDescription("Reply").performClick()
-        listOf("Full comments", "Report", "Block user", "Mark as unread").forEach {
+        listOf("Full comments", "Report", "Mark as unread", "Block u/replier").forEach {
             composeRule.onNodeWithContentDescription("More").performClick()
             composeRule.onNodeWithText(it).performClick()
         }
-        assertEquals(listOf("context", "reply", "full comments", "report", "block", "mark unread"), recorded.calls)
+        assertEquals(listOf("context", "reply", "full comments", "report", "mark unread", "block replier"), recorded.calls)
     }
 }
