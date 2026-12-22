@@ -5,7 +5,9 @@ import com.karmakameleon.shared.FakeRedditApi.SearchRequest
 import com.karmakameleon.shared.createTestListing
 import com.karmakameleon.shared.createTestPost
 import com.karmakameleon.shared.createTestSubreddit
+import com.karmakameleon.shared.createTestUser
 import com.karmakameleon.shared.data.repository.ActionRepository
+import com.karmakameleon.shared.data.repository.BlockedUsersRepository
 import com.karmakameleon.shared.data.repository.PostRepository
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.data.repository.SubredditRepository
@@ -18,6 +20,7 @@ import com.karmakameleon.shared.util.markdown.MarkdownParser
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -51,7 +54,8 @@ class SearchViewModelTest {
         settingsRepo = SettingsRepository(MapSettings())
         postRepo = PostRepository(fakeApi, MarkdownParser(testDispatcher))
         subredditRepo = SubredditRepository(fakeApi, settingsRepo)
-        actionRepo = testActionRepository(fakeApi)
+        actionRepo =
+            testActionRepository(fakeApi, blockedUsers = BlockedUsersRepository(fakeApi, MutableStateFlow(createTestUser(id = "me"))))
         viewModel = SearchViewModel(postRepo, actionRepo, subredditRepo, settingsRepo)
     }
 
@@ -83,6 +87,36 @@ class SearchViewModelTest {
     }
 
     // ==================== Query Setting ====================
+
+    @Test
+    fun blockedUsersPosts_areLeftOutOfTheResultsUntilUnblocked() =
+        runTest {
+            fakeApi.searchResult =
+                createTestListing(items = listOf(createTestPost(id = "p1", author = "kind"), createTestPost(id = "p2", author = "Troll")))
+            viewModel.setQuery("kotlin")
+            advanceUntilIdle()
+
+            actionRepo.blockUser("troll")
+            advanceUntilIdle()
+            assertEquals(
+                listOf("p1"),
+                viewModel.uiState.value.shownPosts
+                    .map { it.id },
+            )
+            assertEquals(
+                listOf("p1", "p2"),
+                viewModel.uiState.value.posts
+                    .map { it.id },
+            )
+
+            actionRepo.unblockUser("troll")
+            advanceUntilIdle()
+            assertEquals(
+                listOf("p1", "p2"),
+                viewModel.uiState.value.shownPosts
+                    .map { it.id },
+            )
+        }
 
     @Test
     fun setQuery_updatesQuery() =

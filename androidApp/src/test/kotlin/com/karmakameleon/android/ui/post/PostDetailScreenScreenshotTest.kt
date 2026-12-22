@@ -55,6 +55,16 @@ class PostDetailScreenScreenshotTest {
         composeRule.saveScreenshot("post_detail_screen_replying")
     }
 
+    // The first comment's author is blocked, so a one-line placeholder stands in for it, above its replies.
+    @Test
+    fun blockedUsersComment() {
+        fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_FIRST_COMMENTER)
+        loadOwnAccount(fakeReddit)
+        composeRule.captureScreen("post_detail_screen_blocked_comment") {
+            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+        }
+    }
+
     // Images can't be added in an edit, so the image button is grayed out.
     @Test
     fun editing() {

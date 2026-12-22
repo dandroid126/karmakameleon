@@ -85,7 +85,7 @@ fun SearchScreen(
 
     // Only post results come in pages.
     val canLoadMore = !uiState.isLoading && uiState.hasMore && uiState.searchType == SearchType.POST
-    LoadMoreNearEnd(listState, uiState.posts.size, uiState.after, enabled = canLoadMore) { viewModel.loadMore() }
+    LoadMoreNearEnd(listState, uiState.shownPosts.size, uiState.after, enabled = canLoadMore) { viewModel.loadMore() }
     ScrollToTopOnChange(listState, uiState.resultsId)
 
     Scaffold(
@@ -208,7 +208,7 @@ private fun BoxScope.SearchContent(
             )
         }
 
-        uiState.isLoading && uiState.posts.isEmpty() -> {
+        uiState.isLoading && uiState.shownPosts.isEmpty() -> {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
         }
 
@@ -217,7 +217,7 @@ private fun BoxScope.SearchContent(
             LoadError(error = error, onRetry = onRetry, modifier = Modifier.align(Alignment.Center))
         }
 
-        uiState.posts.isEmpty() -> {
+        uiState.shownPosts.isEmpty() -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("No results found")
             }
@@ -225,7 +225,7 @@ private fun BoxScope.SearchContent(
 
         else -> {
             SearchResults(
-                posts = uiState.posts,
+                posts = uiState.shownPosts,
                 isLoading = uiState.isLoading,
                 listState = listState,
                 feedSettings = feedSettings,

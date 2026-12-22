@@ -63,12 +63,15 @@ data class CommentEdit(
 class ActionRepository(
     private val redditApi: RedditApi,
     private val commentRepository: CommentRepository,
-    private val blockedUsers: BlockedUsersRepository,
+    private val blockedUsersRepository: BlockedUsersRepository,
     isLoggedIn: StateFlow<Boolean>,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
     private val _changes = MutableStateFlow<Map<String, ItemChanges>>(emptyMap())
     val changes: StateFlow<Map<String, ItemChanges>> = _changes.asStateFlow()
+
+    /** The users the account has blocked, whose posts and comments screens leave out or collapse. */
+    val blockedUsers: StateFlow<BlockedUsers> get() = blockedUsersRepository.blockedUsers
 
     private val _errors = MutableSharedFlow<String>(extraBufferCapacity = 16)
 
@@ -216,19 +219,19 @@ class ActionRepository(
     /** Blocks [username], who then shows as blocked on every screen. Returns whether it worked. */
     suspend fun blockUser(username: String): Boolean {
         reportingFailure("Failed to block u/$username") { redditApi.blockUser(username) } ?: return false
-        blockedUsers.blocked(username)
+        blockedUsersRepository.blocked(username)
         return true
     }
 
     /** Unblocks [username]. Returns whether it worked. */
     suspend fun unblockUser(username: String): Boolean {
-        val account = blockedUsers.accountFullname
+        val account = blockedUsersRepository.accountFullname
         if (account == null) {
             _errors.emit("Log in to unblock u/$username")
             return false
         }
         reportingFailure("Failed to unblock u/$username") { redditApi.unblockUser(username, account) } ?: return false
-        blockedUsers.unblocked(username)
+        blockedUsersRepository.unblocked(username)
         return true
     }
 

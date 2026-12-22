@@ -3,10 +3,13 @@ package com.karmakameleon.shared.ui.feed
 import com.karmakameleon.shared.FakeRedditApi
 import com.karmakameleon.shared.createTestListing
 import com.karmakameleon.shared.createTestPost
+import com.karmakameleon.shared.createTestUser
 import com.karmakameleon.shared.data.repository.ActionRepository
+import com.karmakameleon.shared.data.repository.BlockedUsersRepository
 import com.karmakameleon.shared.data.repository.PostRepository
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.data.repository.UserRepository
+import com.karmakameleon.shared.domain.model.BlockedUser
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.TimeFilter
@@ -16,6 +19,7 @@ import com.karmakameleon.shared.util.markdown.MarkdownParser
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -49,7 +53,8 @@ class FeedViewModelTest {
         settingsRepo = SettingsRepository(MapSettings())
         postRepo = PostRepository(fakeApi, MarkdownParser(testDispatcher))
         userRepo = UserRepository(fakeApi, fakeAuthManager)
-        actionRepo = testActionRepository(fakeApi)
+        actionRepo =
+            testActionRepository(fakeApi, blockedUsers = BlockedUsersRepository(fakeApi, MutableStateFlow(createTestUser(id = "me"))))
         viewModel = FeedViewModel(postRepo, actionRepo, userRepo, settingsRepo)
     }
 
@@ -389,6 +394,44 @@ class FeedViewModelTest {
             val posts = viewModel.postList.state.value.posts
             assertEquals(1, posts.size)
             assertEquals("kept", posts.single().subreddit)
+        }
+
+    @Test
+    fun blockedUsersPosts_areLeftOutAndComeBackWhenUnblocked() =
+        runTest {
+            fakeApi.blockedUsersResult = listOf(BlockedUser("Troll"))
+            fakeApi.postsResult =
+                createTestListing(
+                    items =
+                        listOf(
+                            createTestPost(id = "1", author = "kind"),
+                            createTestPost(id = "2", author = "troll"),
+                            createTestPost(id = "3", author = "spammer"),
+                        ),
+                )
+            viewModel.postList.load(forceRefresh = true)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("1", "3"),
+                viewModel.postList.state.value.posts
+                    .map { it.id },
+            )
+
+            actionRepo.blockUser("Spammer")
+            advanceUntilIdle()
+            assertEquals(
+                listOf("1"),
+                viewModel.postList.state.value.posts
+                    .map { it.id },
+            )
+
+            actionRepo.unblockUser("troll")
+            advanceUntilIdle()
+            assertEquals(
+                listOf("1", "2"),
+                viewModel.postList.state.value.posts
+                    .map { it.id },
+            )
         }
 
     @Test

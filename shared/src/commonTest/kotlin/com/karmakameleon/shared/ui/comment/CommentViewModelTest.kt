@@ -4,9 +4,11 @@ import com.karmakameleon.shared.FakeRedditApi
 import com.karmakameleon.shared.createTestComment
 import com.karmakameleon.shared.createTestMoreComments
 import com.karmakameleon.shared.data.api.CommentOrMore
+import com.karmakameleon.shared.data.repository.BlockedUsers
 import com.karmakameleon.shared.data.repository.CommentDraftRepository
 import com.karmakameleon.shared.data.repository.CommentEdit
 import com.karmakameleon.shared.data.repository.ItemChanges
+import com.karmakameleon.shared.domain.model.BlockedUser
 import com.karmakameleon.shared.testActionRepository
 import com.karmakameleon.shared.util.markdown.parseMarkdownBlocks
 import com.russhwolf.settings.MapSettings
@@ -165,6 +167,35 @@ class CommentViewModelTest {
         viewModel.setComments(listOf(CommentOrMore.CommentItem(parent)))
         val flat = viewModel.getFlattenedComments()
         assertEquals(2, flat.size)
+    }
+
+    @Test
+    fun getFlattenedComments_collapsesBlockedUsersCommentsButKeepsTheirReplies() {
+        val reply = createTestComment(id = "c2", parentId = "t1_c1", depth = 1, author = "kind")
+        val blocked = createTestComment(id = "c1", author = "Troll", replies = listOf(reply))
+        viewModel.setComments(listOf(CommentOrMore.CommentItem(blocked)))
+
+        viewModel.showBlockedUsers(BlockedUsers(listOf(BlockedUser("troll"))))
+
+        assertEquals(
+            listOf(FlatCommentItem.CommentEntry(blocked, isBlocked = true), FlatCommentItem.CommentEntry(reply)),
+            viewModel.getFlattenedComments(),
+        )
+    }
+
+    @Test
+    fun showBlockedComment_showsThatCommentOnly() {
+        val first = createTestComment(id = "c1", author = "troll")
+        val second = createTestComment(id = "c2", author = "troll")
+        viewModel.setComments(listOf(CommentOrMore.CommentItem(first), CommentOrMore.CommentItem(second)))
+        viewModel.showBlockedUsers(BlockedUsers(listOf(BlockedUser("troll"))))
+
+        viewModel.showBlockedComment("c1")
+
+        assertEquals(
+            listOf(false, true),
+            viewModel.getFlattenedComments().map { (it as FlatCommentItem.CommentEntry).isBlocked },
+        )
     }
 
     @Test

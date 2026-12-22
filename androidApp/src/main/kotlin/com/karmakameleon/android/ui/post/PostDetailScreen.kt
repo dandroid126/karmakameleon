@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.data.PendingQuote
+import com.karmakameleon.android.ui.components.BlockedCommentPlaceholder
 import com.karmakameleon.android.ui.components.CommentItem
 import com.karmakameleon.android.ui.components.CommentLinks
 import com.karmakameleon.android.ui.components.CommentScreenActions
@@ -87,6 +88,7 @@ import com.karmakameleon.shared.domain.model.CommentSort
 import com.karmakameleon.shared.domain.model.MoreComments
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.ui.comment.CommentUiState
+import com.karmakameleon.shared.ui.comment.CommentViewModel
 import com.karmakameleon.shared.ui.comment.FlatCommentItem
 import com.karmakameleon.shared.ui.post.PostDetailTarget
 import com.karmakameleon.shared.ui.post.PostDetailUiState
@@ -145,11 +147,7 @@ fun PostDetailScreen(
                 ThreadContent(
                     uiState = uiState,
                     commentState = commentState,
-                    flattenedComments =
-                        remember(
-                            commentState.comments,
-                            commentState.hiddenCommentIds,
-                        ) { viewModel.commentViewModel.getFlattenedComments() },
+                    flattenedComments = rememberFlattenedComments(viewModel.commentViewModel, commentState),
                     renderInlineImages = inlineImagesEnabled,
                 ),
             padding = padding,
@@ -528,6 +526,19 @@ private suspend fun LazyListState.scrollToSelectedComment(
     pin.slide(targetCommentId, index, from = start, to = goal)
 }
 
+// The comments in display order, worked out again only when something they depend on changes.
+@Composable
+private fun rememberFlattenedComments(
+    commentViewModel: CommentViewModel,
+    commentState: CommentUiState,
+): List<FlatCommentItem> =
+    remember(
+        commentState.comments,
+        commentState.hiddenCommentIds,
+        commentState.blockedUsers,
+        commentState.shownBlockedCommentIds,
+    ) { commentViewModel.getFlattenedComments() }
+
 // The post header and the divider come before the comments in the list.
 private const val COMMENTS_FIRST_INDEX = 2
 
@@ -545,6 +556,7 @@ private fun PostDetailViewModel.listActions(onViewAllComments: () -> Unit) =
         onRetry = { loadPostWithComments() },
         onViewAllComments = onViewAllComments,
         onLoadMoreComments = ::loadMoreComments,
+        onShowBlockedComment = commentViewModel::showBlockedComment,
     )
 
 // What the list asks the view model to do.
@@ -553,6 +565,7 @@ private class PostDetailListActions(
     val onRetry: () -> Unit,
     val onViewAllComments: () -> Unit,
     val onLoadMoreComments: (MoreComments) -> Unit,
+    val onShowBlockedComment: (commentId: String) -> Unit,
 )
 
 // A spinner or an error until the post loads, then the post and its comments, under pull to refresh.
@@ -658,17 +671,21 @@ private fun LazyListScope.commentItems(
     ) { item ->
         when (item) {
             is FlatCommentItem.CommentEntry -> {
-                ThreadComment(
-                    comment = item.comment,
-                    isSelected = commentState.selectedCommentId == item.comment.id,
-                    isHidden = item.comment.id in commentState.hiddenCommentIds,
-                    isSingleThread = uiState.focusedCommentId != null,
-                    isLoggedIn = uiState.isLoggedIn,
-                    loggedInUsername = uiState.loggedInUsername,
-                    threadComments = threadComments,
-                    screen = screen,
-                    renderInlineImages = content.renderInlineImages,
-                )
+                if (item.isBlocked) {
+                    BlockedCommentPlaceholder(depth = item.comment.depth, onShow = { listActions.onShowBlockedComment(item.comment.id) })
+                } else {
+                    ThreadComment(
+                        comment = item.comment,
+                        isSelected = commentState.selectedCommentId == item.comment.id,
+                        isHidden = item.comment.id in commentState.hiddenCommentIds,
+                        isSingleThread = uiState.focusedCommentId != null,
+                        isLoggedIn = uiState.isLoggedIn,
+                        loggedInUsername = uiState.loggedInUsername,
+                        threadComments = threadComments,
+                        screen = screen,
+                        renderInlineImages = content.renderInlineImages,
+                    )
+                }
             }
 
             is FlatCommentItem.MoreEntry -> {

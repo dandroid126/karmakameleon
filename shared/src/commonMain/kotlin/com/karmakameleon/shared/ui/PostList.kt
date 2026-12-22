@@ -40,8 +40,9 @@ data class PostListState(
 /**
  * The posts of the home feed or a subreddit, shared by their view models. Loads them a page at a time from [subreddit]
  * (null for the home feed), and shows them with the user's votes, saves and hides from [ActionRepository] on top, made
- * here or on other screens. Hidden posts are left out of the list, as are NSFW posts while NSFW is off, and posts from
- * blocked subreddits when [hideBlockedSubreddits] is set. Coroutines run in [scope], the view model's scope.
+ * here or on other screens. Hidden posts are left out of the list, as are posts by blocked users, NSFW posts while NSFW
+ * is off, and posts from blocked subreddits when [hideBlockedSubreddits] is set. Coroutines run in [scope], the view
+ * model's scope.
  */
 class PostList internal constructor(
     private val scope: CoroutineScope,
@@ -59,6 +60,10 @@ class PostList internal constructor(
 
     init {
         actionRepository.changes
+            .onEach { _state.update { state -> state.copy(posts = shownPosts()) } }
+            .launchIn(scope)
+        // Unblocking a user brings their posts back, so they're only left out of what's shown, not of what's loaded.
+        actionRepository.blockedUsers
             .onEach { _state.update { state -> state.copy(posts = shownPosts()) } }
             .launchIn(scope)
     }
@@ -179,7 +184,10 @@ class PostList internal constructor(
     }
 
     // A hidden post leaves the feed, since the user asked not to see it: that's what hiding is for.
-    private fun shownPosts(): List<Post> = loadedPosts.withPostChanges(actionRepository.changes.value).filterNot { it.isHidden }
+    private fun shownPosts(): List<Post> {
+        val blockedUsers = actionRepository.blockedUsers.value
+        return loadedPosts.withPostChanges(actionRepository.changes.value).filterNot { it.isHidden || blockedUsers.isBlocked(it.author) }
+    }
 }
 
 // Blocked subreddit names are stored in lowercase.
