@@ -174,13 +174,25 @@ class RedditApiActionTest {
         }
 
     @Test
-    fun blockUser_throwsTheReasonRedditGives() =
+    fun blockUser_throwsTheSentenceRedditGivesOnItsOwn() =
         runTest {
-            reddit.respond("/api/block_user", """{"explanation": "Try again later", "message": "Bad Request"}""", HttpStatusCode.BadRequest)
+            val cooldown = "You can't block someone for 24 hours after unblocking them"
+            reddit.respond("/api/block_user", """{"explanation": "$cooldown", "message": "Bad Request"}""", HttpStatusCode.BadRequest)
 
             val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
 
-            assertEquals("Failed to block u/someone: Try again later", error.message)
+            // A toast fits two lines, and Reddit's sentence already says what failed.
+            assertEquals(cooldown, error.message)
+        }
+
+    @Test
+    fun blockUser_throwsABareStatusPhraseAfterWhatFailed() =
+        runTest {
+            reddit.respond("/api/block_user", """{"message": "Bad Request", "error": 400}""", HttpStatusCode.BadRequest)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Failed to block u/someone: Bad Request", error.message)
         }
 
     @Test
@@ -211,7 +223,7 @@ class RedditApiActionTest {
 
             val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
 
-            assertEquals("Failed to block u/someone: log out and sign in again to let the app block users", error.message)
+            assertEquals("Log out and sign in again to block users", error.message)
         }
 
     @Test

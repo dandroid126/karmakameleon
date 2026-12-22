@@ -142,12 +142,21 @@ open class RedditApi(
     )
 
     // Throws why Reddit refused the request, if it did: the error in the body, which Reddit can send with a success
-    // status too, or else the reason it gave with an error status, after [failure].
+    // status too, or else the reason it gave with an error status. Errors show in a toast, which fits two lines, so a
+    // sentence of Reddit's, which already says what failed, shows on its own. A bare status phrase like "Forbidden"
+    // says nothing alone, so it comes after [failure].
     private fun FormResponse.checkAccepted(failure: String) {
         parser.parseApiErrors(body)?.let { throw it }
         if (!isSuccess) {
             val reason = parser.refusalReason(body)
-            error(if (reason != null) "$failure: $reason" else "$failure (HTTP $status)")
+            val statusPhrase = HttpStatusCode.fromValue(status).description
+            error(
+                when {
+                    reason == null -> "$failure (HTTP $status)"
+                    reason.equals(statusPhrase, ignoreCase = true) -> "$failure: $reason"
+                    else -> reason
+                },
+            )
         }
     }
 
@@ -581,7 +590,7 @@ open class RedditApi(
     open suspend fun blockUser(username: String) {
         val response = postForm("/api/block_user", "name" to username)
         if (response.status == HttpStatusCode.Forbidden.value && !authManager.hasScope(BLOCK_SCOPE)) {
-            error("Failed to block u/$username: log out and sign in again to let the app block users")
+            error("Log out and sign in again to block users")
         }
         response.checkAccepted("Failed to block u/$username")
     }
