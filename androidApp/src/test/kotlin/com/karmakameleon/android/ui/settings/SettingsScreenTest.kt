@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,12 +15,16 @@ import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.karmakameleon.android.notifications.InboxNotificationWorker
 import com.karmakameleon.android.testing.FakeRedditRule
+import com.karmakameleon.android.ui.block.ProvideUserBlocking
 import com.karmakameleon.android.ui.components.testPost
+import com.karmakameleon.android.ui.profile.loadOwnAccount
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.data.repository.ReadPostsRepository
 import com.karmakameleon.shared.domain.model.NotificationInterval
 import com.karmakameleon.shared.domain.model.NsfwHistoryMode
 import com.karmakameleon.shared.domain.model.NsfwPreviewMode
+import com.karmakameleon.shared.testing.form
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -48,9 +53,18 @@ class SettingsScreenTest {
     private fun showSettings() {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                SettingsScreen(onBackClick = { backClicks++ })
+                ProvideUserBlocking { SettingsScreen(onBackClick = { backClicks++ }) }
             }
         }
+    }
+
+    private fun logIn(
+        blocked: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ) {
+        fakeReddit.loggedIn = true
+        fakeReddit.reddit.respond("/prefs/blocked", blocked, status)
+        loadOwnAccount(fakeReddit)
     }
 
     // Settings further down aren't composed until they're scrolled to.
@@ -144,4 +158,55 @@ class SettingsScreenTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
         assertEquals(1, backClicks)
     }
+
+    // ==================== Reddit account ====================
+
+    @Test
+    fun loggedOut_leavesOutTheRedditAccount() {
+        showSettings()
+
+        assertNotInList("Reddit Account")
+    }
+
+    @Test
+    fun blockedUsers_showAndUnblock() {
+        logIn(BLOCKED_USERS)
+        showSettings()
+
+        scrollTo("u/troll").assertExists()
+        scrollTo("u/spammer")
+        composeRule.onAllNodesWithText("Unblock")[0].performClick()
+        composeRule.waitForIdle()
+
+        val unblock = fakeReddit.reddit.requests.single { it.url.encodedPath == "/api/unfriend" }
+        assertEquals("troll", unblock.form()["name"])
+        assertNotInList("u/troll")
+        scrollTo("u/spammer").assertExists()
+    }
+
+    @Test
+    fun blockedUsers_none() {
+        logIn("""{"kind": "UserList", "data": {"children": []}}""")
+        showSettings()
+
+        scrollTo("No blocked users").assertExists()
+    }
+
+    @Test
+    fun blockedUsers_failedToLoad_canRetry() {
+        logIn("", HttpStatusCode.ServiceUnavailable)
+        showSettings()
+
+        scrollTo("Retry")
+        fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_USERS)
+        composeRule.onNodeWithText("Retry").performClick()
+
+        scrollTo("u/troll").assertExists()
+    }
 }
+
+internal const val BLOCKED_USERS =
+    """{"kind": "UserList", "data": {"children": [
+        {"name": "troll", "date": 1600000000.0, "id": "t2_1"},
+        {"name": "spammer", "date": 1600000001.0, "id": "t2_2"}
+    ]}}"""

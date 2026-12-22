@@ -144,13 +144,6 @@ class InboxViewModel(
         actionRepository.setIsNew(message, isNew = true)
     }
 
-    fun blockUser(username: String) {
-        viewModelScope.launch {
-            actionRepository.blockUser(username)
-            _uiState.update { it.copy(selectedMessageId = null) }
-        }
-    }
-
     fun startReply(message: Message) {
         _uiState.update { it.copy(replyingToMessage = message, replyText = "", selectedMessageId = null) }
     }

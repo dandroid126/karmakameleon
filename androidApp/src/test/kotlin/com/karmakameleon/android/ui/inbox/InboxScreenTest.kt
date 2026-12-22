@@ -11,6 +11,7 @@ import com.karmakameleon.android.navigation.NavigationHandler
 import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.lastPage
 import com.karmakameleon.android.testing.postListing
+import com.karmakameleon.android.ui.block.ProvideUserBlocking
 import com.karmakameleon.android.ui.components.ShowActionErrors
 import com.karmakameleon.android.ui.post.submittedComment
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
@@ -45,7 +46,7 @@ class InboxScreenTest {
         fakeReddit.reddit.respond("/message/inbox", messageListing())
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                InboxScreen(onBackClick = { calls += "back" })
+                ProvideUserBlocking { InboxScreen(onBackClick = { calls += "back" }) }
                 // The app shows failed actions, wherever they were made.
                 ShowActionErrors(koinInject<ActionRepository>().errors)
             }
@@ -172,7 +173,7 @@ class InboxScreenTest {
         composeRule.onNodeWithText(FIRST_MESSAGE).performClick()
         composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText("Block user").performClick()
-        composeRule.onNodeWithText("Are you sure you want to block u/user1?", substring = true).assertExists()
+        composeRule.onNodeWithText("Block u/user1?").assertExists()
         composeRule.onNodeWithText("Block").performClick()
         composeRule.waitForIdle()
         assertEquals("user1", requests("/api/block_user").single().form()["name"])

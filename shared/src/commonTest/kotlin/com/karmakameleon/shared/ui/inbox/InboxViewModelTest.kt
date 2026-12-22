@@ -495,34 +495,6 @@ class InboxViewModelTest {
             assertEquals(listOf("Failed to mark as unread"), errors)
         }
 
-    @Test
-    fun blockUser_blocksAndClosesTheMessage() =
-        runTest {
-            logInWithMessages(createTestMessage(id = "msg1"))
-            viewModel.selectMessage("msg1")
-
-            viewModel.blockUser("sender")
-            advanceUntilIdle()
-
-            assertEquals(listOf("sender"), fakeApi.blockedUsers)
-            assertNull(viewModel.uiState.value.selectedMessageId)
-        }
-
-    @Test
-    fun blockUser_reportsTheErrorWhenItFails() =
-        runTest {
-            val errors = errorsOf(actionRepo)
-            logInWithMessages(createTestMessage(id = "msg1"))
-            viewModel.selectMessage("msg1")
-            fakeApi.blockUserResult = false
-
-            viewModel.blockUser("sender")
-            advanceUntilIdle()
-
-            assertEquals(listOf("Failed to block user"), errors)
-            assertNull(viewModel.uiState.value.selectedMessageId)
-        }
-
     // ==================== Sending a reply ====================
 
     @Test

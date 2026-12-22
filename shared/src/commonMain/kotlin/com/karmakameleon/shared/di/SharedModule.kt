@@ -8,6 +8,7 @@ import com.karmakameleon.shared.data.backup.BackupFileStore
 import com.karmakameleon.shared.data.repository.AccountCreatedRepository
 import com.karmakameleon.shared.data.repository.ActionRepository
 import com.karmakameleon.shared.data.repository.BackupRepository
+import com.karmakameleon.shared.data.repository.BlockedUsersRepository
 import com.karmakameleon.shared.data.repository.CommentDraftRepository
 import com.karmakameleon.shared.data.repository.CommentImageRepository
 import com.karmakameleon.shared.data.repository.CommentRepository
@@ -42,7 +43,8 @@ val sharedModule =
 
         // Repositories
         single { PostRepository(get(), get()) }
-        single { ActionRepository(get(), get(), get<UserRepository>().isLoggedIn) }
+        single { ActionRepository(get(), get(), get(), get<UserRepository>().isLoggedIn) }
+        single { BlockedUsersRepository(get(), get<UserRepository>().currentAccount) }
         single { SubredditRepository(get(), get()) }
         single { UserRepository(get(), get()) }
         single { CommentRepository(get(), get()) }

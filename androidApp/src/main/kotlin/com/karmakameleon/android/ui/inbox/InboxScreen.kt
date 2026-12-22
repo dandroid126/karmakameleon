@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -27,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -42,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.navigation.NavigationHandler
+import com.karmakameleon.android.ui.block.LocalUserBlocking
 import com.karmakameleon.android.ui.components.MessageActions
 import com.karmakameleon.android.ui.components.MessageItem
 import com.karmakameleon.android.ui.components.ReplyBar
@@ -63,7 +62,7 @@ fun InboxScreen(
     navigationHandler: NavigationHandler = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var blockPendingMessage by remember { mutableStateOf<Message?>(null) }
+    val blocking = LocalUserBlocking.current
 
     SideEffect(initialFilter) {
         if (initialFilter != null) {
@@ -106,21 +105,14 @@ fun InboxScreen(
             InboxContent(
                 uiState = uiState,
                 messageActions = { message ->
-                    viewModel.messageActions(message, navigationHandler, onBlockUser = { blockPendingMessage = it })
+                    viewModel.messageActions(message, navigationHandler, onBlockUser = {
+                        it.author?.let { author ->
+                            blocking?.block(author)
+                        }
+                    })
                 },
             )
         }
-    }
-
-    blockPendingMessage?.let { message ->
-        BlockUserDialog(
-            username = message.author,
-            onConfirm = {
-                message.author?.let { viewModel.blockUser(it) }
-                blockPendingMessage = null
-            },
-            onDismiss = { blockPendingMessage = null },
-        )
     }
 }
 
@@ -139,7 +131,10 @@ private fun InboxViewModel.messageActions(
         message.context?.let(::postOfContextUrl)?.let { (subreddit, postId) -> navigationHandler.onPostClick(subreddit, postId) }
     },
     onReport = {},
-    onBlockUser = { onBlockUser(message) },
+    onBlockUser = {
+        selectMessage(null)
+        onBlockUser(message)
+    },
     onMarkUnread = { markAsUnread(message) },
     onReply = { startReply(message) },
 )
@@ -265,27 +260,4 @@ private fun InboxEmptyState(
         Spacer(modifier = Modifier.height(16.dp))
         Text(text)
     }
-}
-
-@Composable
-private fun BlockUserDialog(
-    username: String?,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Block user") },
-        text = { Text("Are you sure you want to block u/$username? They will no longer be able to message you.") },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Block", color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        },
-    )
 }

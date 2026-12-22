@@ -15,6 +15,7 @@ import com.karmakameleon.shared.data.api.dto.TrophyListDto
 import com.karmakameleon.shared.data.api.dto.UserDto
 import com.karmakameleon.shared.data.api.dto.UserSubredditDto
 import com.karmakameleon.shared.data.repository.SettingsRepository
+import com.karmakameleon.shared.domain.model.BlockedUser
 import com.karmakameleon.shared.domain.model.Comment
 import com.karmakameleon.shared.domain.model.CommentSort
 import com.karmakameleon.shared.domain.model.FlairRichtext
@@ -39,7 +40,9 @@ import com.karmakameleon.shared.util.markdown.decodeHtmlEntities
 import com.karmakameleon.shared.util.markdown.parseMarkdownBlocks
 import io.github.aakira.napier.Napier
 import io.ktor.client.request.url
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -144,6 +147,42 @@ internal class RedditParser(
         } catch (_: Exception) {
             null
         }
+
+    /**
+     * Why Reddit refused a request, from a response with an error status: its `explanation`, or else its `reason` or
+     * `message`, like `{"message": "Bad Request", "error": 400}`. Null when the body says nothing usable.
+     */
+    fun refusalReason(body: String): String? =
+        try {
+            val response = json.parseToJsonElement(body).jsonObject
+            listOf("explanation", "reason", "message").firstNotNullOfOrNull { field ->
+                (response[field] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+            }
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    /**
+     * The users in `/prefs/blocked`: a `UserList` whose children have a `name` and the `date` they were blocked. Reddit
+     * has sent it on its own and inside an array, so both are read.
+     */
+    fun blockedUsers(response: JsonElement): List<BlockedUser> {
+        val lists =
+            when (response) {
+                is JsonArray -> response.mapNotNull { it as? JsonObject }
+                is JsonObject -> listOf(response)
+                else -> emptyList()
+            }
+        return lists
+            .flatMap { (it["data"] as? JsonObject)?.get("children") as? JsonArray ?: JsonArray(emptyList()) }
+            .mapNotNull { child ->
+                val user = child as? JsonObject ?: return@mapNotNull null
+                val name = (user["name"] as? JsonPrimitive)?.content ?: return@mapNotNull null
+                BlockedUser(name, (user["date"] as? JsonPrimitive)?.doubleOrNull?.toLong())
+            }
+    }
 
     /**
      * The comment in a response to submitting one, or null if it can't be read. A comment sent as richtext comes back as

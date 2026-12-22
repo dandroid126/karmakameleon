@@ -49,8 +49,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.karmakameleon.android.notifications.InboxNotificationWorker
+import com.karmakameleon.android.ui.block.LocalUserBlocking
 import com.karmakameleon.android.ui.components.UniversalTopAppBar
 import com.karmakameleon.shared.data.repository.BackupRepository
+import com.karmakameleon.shared.data.repository.BlockedUsersRepository
 import com.karmakameleon.shared.data.repository.ReadPostsRepository
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.domain.model.NotificationInterval
@@ -66,9 +68,15 @@ fun SettingsScreen(
     settingsRepository: SettingsRepository = koinInject(),
     readPostsRepository: ReadPostsRepository = koinInject(),
     backupRepository: BackupRepository = koinInject(),
+    blockedUsersRepository: BlockedUsersRepository = koinInject(),
 ) {
     val nsfwEnabled by settingsRepository.nsfwEnabled.collectAsState()
     val blockedSubreddits by settingsRepository.blockedSubreddits.collectAsState()
+    val blockedUsers by blockedUsersRepository.blockedUsers.collectAsState()
+    val blocking = LocalUserBlocking.current
+    val accountName = blocking?.accountName
+    // Picks up blocks made elsewhere, like on Reddit's site, since the list loaded with the account.
+    LaunchedEffect(accountName) { blockedUsersRepository.refresh() }
     val context = LocalContext.current
     var showPurgeConfirmDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -116,6 +124,10 @@ fun SettingsScreen(
             spoilerSettings(settingsRepository)
             blockedSubredditSettings(blockedSubreddits, onUnblock = settingsRepository::removeBlockedSubreddit)
             item { SettingsDivider() }
+            if (blocking != null && accountName != null) {
+                redditAccountSettings(blockedUsers, onUnblock = blocking.unblock, onRetry = blockedUsersRepository::refresh)
+                item { SettingsDivider() }
+            }
             backupSettings(backupFiles, backupController)
         }
     }

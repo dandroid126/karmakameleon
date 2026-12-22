@@ -47,6 +47,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.karmakameleon.android.data.PendingNotificationAction
 import com.karmakameleon.android.navigation.NavigationHandler
+import com.karmakameleon.android.ui.block.ProvideUserBlocking
 import com.karmakameleon.android.ui.components.FullScreenImageViewer
 import com.karmakameleon.android.ui.components.FullScreenVideoScreen
 import com.karmakameleon.android.ui.components.ProvideCakeDays
@@ -171,7 +172,9 @@ fun KarmaKameleonApp(
 
     ProvideCakeDays {
         ProvideReporting {
-            AppScaffold(navController, currentDestination, ownUsername = { currentAccount?.name }, modifier = modifier)
+            ProvideUserBlocking {
+                AppScaffold(navController, currentDestination, ownUsername = { currentAccount?.name }, modifier = modifier)
+            }
         }
     }
 }

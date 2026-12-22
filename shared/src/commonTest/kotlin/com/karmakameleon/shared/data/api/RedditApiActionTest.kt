@@ -168,9 +168,57 @@ class RedditApiActionTest {
     @Test
     fun blockUser() =
         runTest {
-            assertTrue(api().blockUser("someone"))
+            api().blockUser("someone")
 
             assertPost("/api/block_user", mapOf("name" to "someone"))
+        }
+
+    @Test
+    fun blockUser_throwsTheReasonRedditGives() =
+        runTest {
+            reddit.respond("/api/block_user", """{"explanation": "Try again later", "message": "Bad Request"}""", HttpStatusCode.BadRequest)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Failed to block u/someone: Try again later", error.message)
+        }
+
+    @Test
+    fun blockUser_throwsAnErrorReportedWithASuccessStatus() =
+        runTest {
+            reddit.respond("/api/block_user", rateLimited)
+
+            val error = assertFailsWith<RedditApiException> { api().blockUser("someone") }
+
+            assertEquals("RATELIMIT", error.errorCode)
+        }
+
+    @Test
+    fun blockUser_throwsTheStatusWhenRedditGivesNoReason() =
+        runTest {
+            reddit.respond("/api/block_user", "<html>Too many</html>", HttpStatusCode.TooManyRequests)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Failed to block u/someone (HTTP 429)", error.message)
+        }
+
+    @Test
+    fun unblockUser() =
+        runTest {
+            api().unblockUser("someone", "t2_me")
+
+            assertPost("/api/unfriend", mapOf("name" to "someone", "container" to "t2_me", "type" to "enemy"))
+        }
+
+    @Test
+    fun unblockUser_throwsTheReasonRedditGives() =
+        runTest {
+            reddit.respond("/api/unfriend", """{"message": "Forbidden", "error": 403}""", HttpStatusCode.Forbidden)
+
+            val error = assertFailsWith<IllegalStateException> { api().unblockUser("someone", "t2_me") }
+
+            assertEquals("Failed to unblock u/someone: Forbidden", error.message)
         }
 
     @Test

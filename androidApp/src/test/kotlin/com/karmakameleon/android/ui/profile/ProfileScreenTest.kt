@@ -37,6 +37,7 @@ import com.karmakameleon.android.testing.assertTopIsInList
 import com.karmakameleon.android.testing.lastPage
 import com.karmakameleon.android.testing.postListing
 import com.karmakameleon.android.testing.reversedListing
+import com.karmakameleon.android.ui.block.ProvideUserBlocking
 import com.karmakameleon.android.ui.components.FakeImagesRule
 import com.karmakameleon.android.ui.feed.FIRST_POST_TITLE
 import com.karmakameleon.android.ui.feed.LAST_POST_TITLE
@@ -83,14 +84,16 @@ class ProfileScreenTest {
     ) {
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                ProfileScreen(
-                    username = username,
-                    viewModel = viewModel,
-                    onBackClick = { calls += "back" },
-                    onPostClick = { subreddit, id -> calls += "post $subreddit $id" },
-                    onSubredditClick = { calls += "subreddit $it" },
-                    onCommentClick = { subreddit, post, comment -> calls += "comment $subreddit $post $comment" },
-                )
+                ProvideUserBlocking {
+                    ProfileScreen(
+                        username = username,
+                        viewModel = viewModel,
+                        onBackClick = { calls += "back" },
+                        onPostClick = { subreddit, id -> calls += "post $subreddit $id" },
+                        onSubredditClick = { calls += "subreddit $it" },
+                        onCommentClick = { subreddit, post, comment -> calls += "comment $subreddit $post $comment" },
+                    )
+                }
             }
         }
     }
@@ -471,6 +474,45 @@ class ProfileScreenTest {
         showOtherProfile()
         composeRule.onNodeWithContentDescription("Back").performClick()
         assertEquals(listOf("back"), calls)
+    }
+
+    // ==================== Blocking ====================
+
+    // Opens the top bar's menu, the highest of the menus on screen: each post has one too.
+    private fun openTopBarMenu() {
+        val menus = composeRule.onAllNodesWithContentDescription("More options")
+        val top =
+            menus
+                .fetchSemanticsNodes()
+                .withIndex()
+                .filter { !it.value.boundsInRoot.isEmpty }
+                .minBy { it.value.boundsInRoot.top }
+                .index
+        menus[top].performClick()
+    }
+
+    @Test
+    fun otherProfile_canBeBlockedAndUnblocked() {
+        showOtherProfile()
+
+        openTopBarMenu()
+        composeRule.onNodeWithText("Block u/someone").performClick()
+        composeRule.onNodeWithText("Block").performClick()
+        composeRule.waitForIdle()
+        assertEquals("someone", requests("/api/block_user").single().form()["name"])
+
+        openTopBarMenu()
+        composeRule.onNodeWithText("Unblock u/someone").performClick()
+        composeRule.waitForIdle()
+        assertEquals("someone", requests("/api/unfriend").single().form()["name"])
+    }
+
+    @Test
+    fun ownProfile_hasNoBlock() {
+        showOwnProfile()
+
+        openTopBarMenu()
+        composeRule.onNodeWithText("Block", substring = true).assertDoesNotExist()
     }
 }
 

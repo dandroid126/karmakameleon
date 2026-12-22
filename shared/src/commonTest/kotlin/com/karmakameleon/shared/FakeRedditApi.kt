@@ -2,6 +2,7 @@ package com.karmakameleon.shared
 
 import com.karmakameleon.shared.data.api.CommentOrMore
 import com.karmakameleon.shared.data.api.RedditApi
+import com.karmakameleon.shared.domain.model.BlockedUser
 import com.karmakameleon.shared.domain.model.Comment
 import com.karmakameleon.shared.domain.model.CommentSort
 import com.karmakameleon.shared.domain.model.InboxFilter
@@ -22,6 +23,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 
 class FakeRedditApi(
@@ -67,6 +69,11 @@ class FakeRedditApi(
     var markMessageReadResult: Boolean = true
     var markMessageUnreadResult: Boolean = true
     var blockUserResult: Boolean = true
+    var unblockUserResult: Boolean = true
+    var blockedUsersResult: List<BlockedUser> = emptyList()
+
+    // Answers for the next loads of the blocked users, each waiting until the test completes it.
+    val slowBlockedUsers = mutableListOf<CompletableDeferred<List<BlockedUser>>>()
     var markAllMessagesReadResult: Boolean = true
     var submitPostResult: String? = null
     var fetchPostsByIdsResult: List<Post> = emptyList()
@@ -86,6 +93,8 @@ class FakeRedditApi(
     val subredditSearchesIncludingNsfw = mutableListOf<Boolean>()
     val messagesMarkedUnread = mutableListOf<String>()
     val blockedUsers = mutableListOf<String>()
+    val unblockedUsers = mutableListOf<Pair<String, String>>()
+    var blockedUsersRequests = 0
     val inboxRequests = mutableListOf<InboxFilter>()
     val postsRequests = mutableListOf<String?>()
     val subscriptionChanges = mutableListOf<String>()
@@ -374,9 +383,23 @@ class FakeRedditApi(
         return throwOrReturn(markMessageUnreadResult)
     }
 
-    override suspend fun blockUser(username: String): Boolean {
+    override suspend fun blockUser(username: String) {
         blockedUsers += username
-        return throwOrReturn(blockUserResult)
+        check(throwOrReturn(blockUserResult)) { "Failed to block u/$username" }
+    }
+
+    override suspend fun unblockUser(
+        username: String,
+        accountFullname: String,
+    ) {
+        unblockedUsers += username to accountFullname
+        check(throwOrReturn(unblockUserResult)) { "Failed to unblock u/$username" }
+    }
+
+    override suspend fun getBlockedUsers(): List<BlockedUser> {
+        blockedUsersRequests++
+        if (slowBlockedUsers.isNotEmpty()) return slowBlockedUsers.removeAt(0).await()
+        return throwOrReturn(blockedUsersResult)
     }
 
     override suspend fun getReportRules(subreddit: String): ReportRules {

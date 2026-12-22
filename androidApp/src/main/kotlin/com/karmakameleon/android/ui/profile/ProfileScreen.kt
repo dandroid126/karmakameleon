@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
@@ -71,6 +72,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.karmakameleon.android.navigation.NavigationHandler
+import com.karmakameleon.android.ui.block.LocalUserBlocking
+import com.karmakameleon.android.ui.block.UserBlocking
 import com.karmakameleon.android.ui.components.CakeDayIcon
 import com.karmakameleon.android.ui.components.LoadMoreNearEnd
 import com.karmakameleon.android.ui.components.PostFeedSettings
@@ -83,6 +86,7 @@ import com.karmakameleon.android.ui.components.UniversalTopAppBar
 import com.karmakameleon.android.ui.components.formatNumber
 import com.karmakameleon.android.ui.components.formatTimeAgo
 import com.karmakameleon.android.ui.components.rememberPostFeedSettings
+import com.karmakameleon.android.ui.menu.OverflowMenuItem
 import com.karmakameleon.shared.data.api.AuthManager
 import com.karmakameleon.shared.data.repository.ActionRepository
 import com.karmakameleon.shared.data.repository.UserRepository
@@ -364,8 +368,10 @@ private fun ProfileTopBar(
     onCancelLogin: () -> Unit,
     onLogout: () -> Unit,
 ) {
+    val blocking = LocalUserBlocking.current
     UniversalTopAppBar(
         excludeProfile = uiState.isOwnProfile,
+        screenMenuItems = if (uiState.isOwnProfile) emptyList() else listOfNotNull(blocking?.menuItem(username)),
         title = {
             val titleText =
                 when {
@@ -906,5 +912,15 @@ private fun UserHeader(
                 )
             }
         }
+    }
+}
+
+// Blocks the profile's user, or unblocks them when they're blocked. Null when they can't be blocked.
+private fun UserBlocking.menuItem(username: String?): OverflowMenuItem? {
+    if (username == null || !canBlock(username)) return null
+    return if (blockedUsers.isBlocked(username)) {
+        OverflowMenuItem("Unblock u/$username", Icons.Default.Block) { unblock(username) }
+    } else {
+        OverflowMenuItem("Block u/$username", Icons.Default.Block) { block(username) }
     }
 }

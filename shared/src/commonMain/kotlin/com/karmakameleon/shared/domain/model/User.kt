@@ -46,3 +46,9 @@ data class Trophy(
     // When the user got it, in seconds since the epoch, if Reddit says.
     val grantedAt: Long?,
 )
+
+/** A user the account has blocked on Reddit, and when, in seconds since the epoch (UTC), if Reddit said. */
+data class BlockedUser(
+    val name: String,
+    val blockedAt: Long? = null,
+)

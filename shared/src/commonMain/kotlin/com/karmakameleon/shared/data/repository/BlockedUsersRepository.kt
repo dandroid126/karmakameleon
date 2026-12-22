@@ -1,0 +1,94 @@
+package com.karmakameleon.shared.data.repository
+
+import com.karmakameleon.shared.data.api.RedditApi
+import com.karmakameleon.shared.domain.model.BlockedUser
+import com.karmakameleon.shared.domain.model.User
+import com.karmakameleon.shared.util.runSuspendCatching
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** The users the account has blocked, while [isLoading] them, or why loading them failed in [error]. */
+data class BlockedUsers(
+    val users: List<BlockedUser> = emptyList(),
+    val isLoading: Boolean = false,
+    val error: String? = null,
+) {
+    /** Whether [username] is blocked. Reddit's usernames aren't case-sensitive. */
+    fun isBlocked(username: String?): Boolean = username != null && users.any { it.name.equals(username, ignoreCase = true) }
+}
+
+/**
+ * The users the logged-in account has blocked on Reddit. They're loaded when the account loads and dropped when it
+ * logs out. Blocking and unblocking go through [ActionRepository], which tells this list, so every screen sees it.
+ *
+ * Runs on the main thread, like [ActionRepository], so its state needs no locks.
+ */
+class BlockedUsersRepository(
+    private val redditApi: RedditApi,
+    private val currentAccount: StateFlow<User?>,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+) {
+    private val _blockedUsers = MutableStateFlow(BlockedUsers())
+    val blockedUsers: StateFlow<BlockedUsers> = _blockedUsers.asStateFlow()
+
+    private var load: Job? = null
+
+    init {
+        currentAccount
+            .map { it?.name }
+            .distinctUntilChanged()
+            .onEach { name ->
+                load?.cancel()
+                _blockedUsers.value = BlockedUsers()
+                if (name != null) refresh()
+            }.launchIn(scope)
+    }
+
+    /** The fullname (`t2_…`) of the logged-in account, which Reddit needs to unblock someone. */
+    val accountFullname: String?
+        get() = currentAccount.value?.id?.let { "t2_$it" }
+
+    /** Loads the list again from Reddit, like after blocking someone on another device. */
+    fun refresh() {
+        if (currentAccount.value == null) return
+        load?.cancel()
+        _blockedUsers.update { it.copy(isLoading = true, error = null) }
+        load =
+            scope.launch {
+                runSuspendCatching { redditApi.getBlockedUsers() }
+                    .onSuccess { users -> _blockedUsers.value = BlockedUsers(users) }
+                    .onFailure { e ->
+                        _blockedUsers.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load blocked users") }
+                    }
+            }
+    }
+
+    /** Adds [username], whom Reddit has just blocked. */
+    internal fun blocked(username: String) {
+        if (_blockedUsers.value.isBlocked(username)) return
+        _blockedUsers.update { it.copy(users = it.users + BlockedUser(username)) }
+        reloadIfLoading()
+    }
+
+    /** Takes out [username], whom Reddit has just unblocked. */
+    internal fun unblocked(username: String) {
+        _blockedUsers.update { state -> state.copy(users = state.users.filterNot { it.name.equals(username, ignoreCase = true) }) }
+        reloadIfLoading()
+    }
+
+    // A list Reddit sent before the change could leave it out, so ask again: Reddit has it now.
+    private fun reloadIfLoading() {
+        if (load?.isActive == true) refresh()
+    }
+}

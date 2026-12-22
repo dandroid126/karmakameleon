@@ -8,6 +8,7 @@ import com.karmakameleon.shared.data.api.dto.SubredditDto
 import com.karmakameleon.shared.data.api.dto.TrophyListDto
 import com.karmakameleon.shared.data.api.dto.UserDto
 import com.karmakameleon.shared.data.repository.SettingsRepository
+import com.karmakameleon.shared.domain.model.BlockedUser
 import com.karmakameleon.shared.domain.model.Comment
 import com.karmakameleon.shared.domain.model.CommentSort
 import com.karmakameleon.shared.domain.model.InboxFilter
@@ -53,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 open class RedditApi(
@@ -133,7 +135,18 @@ open class RedditApi(
     private class FormResponse(
         val isSuccess: Boolean,
         val body: String,
+        val status: Int,
     )
+
+    // Throws why Reddit refused the request, if it did: the error in the body, which Reddit can send with a success
+    // status too, or else the reason it gave with an error status, after [failure].
+    private fun FormResponse.checkAccepted(failure: String) {
+        parser.parseApiErrors(body)?.let { throw it }
+        if (!isSuccess) {
+            val reason = parser.refusalReason(body)
+            error(if (reason != null) "$failure: $reason" else "$failure (HTTP $status)")
+        }
+    }
 
     // POSTs a form to an API path, leaving out fields whose value is null. The body is always read, which releases
     // the connection. raw_json=1 stops Reddit from HTML-escaping the text in the response, like a new comment's body.
@@ -151,7 +164,7 @@ open class RedditApi(
                 }
             }
         val body = response.bodyAsText()
-        return FormResponse(response.status.isSuccess(), body)
+        return FormResponse(response.status.isSuccess(), body, response.status.value)
     }
 
     private fun HttpRequestBuilder.page(
@@ -558,7 +571,25 @@ open class RedditApi(
 
     open suspend fun markMessageUnread(thingId: String): Boolean = postForm("/api/unread_message", "id" to thingId).isSuccess
 
-    open suspend fun blockUser(username: String): Boolean = postForm("/api/block_user", "name" to username).isSuccess
+    /** Blocks [username]. Throws why Reddit refused, if it did. */
+    open suspend fun blockUser(username: String) {
+        postForm("/api/block_user", "name" to username).checkAccepted("Failed to block u/$username")
+    }
+
+    /**
+     * Unblocks [username]. Reddit needs the fullname of the account doing it, [accountFullname] (`t2_…`), and answers
+     * without doing anything when it's missing. Throws why Reddit refused, if it did.
+     */
+    open suspend fun unblockUser(
+        username: String,
+        accountFullname: String,
+    ) {
+        postForm("/api/unfriend", "name" to username, "container" to accountFullname, "type" to "enemy")
+            .checkAccepted("Failed to unblock u/$username")
+    }
+
+    /** The users the account has blocked. */
+    open suspend fun getBlockedUsers(): List<BlockedUser> = parser.blockedUsers(getJson<JsonElement>("/prefs/blocked"))
 
     open suspend fun markAllMessagesRead(): Boolean = postForm("/api/read_all_messages").isSuccess
 
