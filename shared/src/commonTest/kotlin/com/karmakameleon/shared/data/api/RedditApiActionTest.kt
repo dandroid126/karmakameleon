@@ -204,6 +204,28 @@ class RedditApiActionTest {
         }
 
     @Test
+    fun blockUser_forbiddenWithoutTheScope_saysToSignInAgain() =
+        runTest {
+            reddit.authManager.fakeScopes = setOf("read", "privatemessages")
+            reddit.respond("/api/block_user", """{"message": "Forbidden", "error": 403}""", HttpStatusCode.Forbidden)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Failed to block u/someone: log out and sign in again to let the app block users", error.message)
+        }
+
+    @Test
+    fun blockUser_forbiddenWithTheScope_givesRedditsReason() =
+        runTest {
+            reddit.authManager.fakeScopes = setOf("account")
+            reddit.respond("/api/block_user", """{"message": "Forbidden", "error": 403}""", HttpStatusCode.Forbidden)
+
+            val error = assertFailsWith<IllegalStateException> { api().blockUser("someone") }
+
+            assertEquals("Failed to block u/someone: Forbidden", error.message)
+        }
+
+    @Test
     fun unblockUser() =
         runTest {
             api().unblockUser("someone", "t2_me")

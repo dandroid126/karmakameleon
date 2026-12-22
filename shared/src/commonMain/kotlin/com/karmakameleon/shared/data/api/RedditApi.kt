@@ -79,6 +79,9 @@ open class RedditApi(
         const val BASE_URL = "https://oauth.reddit.com"
         const val WWW_URL = "https://www.reddit.com"
         private const val PROFILE_SUBREDDIT_PREFIX = "u_"
+
+        // The OAuth scope /api/block_user needs.
+        private const val BLOCK_SCOPE = "account"
         const val AUTH_URL = "https://www.reddit.com/api/v1"
 
         private const val UPLOAD_TIMEOUT_MILLIS = 5 * 60 * 1000L
@@ -571,9 +574,16 @@ open class RedditApi(
 
     open suspend fun markMessageUnread(thingId: String): Boolean = postForm("/api/unread_message", "id" to thingId).isSuccess
 
-    /** Blocks [username]. Throws why Reddit refused, if it did. */
+    /**
+     * Blocks [username]. Throws why Reddit refused, if it did. Reddit answers a bare 403 to a login made before the app
+     * asked for the account scope, so that says to sign in again.
+     */
     open suspend fun blockUser(username: String) {
-        postForm("/api/block_user", "name" to username).checkAccepted("Failed to block u/$username")
+        val response = postForm("/api/block_user", "name" to username)
+        if (response.status == HttpStatusCode.Forbidden.value && !authManager.hasScope(BLOCK_SCOPE)) {
+            error("Failed to block u/$username: log out and sign in again to let the app block users")
+        }
+        response.checkAccepted("Failed to block u/$username")
     }
 
     /**

@@ -40,8 +40,10 @@ open class AuthManager(
         private const val KEY_REDIRECT_URI = "redirect_uri"
 
         const val DEFAULT_REDIRECT_URI = "karmakameleon://oauth"
+
+        // account is for blocking users (/api/block_user), which Reddit refuses with privatemessages alone.
         const val SCOPES =
-            "identity edit flair history modconfig modflair modlog modposts modwiki mysubreddits privatemessages " +
+            "account identity edit flair history modconfig modflair modlog modposts modwiki mysubreddits privatemessages " +
                 "read report save submit subscribe vote wikiread"
 
         private const val AUTH_URL = "https://www.reddit.com/api/v1"
@@ -223,6 +225,12 @@ open class AuthManager(
     }
 
     open fun isLoggedIn(): Boolean = cachedToken?.refreshToken != null
+
+    /**
+     * Whether the login lets the app use [scope]. A login keeps the scopes the app asked for when the user signed in,
+     * so one made before the app asked for a new scope doesn't have it until the user signs in again.
+     */
+    open fun hasScope(scope: String): Boolean = cachedToken?.scope?.split(" ")?.contains(scope) == true
 
     private fun getOrCreateDeviceId(): String {
         var deviceId: String? = settings[KEY_DEVICE_ID]
