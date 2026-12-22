@@ -42,7 +42,15 @@ class SettingsScreenScreenshotTest {
         fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_USERS)
         loadOwnAccount(fakeReddit)
         composeRule.showScreen { ProvideUserBlocking { SettingsScreen(onBackClick = {}) } }
-        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("u/spammer"))
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("2 users blocked on Reddit"))
         composeRule.saveScreenshot("settings_screen_reddit_account")
+    }
+
+    @Test
+    fun blockedUsers() {
+        fakeReddit.loggedIn = true
+        fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_USERS)
+        loadOwnAccount(fakeReddit)
+        composeRule.captureScreen("blocked_users_screen") { ProvideUserBlocking { BlockedUsersScreen(onBackClick = {}) } }
     }
 }

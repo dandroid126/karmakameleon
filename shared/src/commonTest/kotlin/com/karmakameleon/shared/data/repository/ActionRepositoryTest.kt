@@ -410,7 +410,7 @@ class ActionRepositoryTest {
             assertTrue(repository.blockUser("spammer"))
 
             assertEquals(listOf("spammer"), api.blockedUsers)
-            assertEquals(listOf("troll", "spammer"), blockedNames())
+            assertEquals(listOf("spammer", "troll"), blockedNames())
         }
 
     @Test

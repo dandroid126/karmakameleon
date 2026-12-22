@@ -41,6 +41,20 @@ class BlockedUsersRepositoryTest {
         }
 
     @Test
+    fun showsTheMostRecentlyBlockedFirst() =
+        runTest {
+            api.blockedUsersResult =
+                listOf(BlockedUser("undated"), BlockedUser("older", 1_600_000_000), BlockedUser("newer", 1_700_000_000))
+            account.value = createTestUser()
+            val repository = repository()
+
+            assertEquals(listOf("newer", "older", "undated"), repository.names())
+
+            repository.blocked("newest")
+            assertEquals(listOf("newest", "newer", "older", "undated"), repository.names())
+        }
+
+    @Test
     fun loggingOut_dropsTheList() =
         runTest {
             api.blockedUsersResult = listOf(BlockedUser("troll"))

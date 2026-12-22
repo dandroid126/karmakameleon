@@ -6,7 +6,6 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,7 +22,6 @@ import com.karmakameleon.shared.data.repository.ReadPostsRepository
 import com.karmakameleon.shared.domain.model.NotificationInterval
 import com.karmakameleon.shared.domain.model.NsfwHistoryMode
 import com.karmakameleon.shared.domain.model.NsfwPreviewMode
-import com.karmakameleon.shared.testing.form
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -169,39 +167,26 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun blockedUsers_showAndUnblock() {
+    fun blockedUsers_showsHowManyAndOpensTheList() {
         logIn(BLOCKED_USERS)
-        showSettings()
+        var opened = 0
+        composeRule.setContent {
+            KarmaKameleonTheme(dynamicColor = false) {
+                ProvideUserBlocking { SettingsScreen(onBackClick = {}, onBlockedUsersClick = { opened++ }) }
+            }
+        }
 
-        scrollTo("u/troll").assertExists()
-        scrollTo("u/spammer")
-        composeRule.onAllNodesWithText("Unblock")[0].performClick()
-        composeRule.waitForIdle()
+        scrollTo("2 users blocked on Reddit").performClick()
 
-        val unblock = fakeReddit.reddit.requests.single { it.url.encodedPath == "/api/unfriend" }
-        assertEquals("troll", unblock.form()["name"])
-        assertNotInList("u/troll")
-        scrollTo("u/spammer").assertExists()
+        assertEquals(1, opened)
     }
 
     @Test
-    fun blockedUsers_none() {
-        logIn("""{"kind": "UserList", "data": {"children": []}}""")
-        showSettings()
-
-        scrollTo("No blocked users").assertExists()
-    }
-
-    @Test
-    fun blockedUsers_failedToLoad_canRetry() {
+    fun blockedUsers_failedToLoad() {
         logIn("", HttpStatusCode.ServiceUnavailable)
         showSettings()
 
-        scrollTo("Retry")
-        fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_USERS)
-        composeRule.onNodeWithText("Retry").performClick()
-
-        scrollTo("u/troll").assertExists()
+        scrollTo("Couldn't load blocked users").assertExists()
     }
 }
 

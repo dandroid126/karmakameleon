@@ -65,6 +65,7 @@ import org.koin.compose.koinInject
 fun SettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onBlockedUsersClick: () -> Unit = {},
     settingsRepository: SettingsRepository = koinInject(),
     readPostsRepository: ReadPostsRepository = koinInject(),
     backupRepository: BackupRepository = koinInject(),
@@ -73,10 +74,7 @@ fun SettingsScreen(
     val nsfwEnabled by settingsRepository.nsfwEnabled.collectAsState()
     val blockedSubreddits by settingsRepository.blockedSubreddits.collectAsState()
     val blockedUsers by blockedUsersRepository.blockedUsers.collectAsState()
-    val blocking = LocalUserBlocking.current
-    val accountName = blocking?.accountName
-    // Picks up blocks made elsewhere, like on Reddit's site, since the list loaded with the account.
-    LaunchedEffect(accountName) { blockedUsersRepository.refresh() }
+    val accountName = LocalUserBlocking.current?.accountName
     val context = LocalContext.current
     var showPurgeConfirmDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -124,8 +122,8 @@ fun SettingsScreen(
             spoilerSettings(settingsRepository)
             blockedSubredditSettings(blockedSubreddits, onUnblock = settingsRepository::removeBlockedSubreddit)
             item { SettingsDivider() }
-            if (blocking != null && accountName != null) {
-                redditAccountSettings(blockedUsers, onUnblock = blocking.unblock, onRetry = blockedUsersRepository::refresh)
+            if (accountName != null) {
+                redditAccountSettings(blockedUsers, onBlockedUsersClick)
                 item { SettingsDivider() }
             }
             backupSettings(backupFiles, backupController)

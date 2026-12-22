@@ -18,7 +18,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The users the account has blocked, while [isLoading] them, or why loading them failed in [error]. */
+/**
+ * The users the account has blocked, most recently blocked first, while [isLoading] them, or why loading them failed in
+ * [error].
+ */
 data class BlockedUsers(
     val users: List<BlockedUser> = emptyList(),
     val isLoading: Boolean = false,
@@ -67,7 +70,7 @@ class BlockedUsersRepository(
         load =
             scope.launch {
                 runSuspendCatching { redditApi.getBlockedUsers() }
-                    .onSuccess { users -> _blockedUsers.value = BlockedUsers(users) }
+                    .onSuccess { users -> _blockedUsers.value = BlockedUsers(newestFirst(users)) }
                     .onFailure { e ->
                         _blockedUsers.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load blocked users") }
                     }
@@ -77,7 +80,7 @@ class BlockedUsersRepository(
     /** Adds [username], whom Reddit has just blocked. */
     internal fun blocked(username: String) {
         if (_blockedUsers.value.isBlocked(username)) return
-        _blockedUsers.update { it.copy(users = it.users + BlockedUser(username)) }
+        _blockedUsers.update { it.copy(users = listOf(BlockedUser(username)) + it.users) }
         reloadIfLoading()
     }
 
@@ -86,6 +89,9 @@ class BlockedUsersRepository(
         _blockedUsers.update { state -> state.copy(users = state.users.filterNot { it.name.equals(username, ignoreCase = true) }) }
         reloadIfLoading()
     }
+
+    // Reddit says when each user was blocked, but not that its list is in any order. One without a date goes last.
+    private fun newestFirst(users: List<BlockedUser>): List<BlockedUser> = users.sortedByDescending { it.blockedAt ?: Long.MIN_VALUE }
 
     // A list Reddit sent before the change could leave it out, so ask again: Reddit has it now.
     private fun reloadIfLoading() {

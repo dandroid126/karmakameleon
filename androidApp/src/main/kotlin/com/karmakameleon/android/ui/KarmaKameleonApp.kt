@@ -62,6 +62,7 @@ import com.karmakameleon.android.ui.post.PostDetailScreen
 import com.karmakameleon.android.ui.profile.ProfileScreen
 import com.karmakameleon.android.ui.report.ProvideReporting
 import com.karmakameleon.android.ui.search.SearchScreen
+import com.karmakameleon.android.ui.settings.BlockedUsersScreen
 import com.karmakameleon.android.ui.settings.SettingsScreen
 import com.karmakameleon.android.ui.subreddit.SubredditListScreen
 import com.karmakameleon.android.ui.subreddit.SubredditScreen
@@ -128,6 +129,8 @@ sealed class DetailScreen(
     }
 
     data object Settings : DetailScreen("settings")
+
+    data object BlockedUsers : DetailScreen("settings/blocked-users")
 
     data object ImageViewer : DetailScreen("image/{url}") {
         fun createRoute(url: String) = "image/${encodeUrl(url)}"
@@ -502,7 +505,13 @@ private fun NavGraphBuilder.profileAndSettingsScreens(
         )
     }
     detailScreen(DetailScreen.Settings.route) {
-        SettingsScreen(onBackClick = { navController.popBackStack() })
+        SettingsScreen(
+            onBackClick = { navController.popBackStack() },
+            onBlockedUsersClick = { navController.navigate(DetailScreen.BlockedUsers.route) },
+        )
+    }
+    detailScreen(DetailScreen.BlockedUsers.route) {
+        BlockedUsersScreen(onBackClick = { navController.popBackStack() })
     }
 }
 
