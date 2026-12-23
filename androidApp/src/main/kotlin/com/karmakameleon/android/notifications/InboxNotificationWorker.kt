@@ -1,7 +1,8 @@
 package com.karmakameleon.android.notifications
 
+import android.Manifest
 import android.content.Context
-import androidx.core.content.edit
+import androidx.annotation.RequiresPermission
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -26,52 +27,18 @@ class InboxNotificationWorker(
     private val authManager: AuthManager by inject()
     private val settingsRepository: SettingsRepository by inject()
 
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     override suspend fun doWork(): Result {
         if (settingsRepository.notificationInterval.value == NotificationInterval.OFF) return Result.success()
         if (!authManager.isLoggedIn()) return Result.success()
 
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val knownIdsRaw = prefs.getString(KEY_KNOWN_IDS, null).orEmpty()
-        val isFirstRun = prefs.getBoolean(KEY_FIRST_RUN, true)
-
-        val knownIds =
-            if (knownIdsRaw.isEmpty()) {
-                emptySet()
-            } else {
-                knownIdsRaw.split(",").toSet()
-            }
-
-        val result = messageRepository.getInbox(InboxFilter.UNREAD)
-        val listing = result.getOrNull() ?: return Result.success()
-        val messages = listing.items
-
-        val allCurrentIds = messages.map { it.id }.toSet()
-        prefs.edit {
-            putString(KEY_KNOWN_IDS, allCurrentIds.joinToString(","))
-                .putBoolean(KEY_FIRST_RUN, false)
-        }
-
-        if (!isFirstRun) {
-            // One notification shows every unread message. A new message alerts. Otherwise one that's still showing
-            // only follows the messages read since, and goes away once none are unread.
-            when {
-                messages.any { it.id !in knownIds } -> {
-                    NotificationHelper.showNotifications(context, messages, listing.hasMore)
-                }
-
-                allCurrentIds != knownIds && NotificationHelper.isShowing(context) -> {
-                    NotificationHelper.showNotifications(context, messages, listing.hasMore, silent = true)
-                }
-            }
-        }
+        val unread = messageRepository.getInbox(InboxFilter.UNREAD).getOrNull() ?: return Result.success()
+        InboxNotifier.onUnreadLoaded(context, unread)
 
         return Result.success()
     }
 
     companion object {
-        private const val PREFS_NAME = "inbox_notification_prefs"
-        private const val KEY_KNOWN_IDS = "known_message_ids"
-        private const val KEY_FIRST_RUN = "first_run"
         const val WORK_NAME = "inbox_notification_worker"
 
         fun schedule(context: Context) {

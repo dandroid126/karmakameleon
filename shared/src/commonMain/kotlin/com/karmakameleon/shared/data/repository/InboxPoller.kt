@@ -2,6 +2,7 @@ package com.karmakameleon.shared.data.repository
 
 import com.karmakameleon.shared.data.api.AuthManager
 import com.karmakameleon.shared.domain.model.InboxFilter
+import com.karmakameleon.shared.domain.model.Listing
 import com.karmakameleon.shared.domain.model.Message
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,8 +23,10 @@ class InboxPoller(
 ) {
     private var pollingJob: Job? = null
 
-    private val _newMessages = MutableSharedFlow<List<Message>>(replay = 0)
-    val newMessages: SharedFlow<List<Message>> = _newMessages.asSharedFlow()
+    private val _newMessages = MutableSharedFlow<Listing<Message>>(replay = 0)
+
+    /** All the unread messages, each time a poll finds new ones among them. */
+    val newMessages: SharedFlow<Listing<Message>> = _newMessages.asSharedFlow()
 
     private var knownIds: Set<String> = emptySet()
     private var initialized = false
@@ -46,21 +49,17 @@ class InboxPoller(
 
     private suspend fun poll() {
         if (!authManager.isLoggedIn()) return
-        val messages =
-            messageRepository
-                .getInbox(InboxFilter.UNREAD)
-                .getOrNull()
-                ?.items ?: return
-        val currentIds = messages.map { it.id }.toSet()
+        val unread = messageRepository.getInbox(InboxFilter.UNREAD).getOrNull() ?: return
+        val currentIds = unread.items.map { it.id }.toSet()
         if (!initialized) {
             knownIds = currentIds
             initialized = true
             return
         }
-        val newMessages = messages.filter { it.id !in knownIds }
+        val hasNewMessages = (currentIds - knownIds).isNotEmpty()
         knownIds = currentIds
-        if (newMessages.isNotEmpty()) {
-            _newMessages.emit(newMessages)
+        if (hasNewMessages) {
+            _newMessages.emit(unread)
         }
     }
 

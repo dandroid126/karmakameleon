@@ -22,6 +22,7 @@ import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.postListing
 import com.karmakameleon.android.ui.components.FakeImagesRule
 import com.karmakameleon.android.ui.feed.FIRST_POST_TITLE
+import com.karmakameleon.android.ui.inbox.messageListing
 import com.karmakameleon.android.ui.post.FIRST_COMMENT
 import com.karmakameleon.android.ui.post.POST_TITLE
 import com.karmakameleon.android.ui.profile.OWN_USERNAME
@@ -212,6 +213,45 @@ class KarmaKameleonAppTest {
         assertEquals(DetailScreen.Inbox.route, route())
         assertEquals("UNREAD", argument("filter"))
         assertFalse(PendingNotificationAction.openInboxUnread.value)
+    }
+
+    private fun tapNotification() {
+        composeRule.runOnUiThread { PendingNotificationAction.triggerOpenInboxUnread() }
+        composeRule.waitForIdle()
+    }
+
+    // A saved inbox whose first message is [text], instead of FIRST_MESSAGE.
+    private fun inboxWith(text: String) = messageListing().replace("work well here", text)
+
+    // The inbox is already on Unread, so neither the route nor the filter changes (#239).
+    @Test
+    fun notificationReloadsTheUnreadInboxAlreadyShowing() {
+        showApp()
+        fakeReddit.reddit.respond("/message/unread", inboxWith("came first"))
+        tapNotification()
+        composeRule.onNodeWithText("came first", substring = true).assertExists()
+
+        fakeReddit.reddit.respond("/message/unread", inboxWith("came second"))
+        tapNotification()
+
+        composeRule.onNodeWithText("came second", substring = true).assertExists()
+        pressBack()
+        assertEquals("feed", route())
+    }
+
+    @Test
+    fun notificationSwitchesAnInboxItOpenedBackToUnread() {
+        showApp()
+        fakeReddit.reddit.respond("/message/unread", inboxWith("are unread"))
+        fakeReddit.reddit.respond("/message/inbox", inboxWith("are read"))
+        tapNotification()
+        composeRule.onNodeWithContentDescription("Filter").performClick()
+        composeRule.onNodeWithText("All").performClick()
+        composeRule.onNodeWithText("are read", substring = true).assertExists()
+
+        tapNotification()
+
+        composeRule.onNodeWithText("are unread", substring = true).assertExists()
     }
 
     @Test

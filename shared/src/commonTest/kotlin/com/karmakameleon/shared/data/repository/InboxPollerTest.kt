@@ -24,7 +24,7 @@ class InboxPollerTest {
     private fun TestScope.startPoller(): Pair<InboxPoller, List<List<String>>> {
         val poller = InboxPoller(MessageRepository(fakeApi), authManager, backgroundScope)
         val reported = mutableListOf<List<String>>()
-        backgroundScope.launch { poller.newMessages.collect { messages -> reported += messages.map { it.id } } }
+        backgroundScope.launch { poller.newMessages.collect { unread -> reported += unread.items.map { it.id } } }
         runCurrent()
         poller.start(INTERVAL_SECONDS)
         runCurrent()
@@ -41,7 +41,7 @@ class InboxPollerTest {
     }
 
     @Test
-    fun reportsOnlyMessagesThatArriveAfterTheFirstPoll() =
+    fun reportsTheUnreadMessagesWhenNewOnesArriveAfterTheFirstPoll() =
         runTest {
             unread(createTestMessage(id = "old"))
             val (_, reported) = startPoller()
@@ -52,7 +52,7 @@ class InboxPollerTest {
             unread(createTestMessage(id = "new3"))
             nextPoll()
 
-            assertEquals(listOf(listOf("new1", "new2"), listOf("new3")), reported)
+            assertEquals(listOf(listOf("old", "new1", "new2"), listOf("new3")), reported)
         }
 
     @Test
@@ -97,7 +97,7 @@ class InboxPollerTest {
             unread(createTestMessage(id = "m1"), createTestMessage(id = "m2"))
             nextPoll()
 
-            assertEquals(listOf(listOf("m2")), reported)
+            assertEquals(listOf(listOf("m1", "m2")), reported)
         }
 
     @Test
