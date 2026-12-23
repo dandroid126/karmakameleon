@@ -9,6 +9,7 @@ import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.TimeFilter
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,6 +59,9 @@ class PostList internal constructor(
     // The posts as loaded, hidden ones included, so a hide that Reddit refuses can bring its post back.
     private var loadedPosts: List<Post> = emptyList()
 
+    // Loads the previews of each page of the list, while they're loading.
+    private val previewJobs = mutableListOf<Job>()
+
     init {
         actionRepository.changes
             .onEach { _state.update { state -> state.copy(posts = shownPosts()) } }
@@ -75,6 +79,7 @@ class PostList internal constructor(
             _state.update { it.copy(isLoading = !forceRefresh, isRefreshing = forceRefresh, error = null) }
             fetchPage(_state.value, after = null).fold(
                 onSuccess = { listing ->
+                    cancelPreviews()
                     loadedPosts = listing.items
                     _state.update {
                         it.copy(
@@ -86,7 +91,7 @@ class PostList internal constructor(
                             itemsId = it.itemsId + 1,
                         )
                     }
-                    enrich(listing.items)
+                    loadPreviews(listing.items)
                 },
                 onFailure = { error ->
                     _state.update {
@@ -114,7 +119,7 @@ class PostList internal constructor(
                             isLoadingMore = false,
                         )
                     }
-                    enrich(listing.items)
+                    loadPreviews(listing.items)
                 },
                 onFailure = { _ -> _state.update { it.copy(isLoadingMore = false) } },
             )
@@ -123,6 +128,7 @@ class PostList internal constructor(
 
     /** Clears the list and loads it again, for when the subreddit it shows has changed. */
     fun reload() {
+        cancelPreviews()
         loadedPosts = emptyList()
         _state.update { it.copy(posts = emptyList(), after = null) }
         load()
@@ -170,11 +176,21 @@ class PostList internal constructor(
             }
 
     // Fills in the posts whose subreddit leaves out their previews.
-    private suspend fun enrich(posts: List<Post>) {
-        postRepository.loadHiddenPreviews(posts).collect { loaded ->
-            val loadedById = loaded.associateBy { it.id }
-            updatePosts { current -> current.map { post -> loadedById[post.id]?.let { post.withPreviewDataOf(it) } ?: post } }
-        }
+    private fun loadPreviews(posts: List<Post>) {
+        previewJobs +=
+            scope.launch {
+                postRepository.loadHiddenPreviews(posts).collect { loaded ->
+                    val loadedById = loaded.associateBy { it.id }
+                    updatePosts { current -> current.map { post -> loadedById[post.id]?.let { post.withPreviewDataOf(it) } ?: post } }
+                }
+            }
+    }
+
+    // A page's previews can take a request per post, so they stop loading when the list is replaced. Otherwise a refresh
+    // would request the same posts twice, and a new sort would leave posts loading that aren't listed any more.
+    private fun cancelPreviews() {
+        previewJobs.forEach { it.cancel() }
+        previewJobs.clear()
     }
 
     // Changes the loaded posts and shows them.
