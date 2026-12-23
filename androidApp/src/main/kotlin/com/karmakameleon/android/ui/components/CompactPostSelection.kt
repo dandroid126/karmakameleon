@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 /**
  * Tracks which post in a compact feed is highlighted and whether its control bar is open.
  * Tapping a post highlights and expands it; tapping it again collapses it but keeps the highlight.
+ * Opening a post highlights it without expanding it, so it's easy to find when coming back to the feed.
  */
 @Stable
 class CompactPostSelection(
@@ -33,6 +34,12 @@ class CompactPostSelection(
             selectedPostId = postId
             expanded = true
         }
+    }
+
+    /** Highlights the post with its control bar closed. Any other post loses its highlight and closes. */
+    fun selectCollapsed(postId: String) {
+        selectedPostId = postId
+        expanded = false
     }
 
     companion object {

@@ -77,8 +77,8 @@ private const val THUMBNAIL_SOURCE_MIN_WIDTH = 216
 
 /**
  * Compact feed variant of [PostCard]. Tapping the card toggles a control bar instead of opening
- * the post; tapping the thumbnail opens the post. The highlight stays on the last tapped post
- * after its controls are collapsed.
+ * the post; tapping the thumbnail opens the post. The highlight stays on the last tapped post,
+ * whether its controls were collapsed or it was opened from its thumbnail.
  */
 @Composable
 fun CompactPostCard(
