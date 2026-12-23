@@ -108,6 +108,22 @@ class InboxNotificationWorkerTest {
         assertTrue(notifications.isEmpty())
     }
 
+    // Only the newest unread messages are loaded, so reading one brings an older one onto the page.
+    @Test
+    fun olderUnreadMessageMovingOntoThePageDoesNotNotify() {
+        dependencies.redditApi.hasMoreUnread = true
+        dependencies.redditApi.unreadMessages = listOf(testMessage("c", createdUtc = 300), testMessage("b", createdUtc = 200))
+        runWorker()
+
+        dependencies.redditApi.unreadMessages = listOf(testMessage("b", createdUtc = 200), testMessage("a", createdUtc = 100))
+        runWorker()
+        assertTrue(notifications.isEmpty())
+
+        dependencies.redditApi.unreadMessages = listOf(testMessage("d", createdUtc = 400), testMessage("b", createdUtc = 200))
+        runWorker()
+        assertEquals("2+ new inbox messages", notification.title)
+    }
+
     @Test
     fun runWithNoNewMessagesDoesNotNotify() {
         dependencies.redditApi.unreadMessages = listOf(testMessage("a"))

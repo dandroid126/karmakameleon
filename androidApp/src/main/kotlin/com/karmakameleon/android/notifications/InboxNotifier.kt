@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import androidx.annotation.RequiresPermission
 import androidx.core.content.edit
+import com.karmakameleon.shared.data.repository.SeenUnread
 import com.karmakameleon.shared.domain.model.Listing
 import com.karmakameleon.shared.domain.model.Message
 
@@ -16,6 +17,7 @@ import com.karmakameleon.shared.domain.model.Message
 object InboxNotifier {
     private const val PREFS_NAME = "inbox_notification_prefs"
     private const val KEY_KNOWN_IDS = "known_message_ids"
+    private const val KEY_KNOWN_BACK_TO = "known_back_to"
     private const val KEY_FIRST_RUN = "first_run"
 
     /**
@@ -32,22 +34,27 @@ object InboxNotifier {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val isFirstRun = prefs.getBoolean(KEY_FIRST_RUN, true)
         val knownIdsRaw = prefs.getString(KEY_KNOWN_IDS, null).orEmpty()
-        val knownIds = if (knownIdsRaw.isEmpty()) emptySet() else knownIdsRaw.split(",").toSet()
-        val currentIds = unread.items.map { it.id }.toSet()
+        val seen =
+            SeenUnread(
+                ids = if (knownIdsRaw.isEmpty()) emptySet() else knownIdsRaw.split(",").toSet(),
+                backTo = if (prefs.contains(KEY_KNOWN_BACK_TO)) prefs.getLong(KEY_KNOWN_BACK_TO, 0) else null,
+            )
+        val current = SeenUnread(unread)
         prefs.edit {
-            putString(KEY_KNOWN_IDS, currentIds.joinToString(","))
-                .putBoolean(KEY_FIRST_RUN, false)
+            putString(KEY_KNOWN_IDS, current.ids.joinToString(","))
+            putBoolean(KEY_FIRST_RUN, false)
+            current.backTo?.let { putLong(KEY_KNOWN_BACK_TO, it) } ?: remove(KEY_KNOWN_BACK_TO)
         }
         if (isFirstRun && !hasNewMessages) return
 
         // One notification shows every unread message. A new message alerts. Otherwise one that's still showing
         // only follows the messages read since, and goes away once none are unread.
         when {
-            (currentIds - knownIds).isNotEmpty() -> {
+            seen.hasNewIn(unread) -> {
                 NotificationHelper.showNotifications(context, unread.items, unread.hasMore)
             }
 
-            currentIds != knownIds && NotificationHelper.isShowing(context) -> {
+            current.ids != seen.ids && NotificationHelper.isShowing(context) -> {
                 NotificationHelper.showNotifications(context, unread.items, unread.hasMore, silent = true)
             }
         }

@@ -28,8 +28,8 @@ class InboxPoller(
     /** All the unread messages, each time a poll finds new ones among them. */
     val newMessages: SharedFlow<Listing<Message>> = _newMessages.asSharedFlow()
 
-    private var knownIds: Set<String> = emptySet()
-    private var initialized = false
+    // Null until the first poll, which only learns what's already there.
+    private var seen: SeenUnread? = null
 
     fun start(intervalSeconds: Long = FOREGROUND_INTERVAL_SECONDS) {
         pollingJob?.cancel()
@@ -50,14 +50,8 @@ class InboxPoller(
     private suspend fun poll() {
         if (!authManager.isLoggedIn()) return
         val unread = messageRepository.getInbox(InboxFilter.UNREAD).getOrNull() ?: return
-        val currentIds = unread.items.map { it.id }.toSet()
-        if (!initialized) {
-            knownIds = currentIds
-            initialized = true
-            return
-        }
-        val hasNewMessages = (currentIds - knownIds).isNotEmpty()
-        knownIds = currentIds
+        val hasNewMessages = seen?.hasNewIn(unread) == true
+        seen = SeenUnread(unread)
         if (hasNewMessages) {
             _newMessages.emit(unread)
         }
