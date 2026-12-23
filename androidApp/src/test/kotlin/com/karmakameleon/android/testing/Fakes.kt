@@ -43,6 +43,9 @@ class FakeRedditApi(
 ) : RedditApi(offlineClient(), authManager, createShareLinkClient = ::offlineClient) {
     // Null makes the request fail, like it would without a network.
     var unreadMessages: List<Message>? = emptyList()
+
+    // Whether Reddit has more unread messages than those, on a next page.
+    var hasMoreUnread = false
     val requestedFilters = mutableListOf<InboxFilter>()
 
     // Each vote as "<thing ID> <direction>".
@@ -55,7 +58,7 @@ class FakeRedditApi(
     ): Listing<Message> {
         requestedFilters += filter
         val messages = unreadMessages ?: throw IOException("offline")
-        return Listing(items = messages, after = null, before = null, dist = messages.size)
+        return Listing(items = messages, after = if (hasMoreUnread) messages.last().name else null, before = null, dist = messages.size)
     }
 
     override suspend fun vote(
@@ -72,6 +75,7 @@ fun testMessage(
     type: MessageType = MessageType.PRIVATE_MESSAGE,
     author: String? = "sender",
     body: String = "Message body",
+    createdUtc: Long = 1_700_000_000L,
 ) = Message(
     id = id,
     name = "t4_$id",
@@ -80,8 +84,8 @@ fun testMessage(
     subject = "Subject",
     body = body,
     bodyHtml = "<p>$body</p>",
-    created = 1_700_000_000L,
-    createdUtc = 1_700_000_000L,
+    created = createdUtc,
+    createdUtc = createdUtc,
     isNew = true,
     wasComment = type != MessageType.PRIVATE_MESSAGE,
     context = null,

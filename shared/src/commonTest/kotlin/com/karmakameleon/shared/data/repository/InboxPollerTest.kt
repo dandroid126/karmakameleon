@@ -69,6 +69,23 @@ class InboxPollerTest {
             assertEquals(listOf(listOf("m1")), reported)
         }
 
+    // A new message pushes the oldest one off the page, and reading the new one brings it back.
+    @Test
+    fun anOlderMessageMovingOntoThePageIsNotReported() =
+        runTest {
+            val page = listOf(createTestMessage(id = "b", createdUtc = 200), createTestMessage(id = "a", createdUtc = 100))
+            fakeApi.inboxResult = createTestListing(items = page)
+            val (_, reported) = startPoller()
+
+            val withNew = listOf(createTestMessage(id = "c", createdUtc = 300), createTestMessage(id = "b", createdUtc = 200))
+            fakeApi.inboxResult = createTestListing(items = withNew, after = "t4_b")
+            nextPoll()
+            fakeApi.inboxResult = createTestListing(items = page)
+            nextPoll()
+
+            assertEquals(listOf(listOf("c", "b")), reported)
+        }
+
     @Test
     fun aFailedPollIsSkipped() =
         runTest {
