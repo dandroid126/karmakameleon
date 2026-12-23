@@ -24,7 +24,13 @@ fun PostListItem(
             isExpanded = compactSelection.isExpanded(post.id),
             isHighlighted = compactSelection.isHighlighted(post.id),
             onToggleExpansion = { compactSelection.toggle(post.id) },
-            actions = actions,
+            actions =
+                actions.copy(
+                    onClick = {
+                        compactSelection.selectCollapsed(post.id)
+                        actions.onClick()
+                    },
+                ),
             isLoggedIn = isLoggedIn,
             modifier = modifier,
             isRead = isRead,

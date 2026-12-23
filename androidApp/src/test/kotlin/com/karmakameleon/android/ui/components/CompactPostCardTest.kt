@@ -1,10 +1,12 @@
 package com.karmakameleon.android.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -163,6 +165,45 @@ class CompactPostCardTest {
         selection.toggle("b")
         assertFalse(selection.isHighlighted("a"))
         assertTrue(selection.isExpanded("b"))
+    }
+
+    @Test
+    fun tappingThumbnailHighlightsPostWithoutExpandingIt() {
+        val selection = CompactPostSelection()
+        val first = testPost().copy(id = "a", title = "First")
+        val second = testPost().copy(id = "b", title = "Second")
+        composeRule.setContent {
+            KarmaKameleonTheme(dynamicColor = false) {
+                Column {
+                    listOf(first, second).forEach { post ->
+                        PostListItem(
+                            post = post,
+                            compact = true,
+                            compactSelection = selection,
+                            actions = recorded.actions,
+                            isLoggedIn = true,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Another post's thumbnail moves the highlight to that post and collapses the expanded one.
+        composeRule.onNodeWithText("First").performClick()
+        composeRule.onNodeWithContentDescription("Share").assertExists()
+        composeRule.onAllNodesWithContentDescription("Open post")[1].performClick()
+        assertFalse(selection.isHighlighted("a"))
+        assertTrue(selection.isHighlighted("b"))
+        composeRule.onNodeWithContentDescription("Share").assertDoesNotExist()
+
+        // An expanded post's own thumbnail collapses it but keeps the highlight.
+        composeRule.onNodeWithText("Second").performClick()
+        composeRule.onNodeWithContentDescription("Share").assertExists()
+        composeRule.onAllNodesWithContentDescription("Open post")[1].performClick()
+        assertTrue(selection.isHighlighted("b"))
+        composeRule.onNodeWithContentDescription("Share").assertDoesNotExist()
+
+        assertCalls("open", "open")
     }
 
     @Test
