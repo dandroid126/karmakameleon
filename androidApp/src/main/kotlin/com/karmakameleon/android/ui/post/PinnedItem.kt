@@ -75,6 +75,15 @@ internal class PinnedItem(
         }
     }
 
+    /** Puts the item with [key], at [index] in the list, at the top without sliding, and pins it there. */
+    fun jumpTo(
+        key: Any,
+        index: Int,
+    ) {
+        slide?.cancel()
+        moveTo(key, index, offset = 0)
+    }
+
     // A negative offset starts the item that far down the list, with the items above it laid out above it.
     private fun moveTo(
         key: Any,

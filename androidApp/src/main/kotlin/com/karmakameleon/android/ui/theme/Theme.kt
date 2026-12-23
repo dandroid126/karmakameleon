@@ -136,13 +136,14 @@ fun postFlairColors(): PostFlairColors = PostFlairColorValues
 data class CommentColors(
     val depthColors: List<Color>,
     val selectedBackground: Color,
+    val linkedBackground: Color, // the comment a link points to
     val submitterColor: Color,
     val moderatorColor: Color,
     val adminColor: Color,
     val ownCommentColor: Color,
 )
 
-private val CommentColorValues =
+private val LightCommentColors =
     CommentColors(
         depthColors =
             listOf(
@@ -154,13 +155,18 @@ private val CommentColorValues =
                 Color(0xFFFF66AC),
             ),
         selectedBackground = Color(0xFF0079D3).copy(alpha = 0.08f),
+        linkedBackground = Color(0xFFFFF6C8),
         submitterColor = Color(0xFF0079D3),
         moderatorColor = Color(0xFF46A508),
         adminColor = Color(0xFFFF4500),
         ownCommentColor = Color(0xFFFF0000),
     )
 
-fun commentColors(): CommentColors = CommentColorValues
+private val DarkCommentColors = LightCommentColors.copy(linkedBackground = Color(0xFF3D3820))
+
+@Composable
+@ReadOnlyComposable
+fun commentColors(darkTheme: Boolean = isDarkTheme()): CommentColors = if (darkTheme) DarkCommentColors else LightCommentColors
 
 data class MessageColors(
     val selectedBackground: Color,

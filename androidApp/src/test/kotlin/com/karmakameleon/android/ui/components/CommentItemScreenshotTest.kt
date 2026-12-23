@@ -28,6 +28,7 @@ class CommentItemScreenshotTest {
         comment: Comment,
         isSelected: Boolean = false,
         isHidden: Boolean = false,
+        isLinked: Boolean = false,
         isLoggedIn: Boolean = true,
         darkTheme: Boolean = false,
         showSubreddit: Boolean = false,
@@ -46,6 +47,7 @@ class CommentItemScreenshotTest {
                             isLoggedIn = isLoggedIn,
                             loggedInUsername = "me",
                             showSubreddit = showSubreddit,
+                            isLinked = isLinked,
                         )
                     }
                 }
@@ -63,6 +65,12 @@ class CommentItemScreenshotTest {
 
     @Test
     fun selected() = capture("comment_selected", testComment().copy(likes = false), isSelected = true)
+
+    @Test
+    fun selectedLinked() = capture("comment_selected_linked", testComment(), isSelected = true, isLinked = true)
+
+    @Test
+    fun selectedLinkedDark() = capture("comment_selected_linked_dark", testComment(), isSelected = true, isLinked = true, darkTheme = true)
 
     @Test
     fun selectedReply() = capture("comment_selected_reply", testComment().copy(depth = 2, parentId = "t1_parent"), isSelected = true)

@@ -110,6 +110,8 @@ fun PostDetailScreen(
     modifier: Modifier = Modifier,
     commentId: String? = null,
     commentContext: Int? = null,
+    // The comment a link pointed to, which is marked. The post with all its comments has one when opened from its thread.
+    linkedCommentId: String? = commentId,
     onGoToCommentNav: (commentId: String) -> Unit = {},
     // Opens the post with all its comments, from a single thread. It's a screen of its own, so back returns to the thread.
     onViewAllComments: () -> Unit = {},
@@ -149,6 +151,7 @@ fun PostDetailScreen(
                     commentState = commentState,
                     flattenedComments = rememberFlattenedComments(viewModel.commentViewModel, commentState),
                     renderInlineImages = inlineImagesEnabled,
+                    linkedCommentId = linkedCommentId,
                 ),
             padding = padding,
             screen = screen,
@@ -282,7 +285,7 @@ private fun PostDetailViewModel.threadComments(
                 targetCommentId = targetId,
                 previousSelectedId = commentViewModel.uiState.value.selectedCommentId,
                 select = commentViewModel::selectComment,
-                flattenedComments = commentViewModel::getFlattenedComments,
+                indexInList = { commentViewModel.getFlattenedComments().listIndexOf(it, isSingleThread) },
                 pin = screen.pinnedComment,
             )
         }
@@ -505,7 +508,7 @@ private suspend fun LazyListState.scrollToSelectedComment(
     targetCommentId: String,
     previousSelectedId: String?,
     select: (String) -> Unit,
-    flattenedComments: () -> List<FlatCommentItem>,
+    indexInList: (commentId: String) -> Int?,
     pin: PinnedItem,
 ) {
     val goal = previousSelectedId?.let { id -> layoutInfo.visibleItemsInfo.find { it.key == id }?.offset } ?: 0
@@ -513,13 +516,7 @@ private suspend fun LazyListState.scrollToSelectedComment(
     snapshotFlow { layoutInfo }.drop(1).first()
 
     val target = layoutInfo.visibleItemsInfo.find { it.key == targetCommentId }
-    val index =
-        target?.index
-            ?: flattenedComments()
-                .indexOfFirst { it is FlatCommentItem.CommentEntry && it.comment.id == targetCommentId }
-                .takeIf { it >= 0 }
-                ?.plus(COMMENTS_FIRST_INDEX)
-            ?: return
+    val index = target?.index ?: indexInList(targetCommentId) ?: return
     val isBelow = index > (layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0)
     val screenHeight = layoutInfo.viewportSize.height
     val start = target?.offset ?: if (isBelow) goal + screenHeight else goal - screenHeight
@@ -542,12 +539,23 @@ private fun rememberFlattenedComments(
 // The post header and the divider come before the comments in the list.
 private const val COMMENTS_FIRST_INDEX = 2
 
+// Where the comment is in the screen's list, or null when it isn't loaded. In a single thread, "View all comments" is
+// above the comments too.
+private fun List<FlatCommentItem>.listIndexOf(
+    commentId: String,
+    isSingleThread: Boolean,
+): Int? {
+    val firstIndex = if (isSingleThread) COMMENTS_FIRST_INDEX + 1 else COMMENTS_FIRST_INDEX
+    return indexOfFirst { it is FlatCommentItem.CommentEntry && it.comment.id == commentId }.takeIf { it >= 0 }?.plus(firstIndex)
+}
+
 // What the post and its comments show.
 private class ThreadContent(
     val uiState: PostDetailUiState,
     val commentState: CommentUiState,
     val flattenedComments: List<FlatCommentItem>,
     val renderInlineImages: Boolean,
+    val linkedCommentId: String?,
 )
 
 private fun PostDetailViewModel.listActions(onViewAllComments: () -> Unit) =
@@ -614,6 +622,7 @@ private fun PostDetailBody(
                 post != null -> {
                     LaunchedEffect(screen.pinnedComment) { screen.pinnedComment.followList() }
                     KeepPlaceOnRemoval(screen.listState, content.flattenedComments) { it.listKey() }
+                    ScrollToLinkedComment(content, screen)
                     LazyColumn(state = screen.listState, modifier = Modifier.fillMaxSize()) {
                         item {
                             PostHeader(
@@ -631,6 +640,25 @@ private fun PostDetailBody(
                 }
             }
         }
+    }
+}
+
+// Starts the list of all comments at the linked one, once: not again after a reload, or when coming back to the screen.
+// Where the linked comment isn't loaded yet, under a "load more" row, or the user has already scrolled, it stays put.
+@Composable
+private fun ScrollToLinkedComment(
+    content: ThreadContent,
+    screen: PostDetailScreenState,
+) {
+    var isDone by rememberSaveable { mutableStateOf(false) }
+    val comments = content.flattenedComments
+    val showsAllComments = content.uiState.focusedCommentId == null
+    LaunchedEffect(comments, showsAllComments) {
+        if (isDone || !showsAllComments || comments.isEmpty()) return@LaunchedEffect
+        isDone = true
+        val linkedId = content.linkedCommentId ?: return@LaunchedEffect
+        val index = comments.listIndexOf(linkedId, isSingleThread = false) ?: return@LaunchedEffect
+        if (!screen.listState.canScrollBackward) screen.pinnedComment.jumpTo(key = linkedId, index = index)
     }
 }
 
@@ -671,21 +699,13 @@ private fun LazyListScope.commentItems(
     ) { item ->
         when (item) {
             is FlatCommentItem.CommentEntry -> {
-                if (item.isBlocked) {
-                    BlockedCommentPlaceholder(depth = item.comment.depth, onShow = { listActions.onShowBlockedComment(item.comment.id) })
-                } else {
-                    ThreadComment(
-                        comment = item.comment,
-                        isSelected = commentState.selectedCommentId == item.comment.id,
-                        isHidden = item.comment.id in commentState.hiddenCommentIds,
-                        isSingleThread = uiState.focusedCommentId != null,
-                        isLoggedIn = uiState.isLoggedIn,
-                        loggedInUsername = uiState.loggedInUsername,
-                        threadComments = threadComments,
-                        screen = screen,
-                        renderInlineImages = content.renderInlineImages,
-                    )
-                }
+                ThreadComment(
+                    entry = item,
+                    content = content,
+                    screen = screen,
+                    threadComments = threadComments,
+                    onShowBlockedComment = listActions.onShowBlockedComment,
+                )
             }
 
             is FlatCommentItem.MoreEntry -> {
@@ -702,29 +722,33 @@ private fun LazyListScope.commentItems(
     }
 }
 
+// A comment, or the placeholder that stands in for a blocked user's.
 @Composable
 private fun ThreadComment(
-    comment: Comment,
-    isSelected: Boolean,
-    isHidden: Boolean,
-    isSingleThread: Boolean,
-    isLoggedIn: Boolean,
-    loggedInUsername: String?,
-    threadComments: ThreadComments,
+    entry: FlatCommentItem.CommentEntry,
+    content: ThreadContent,
     screen: PostDetailScreenState,
-    renderInlineImages: Boolean,
+    threadComments: ThreadComments,
+    onShowBlockedComment: (commentId: String) -> Unit,
 ) {
-    CommentItem(
-        comment = comment,
-        isSelected = isSelected,
-        isHidden = isHidden,
-        actions = threadComments.actionsFor(comment),
-        isLoggedIn = isLoggedIn,
-        loggedInUsername = loggedInUsername,
-        selectionVersion = screen.selection.version,
-        renderInlineImages = renderInlineImages,
-        isSingleThreadMode = isSingleThread,
-    )
+    val comment = entry.comment
+    val isLinked = comment.id == content.linkedCommentId
+    if (entry.isBlocked) {
+        BlockedCommentPlaceholder(depth = comment.depth, onShow = { onShowBlockedComment(comment.id) }, isLinked = isLinked)
+    } else {
+        CommentItem(
+            comment = comment,
+            isSelected = content.commentState.selectedCommentId == comment.id,
+            isHidden = comment.id in content.commentState.hiddenCommentIds,
+            actions = threadComments.actionsFor(comment),
+            isLoggedIn = content.uiState.isLoggedIn,
+            loggedInUsername = content.uiState.loggedInUsername,
+            selectionVersion = screen.selection.version,
+            renderInlineImages = content.renderInlineImages,
+            isSingleThreadMode = content.uiState.focusedCommentId != null,
+            isLinked = isLinked,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

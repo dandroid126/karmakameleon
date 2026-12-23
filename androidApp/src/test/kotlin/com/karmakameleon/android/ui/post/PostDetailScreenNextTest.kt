@@ -1,9 +1,13 @@
 package com.karmakameleon.android.ui.post
 
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
@@ -53,6 +57,7 @@ class PostDetailScreenNextTest {
             id: String,
             parentId: String,
             body: String,
+            depth: Int,
             replies: List<JsonElement>,
         ): JsonObject {
             val repliesListing =
@@ -68,6 +73,7 @@ class PostDetailScreenNextTest {
                         "name" to JsonPrimitive("t1_$id"),
                         "parent_id" to JsonPrimitive(parentId),
                         "body" to JsonPrimitive(body),
+                        "depth" to JsonPrimitive(depth),
                         "replies" to repliesListing,
                     )
             return JsonObject(template + ("data" to JsonObject(data)))
@@ -76,17 +82,19 @@ class PostDetailScreenNextTest {
         fun replies(
             parentId: String,
             count: Int,
+            depth: Int = 1,
         ): List<JsonElement> =
             if (count == 0) {
                 emptyList()
             } else {
                 val id = parentId + "r"
-                listOf(comment(id, "t1_$parentId", "A reply long enough to wrap onto a second line of the screen", replies(id, count - 1)))
+                val body = "A reply long enough to wrap onto a second line of the screen"
+                listOf(comment(id, "t1_$parentId", body, depth, replies(id, count - 1, depth + 1)))
             }
 
         val roots =
             (1..ROOTS).map { n ->
-                comment("root$n", "t3_1xawzaz", "Root $n", replies("root$n", if (n == ROOTS) LAST_REPLIES else REPLIES))
+                comment("root$n", "t3_1xawzaz", "Root $n", depth = 0, replies("root$n", if (n == ROOTS) LAST_REPLIES else REPLIES))
             }
         val newComments = JsonObject(comments + ("data" to JsonObject(commentsData + ("children" to JsonArray(roots)))))
         return JsonArray(listOf(root[0], newComments)).toString()
@@ -109,6 +117,25 @@ class PostDetailScreenNextTest {
                 composeRule.onNodeWithText("Root $it").assertExists()
                 nextTop()
             }
+    }
+
+    // Up to a root off screen above, in a single thread, where "View all comments" is above the comments too.
+    @Test
+    fun rootInASingleThreadPutsTheRootWhereTheReplyWas() {
+        fakeReddit.reddit.respond("$POST_PATH/comment/root1", thread(postListing("post_with_comments.json")))
+        composeRule.setContent {
+            KarmaKameleonTheme(dynamicColor = false) {
+                PostDetailScreen(subreddit = "nba", postId = "1xawzaz", commentId = "root1", onBackClick = {})
+            }
+        }
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Root 2"))
+        composeRule.onAllNodesWithText("A reply", substring = true)[1].performClick()
+        composeRule.onNodeWithText("Root 1").assertDoesNotExist()
+        val replyTop = composeRule.onNodeWithText("Root").getBoundsInRoot().top
+
+        composeRule.onNodeWithText("Root").performClick()
+
+        assertEquals(replyTop, nextTop())
     }
 
     @Test
