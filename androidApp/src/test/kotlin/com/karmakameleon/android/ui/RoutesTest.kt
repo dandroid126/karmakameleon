@@ -19,6 +19,12 @@ class RoutesTest {
     }
 
     @Test
+    fun allCommentsRouteAddsTheLinkedComment() {
+        assertEquals("post/Kotlin/abc?linkedCommentId=def", DetailScreen.PostDetail.createAllCommentsRoute("Kotlin", "abc", "def"))
+        assertEquals("post/Kotlin/abc", DetailScreen.PostDetail.createAllCommentsRoute("Kotlin", "abc", linkedCommentId = null))
+    }
+
+    @Test
     fun inboxRouteNamesTheFilter() {
         assertEquals("inbox", DetailScreen.Inbox.createRoute())
         assertEquals("inbox?filter=UNREAD", DetailScreen.Inbox.createRoute(InboxFilter.UNREAD))

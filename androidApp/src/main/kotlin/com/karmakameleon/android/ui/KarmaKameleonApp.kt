@@ -98,7 +98,9 @@ sealed class DetailScreen(
         fun createRoute(subredditName: String) = "subreddit/$subredditName"
     }
 
-    data object PostDetail : DetailScreen("post/{subreddit}/{postId}?commentId={commentId}&context={context}") {
+    data object PostDetail : DetailScreen(
+        "post/{subreddit}/{postId}?commentId={commentId}&context={context}&linkedCommentId={linkedCommentId}",
+    ) {
         fun createRoute(
             subreddit: String,
             postId: String,
@@ -111,6 +113,16 @@ sealed class DetailScreen(
             }
             val comment = "$base?commentId=$commentId"
             return if (context != null) "$comment&context=$context" else comment
+        }
+
+        // The post with all its comments, where linkedCommentId is still marked as the one the user followed a link to.
+        fun createAllCommentsRoute(
+            subreddit: String,
+            postId: String,
+            linkedCommentId: String?,
+        ): String {
+            val base = createRoute(subreddit, postId)
+            return if (linkedCommentId != null) "$base?linkedCommentId=$linkedCommentId" else base
         }
     }
 
@@ -540,18 +552,27 @@ private fun NavGraphBuilder.contentScreens(navController: NavController) {
                     type = NavType.IntType
                     defaultValue = 0
                 },
+                navArgument("linkedCommentId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
             ),
     ) { backStackEntry ->
         val subreddit = backStackEntry.stringArgument("subreddit")
         val postId = backStackEntry.stringArgument("postId")
+        val commentId = backStackEntry.arguments?.getString("commentId")
         PostDetailScreen(
             subreddit = subreddit,
             postId = postId,
-            commentId = backStackEntry.arguments?.getString("commentId"),
+            commentId = commentId,
             commentContext = backStackEntry.arguments?.getInt("context"),
+            linkedCommentId = commentId ?: backStackEntry.arguments?.getString("linkedCommentId"),
             onBackClick = { navController.popBackStack() },
             onGoToCommentNav = { targetCommentId -> navController.openComment(subreddit, postId, targetCommentId) },
-            onViewAllComments = { navController.openPost(subreddit, postId) },
+            onViewAllComments = {
+                navController.navigate(DetailScreen.PostDetail.createAllCommentsRoute(subreddit, postId, linkedCommentId = commentId))
+            },
         )
     }
     detailScreen(DetailScreen.WebBrowser.route, listOf(navArgument("url") { type = NavType.StringType })) { backStackEntry ->

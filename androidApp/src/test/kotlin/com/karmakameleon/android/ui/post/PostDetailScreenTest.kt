@@ -1,5 +1,6 @@
 package com.karmakameleon.android.ui.post
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -69,6 +70,7 @@ class PostDetailScreenTest {
         commentId: String? = null,
         selfText: String = "",
         nsfwAndSpoiler: Boolean = false,
+        linkedCommentId: String? = commentId,
         thread: (String) -> String = { it },
     ) {
         fakeReddit.loggedIn = loggedIn
@@ -88,6 +90,7 @@ class PostDetailScreenTest {
                     subreddit = "nba",
                     postId = "1xawzaz",
                     commentId = commentId,
+                    linkedCommentId = linkedCommentId,
                     onBackClick = { calls += "back" },
                     onViewAllComments = { calls += "all comments" },
                 )
@@ -274,6 +277,28 @@ class PostDetailScreenTest {
         showPost()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("View all comments").assertDoesNotExist()
+    }
+
+    // From a link's thread, "View all comments" opens the list at the linked comment, but only the first time it loads.
+    @Test
+    fun allCommentsStartAtTheLinkedComment() {
+        showPost(linkedCommentId = "phx1t23", thread = ::ownLongFirstComment)
+        composeRule.waitForIdle()
+        composeRule.assertTopIsInList(composeRule.onNodeWithText(SECOND_COMMENT, substring = true))
+
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(POST_TITLE))
+        composeRule.onNodeWithContentDescription("Sort comments").performScrollTo().performClick()
+        composeRule.onNodeWithText("New").performClick()
+        composeRule.waitForIdle()
+        assertEquals("new", requests(POST_PATH).last().query()["sort"])
+        composeRule.onNodeWithText(SECOND_COMMENT, substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun allCommentsStartAtThePostWhenTheLinkedCommentIsNotLoaded() {
+        showPost(linkedCommentId = "phxe3ej")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(POST_TITLE).assertIsDisplayed()
     }
 
     @Test

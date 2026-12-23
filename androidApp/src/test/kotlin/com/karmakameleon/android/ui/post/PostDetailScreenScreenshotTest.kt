@@ -48,6 +48,39 @@ class PostDetailScreenScreenshotTest {
         }
     }
 
+    // The linked comment is tinted, and its parent and replies aren't.
+    @Test
+    fun contextLink() = captureContextLink("post_detail_screen_context_link", darkTheme = false)
+
+    @Test
+    fun contextLinkDark() = captureContextLink("post_detail_screen_context_link_dark", darkTheme = true)
+
+    private fun captureContextLink(
+        name: String,
+        darkTheme: Boolean,
+    ) {
+        fakeReddit.reddit.respond("$POST_PATH/comment/phx9fad", postListing("post_with_comments.json"))
+        composeRule.showScreen(darkTheme) {
+            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", commentId = "phx9fad", commentContext = 3, onBackClick = {})
+        }
+        // Makes room for the comments.
+        composeRule.onNodeWithContentDescription("Collapse post body").clickWithoutRipple()
+        composeRule.saveScreenshot(name)
+    }
+
+    // The placeholder of a blocked user's comment is tinted too.
+    @Test
+    fun contextLinkToABlockedUsersComment() {
+        fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_FIRST_COMMENTER)
+        fakeReddit.reddit.respond("$POST_PATH/comment/phx1a8k", postListing("post_with_comments.json"))
+        loadOwnAccount(fakeReddit)
+        composeRule.showScreen {
+            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", commentId = "phx1a8k", onBackClick = {})
+        }
+        composeRule.onNodeWithContentDescription("Collapse post body").clickWithoutRipple()
+        composeRule.saveScreenshot("post_detail_screen_context_link_blocked")
+    }
+
     @Test
     fun replying() {
         composeRule.showScreen { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }

@@ -1,6 +1,7 @@
 package com.karmakameleon.android.ui
 
 import android.webkit.WebView
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -21,6 +22,7 @@ import com.karmakameleon.android.testing.FakeRedditRule
 import com.karmakameleon.android.testing.postListing
 import com.karmakameleon.android.ui.components.FakeImagesRule
 import com.karmakameleon.android.ui.feed.FIRST_POST_TITLE
+import com.karmakameleon.android.ui.post.FIRST_COMMENT
 import com.karmakameleon.android.ui.post.POST_TITLE
 import com.karmakameleon.android.ui.profile.OWN_USERNAME
 import com.karmakameleon.android.ui.profile.respondWithProfile
@@ -245,6 +247,8 @@ class KarmaKameleonAppTest {
         composeRule.waitForIdle()
         assertEquals(DetailScreen.PostDetail.route, route())
         assertEquals(null, argument("commentId"))
+        // Still marked in the full list.
+        assertEquals("phx1a8k", argument("linkedCommentId"))
         // The post loaded with all its comments, rather than failing, which also shows no button.
         assertEquals(
             listOf("/r/pics/comments/1x65iks/comment/phx1a8k", "/r/pics/comments/1x65iks"),
@@ -252,7 +256,9 @@ class KarmaKameleonAppTest {
                 .map { it.url.encodedPath }
                 .filter { it.startsWith("/r/pics/comments/") },
         )
-        composeRule.onNodeWithText(POST_TITLE).assertExists()
+        // The list starts at the linked comment, with the post above it, off screen.
+        composeRule.onNodeWithText(FIRST_COMMENT, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(POST_TITLE).assertDoesNotExist()
         composeRule.onNodeWithText("View all comments").assertDoesNotExist()
 
         pressBack()

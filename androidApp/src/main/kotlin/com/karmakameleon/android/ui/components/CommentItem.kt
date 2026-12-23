@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ fun CommentItem(
     isSingleThreadMode: Boolean = false,
     showTopControls: Boolean = true,
     showSubreddit: Boolean = false,
+    isLinked: Boolean = false,
 ) {
     val navigationHandler = koinInject<NavigationHandler>()
 
@@ -78,6 +80,7 @@ fun CommentItem(
             modifier
                 .fillMaxWidth()
                 .padding(start = (comment.depth * 12).dp)
+                .linkedBackground(isLinked)
                 .background(if (isSelected) commentColors.selectedBackground else Color.Transparent)
                 .clickable { actions.onSelect() },
     ) {
@@ -135,6 +138,7 @@ fun BlockedCommentPlaceholder(
     depth: Int,
     onShow: () -> Unit,
     modifier: Modifier = Modifier,
+    isLinked: Boolean = false,
 ) {
     val depthColors = commentColors().depthColors
     Text(
@@ -145,11 +149,17 @@ fun BlockedCommentPlaceholder(
             modifier
                 .fillMaxWidth()
                 .padding(start = (depth * 12).dp)
+                .linkedBackground(isLinked)
                 .clickable(onClickLabel = "Show comment", onClick = onShow)
                 .then(if (depth > 0) Modifier.depthBar(depthColors[depth % depthColors.size]) else Modifier)
                 .padding(vertical = 8.dp, horizontal = 8.dp),
     )
 }
+
+// Marks the comment a link points to among its parents and replies. A selected comment's background goes over it.
+@Composable
+@ReadOnlyComposable
+private fun Modifier.linkedBackground(isLinked: Boolean): Modifier = if (isLinked) background(commentColors().linkedBackground) else this
 
 // The thread's depth line at the comment's left edge, as tall as the comment. It's drawn behind the comment because
 // an empty Box in the Row has no height of its own, so the line used to be invisible.
