@@ -86,9 +86,6 @@ open class RedditApi(
 
         private const val UPLOAD_TIMEOUT_MILLIS = 5 * 60 * 1000L
 
-        // Reddit's /api/info returns at most 100 items per request.
-        private const val MAX_SUBREDDITS_PER_INFO_REQUEST = 100
-
         // Reddit doesn't document a limit for /api/user_data_by_account_ids. PRAW sends 100 per request.
         private const val MAX_ACCOUNTS_PER_REQUEST = 100
 
@@ -201,13 +198,23 @@ open class RedditApi(
         page(after, limit)
     }
 
-    // Parses a page of posts, and looks up in the background whether their subreddits are NSFW when that isn't known.
-    private fun parsePostListing(data: ListingData): Listing<Post> {
-        val uncachedSubreddits = parser.postSubreddits(data).filter { settingsRepository?.isSubredditNsfwCached(it) != true }
-        if (uncachedSubreddits.isNotEmpty()) {
-            apiScope.launch {
-                fetchSubredditsBatch(uncachedSubreddits)
+    // Gets a page of posts. sr_detail adds each post's subreddit, which says whether it's NSFW. A subreddit that comes
+    // without it is looked up in the background, unless it's known already.
+    private suspend fun getPostListing(
+        path: String,
+        params: HttpRequestBuilder.() -> Unit,
+    ): Listing<Post> {
+        val data =
+            getListing(path) {
+                params()
+                parameter("sr_detail", true)
             }
+        val subreddits = parser.postSubreddits(data)
+        // Saved before the posts are read, since they get their subreddit's NSFW status from the settings.
+        settingsRepository?.setSubredditsNsfw(subreddits.mapNotNull { (name, isNsfw) -> isNsfw?.let { name to it } }.toMap())
+        val unknown = subreddits.filterValues { it == null }.keys.filter { settingsRepository?.isSubredditNsfwCached(it) != true }
+        if (unknown.isNotEmpty()) {
+            apiScope.launch { unknown.forEach { fetchAndCacheSubredditNsfw(it) } }
         }
         return parser.postListing(data)
     }
@@ -222,24 +229,20 @@ open class RedditApi(
         limit: Int = 25,
     ): Listing<Post> {
         val path = if (subreddit != null) "/r/$subreddit/${sort.value}" else "/${sort.value}"
-        return parsePostListing(
-            getListing(path) {
-                page(after, limit)
-                time?.let { parameter("t", it.value) }
-            },
-        )
+        return getPostListing(path) {
+            page(after, limit)
+            time?.let { parameter("t", it.value) }
+        }
     }
 
-    open suspend fun fetchPostsByIds(fullnames: List<String>): List<Post> =
-        runSuspendCatching {
-            parsePostListing(getListing("/api/info") { parameter("id", fullnames.joinToString(",")) }).items
-        }.getOrDefault(emptyList())
-
-    open suspend fun getPost(
-        subreddit: String,
-        postId: String,
-    ): Post? {
-        val listings = getJson<List<RedditResponse<ListingData>>>("/r/$subreddit/comments/$postId") { parameter("limit", 1) }
+    // The path leaves out the subreddit on purpose: under /r/<name>/, a subreddit that hides media from its own pages
+    // sends the post without its preview and thumbnail. /api/info and /by_id get a 403 from Reddit (#137).
+    open suspend fun getPost(postId: String): Post? {
+        val listings =
+            getJson<List<RedditResponse<ListingData>>>("/comments/$postId") {
+                parameter("limit", 1)
+                parameter("depth", 1)
+            }
         val postData =
             listings
                 .firstOrNull()
@@ -415,7 +418,7 @@ open class RedditApi(
         timeFilter: TimeFilter? = null,
         after: String? = null,
         limit: Int = 25,
-    ): Listing<Post> = parsePostListing(getListing("/user/$username/submitted") { userContent(sort, timeFilter, after, limit) })
+    ): Listing<Post> = getPostListing("/user/$username/submitted") { userContent(sort, timeFilter, after, limit) }
 
     open suspend fun getUserComments(
         username: String,
@@ -430,12 +433,10 @@ open class RedditApi(
         after: String? = null,
         limit: Int = 25,
     ): Listing<Post> =
-        parsePostListing(
-            getListing("/user/$username/saved") {
-                parameter("type", "links")
-                page(after, limit)
-            },
-        )
+        getPostListing("/user/$username/saved") {
+            parameter("type", "links")
+            page(after, limit)
+        }
 
     open suspend fun getSavedComments(
         username: String,
@@ -453,13 +454,13 @@ open class RedditApi(
         username: String,
         after: String? = null,
         limit: Int = 25,
-    ): Listing<Post> = parsePostListing(getListing("/user/$username/upvoted") { page(after, limit) })
+    ): Listing<Post> = getPostListing("/user/$username/upvoted") { page(after, limit) }
 
     open suspend fun getDownvotedPosts(
         username: String,
         after: String? = null,
         limit: Int = 25,
-    ): Listing<Post> = parsePostListing(getListing("/user/$username/downvoted") { page(after, limit) })
+    ): Listing<Post> = getPostListing("/user/$username/downvoted") { page(after, limit) }
 
     // ==================== Search ====================
 
@@ -472,16 +473,14 @@ open class RedditApi(
         limit: Int = 25,
     ): Listing<Post> {
         val path = if (subreddit != null) "/r/$subreddit/search" else "/search"
-        return parsePostListing(
-            getListing(path) {
-                parameter("q", query)
-                parameter("sort", sort.value)
-                parameter("t", time.value)
-                parameter("type", "link")
-                parameter("restrict_sr", subreddit != null)
-                page(after, limit)
-            },
-        )
+        return getPostListing(path) {
+            parameter("q", query)
+            parameter("sort", sort.value)
+            parameter("t", time.value)
+            parameter("type", "link")
+            parameter("restrict_sr", subreddit != null)
+            page(after, limit)
+        }
     }
 
     // ==================== Comments ====================
@@ -686,20 +685,6 @@ open class RedditApi(
     }
 
     // ==================== NSFW status of subreddits ====================
-
-    private suspend fun fetchSubredditsBatch(subredditNames: List<String>) {
-        subredditNames.chunked(MAX_SUBREDDITS_PER_INFO_REQUEST).forEach { batch ->
-            runSuspendCatching {
-                val listing = getListing("/api/info.json") { parameter("sr_name", batch.joinToString(",")) }
-                parser.subredditListing(listing).items.forEach { subreddit ->
-                    settingsRepository?.setSubredditNsfw(subreddit.displayName, subreddit.isNsfw)
-                }
-            }.onFailure { e ->
-                Napier.e("Failed to batch fetch subreddits", e)
-                batch.forEach { fetchAndCacheSubredditNsfw(it) }
-            }
-        }
-    }
 
     private suspend fun fetchAndCacheSubredditNsfw(subredditName: String) {
         runSuspendCatching {

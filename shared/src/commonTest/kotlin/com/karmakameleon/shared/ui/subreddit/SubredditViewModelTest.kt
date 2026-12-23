@@ -212,9 +212,9 @@ class SubredditViewModelTest {
     @Test
     fun loadPosts_fillsInPostsSentWithoutTheirDetails() =
         runTest {
-            // A link post with no preview or thumbnail is sent without its details, so they're fetched by ID.
-            val sparse = createTestPost(id = "p1", url = "https://example.com/article")
-            fakeApi.fetchPostsByIdsResult = listOf(sparse.copy(thumbnail = "https://example.com/thumb.jpg"))
+            // The subreddit leaves the thumbnail out of its own pages, so it's fetched with the post.
+            val sparse = createTestPost(id = "p1").copy(subredditHidesMedia = true)
+            fakeApi.fullPosts["p1"] = sparse.copy(thumbnail = "https://example.com/thumb.jpg")
 
             loadPosts(sparse)
 

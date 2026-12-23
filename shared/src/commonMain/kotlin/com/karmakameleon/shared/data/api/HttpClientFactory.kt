@@ -22,7 +22,7 @@ private const val SOCKET_TIMEOUT_MILLIS = 30_000L
 //
 // Don't put "kameleo" in it, even as part of the app's name. In October 2026, a User-Agent containing that text got no
 // rate limit headers from Reddit and 429s after about 14 requests. Without it, /api/info and /api/morechildren answered
-// with that 403 for every value tried, in Reddit's format or not, so the app doesn't use them to load comments.
+// with that 403 for every value tried, in Reddit's format or not, so the app uses neither.
 internal const val REDDIT_USER_AGENT = "android:kk:v1.0.0"
 
 // Makes a client on the platform's engine. Each platform's Koin module provides one.

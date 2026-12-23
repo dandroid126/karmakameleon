@@ -1,5 +1,6 @@
 package com.karmakameleon.shared.data.api
 
+import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.domain.model.CommentSort
 import com.karmakameleon.shared.domain.model.PostSort
 import com.karmakameleon.shared.domain.model.SearchSort
@@ -17,8 +18,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import kotlin.test.Ignore
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -78,6 +79,7 @@ class RedditApiIntegrationTest {
         return RedditApi(
             httpClient,
             authManager,
+            SettingsRepository(MapSettings()),
             createShareLinkClient = { OkHttpClientFactory.create(followRedirects = false) },
         )
     }
@@ -256,20 +258,22 @@ class RedditApiIntegrationTest {
             assertTrue(listing.items.isNotEmpty(), "Should find posts about kotlin")
         }
 
-    // ==================== fetchPostsByIds ====================
+    // ==================== What replaced /api/info (#137) ====================
 
-    // Reddit blocks /api/info for the app's User-Agent: #137.
-    @Ignore
     @Test
-    fun fetchPostsByIds_realPosts() =
+    fun getPosts_tellsWhetherTheSubredditsAreNsfw() =
         runTest {
             val api = createApi() ?: return@runTest
-            val listing = api.getPosts(subreddit = "all", limit = 3)
-            val names = listing.items.map { it.name }
-            if (names.isEmpty()) return@runTest
+            val posts = api.getPosts(subreddit = "all", limit = 5).items
+            assertTrue(posts.isNotEmpty(), "r/all should have posts")
+            assertTrue(posts.all { it.subredditNsfwKnown }, "The listing should say whether each subreddit is NSFW")
+        }
 
-            val posts = api.fetchPostsByIds(names)
-            assertTrue(posts.isNotEmpty(), "Should fetch posts by IDs")
-            assertTrue(posts.size <= names.size)
+    @Test
+    fun getPost_byId() =
+        runTest {
+            val api = createApi() ?: return@runTest
+            val listed = api.getPosts(subreddit = "news", limit = 1).items.firstOrNull() ?: return@runTest
+            assertEquals(listed.name, api.getPost(listed.id)?.name)
         }
 }

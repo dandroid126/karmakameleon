@@ -1,5 +1,6 @@
 package com.karmakameleon.shared.data.api
 
+import com.karmakameleon.shared.data.api.dto.ListingData
 import com.karmakameleon.shared.data.api.dto.ThingData
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.domain.model.CommentSort
@@ -8,6 +9,7 @@ import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.RedditVideo
 import com.russhwolf.settings.MapSettings
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -336,7 +338,7 @@ class RedditParserPostTest {
 
     @Test
     fun postSubreddits_listsEachSubredditOnce() {
-        assertEquals(listOf("pics", "aww"), parser.postSubreddits(listing("post_listing.json")))
+        assertEquals(mapOf("pics" to null, "aww" to null), parser.postSubreddits(listing("post_listing.json")))
     }
 
     @Test
@@ -344,6 +346,20 @@ class RedditParserPostTest {
         val data = listing("post_listing.json")
         val broken = ThingData("t3", buildJsonObject { put("id", "broken") })
 
-        assertEquals(listOf("pics", "aww"), parser.postSubreddits(data.copy(children = listOf(broken) + data.children)))
+        assertEquals(mapOf("pics" to null, "aww" to null), parser.postSubreddits(data.copy(children = listOf(broken) + data.children)))
+    }
+
+    @Test
+    fun subredditDetail_tellsWhetherTheSubredditIsNsfwAndHidesMedia() {
+        val detail =
+            buildJsonObject {
+                put("over_18", true)
+                put("show_media", false)
+            }
+        val data = JsonObject(thing("post_listing.json", "1xavut5").jsonObject + ("sr_detail" to detail))
+
+        assertTrue(parser.post(data).subredditHidesMedia)
+        assertFalse(post("1xavut5").subredditHidesMedia)
+        assertEquals(mapOf("pics" to true), parser.postSubreddits(ListingData(children = listOf(ThingData("t3", data)))))
     }
 }

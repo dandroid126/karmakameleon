@@ -57,6 +57,8 @@ data class Post(
     val suggestedSort: CommentSort? = null,
     // The author's account fullname (t2_...), which looks up their account's creation date. Null for deleted authors.
     val authorFullname: String? = null,
+    // Whether the subreddit leaves previews and thumbnails out of its own pages. Only known for a post from a listing.
+    val subredditHidesMedia: Boolean = false,
 ) {
     val isTextPost: Boolean get() = postHint == "self" || (url.contains("reddit.com") && selfText != null)
     val isImagePost: Boolean get() =

@@ -8,6 +8,7 @@ import com.russhwolf.settings.set
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 
 class SettingsRepository(
     private val settings: Settings,
@@ -54,11 +55,14 @@ class SettingsRepository(
     fun setSubredditNsfw(
         subredditName: String,
         isNsfw: Boolean,
-    ) {
-        val updated = _subredditNsfwCache.value.toMutableMap()
-        updated[subredditName.lowercase()] = isNsfw
-        _subredditNsfwCache.value = updated
-        saveSubredditNsfwCache(updated)
+    ) = setSubredditsNsfw(mapOf(subredditName to isNsfw))
+
+    /** Remembers whether each of these subreddits is NSFW. Nothing is saved when that's what is known already. */
+    fun setSubredditsNsfw(isNsfwByName: Map<String, Boolean>) {
+        val added = isNsfwByName.mapKeys { (name, _) -> name.lowercase() }
+        // Lookups in the background save their results too, so this can't overwrite what they added.
+        val previous = _subredditNsfwCache.getAndUpdate { it + added }
+        if (previous + added != previous) saveSubredditNsfwCache(_subredditNsfwCache.value)
     }
 
     fun getSubredditNsfw(subredditName: String): Boolean = _subredditNsfwCache.value[subredditName.lowercase()] ?: false

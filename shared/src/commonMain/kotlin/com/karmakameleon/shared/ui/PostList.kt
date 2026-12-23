@@ -169,7 +169,7 @@ class PostList internal constructor(
                 listing.copy(items = listing.items.filter { it.isVisible(nsfwEnabled, blockedSubreddits) })
             }
 
-    // Fills in the posts that Reddit sent without all their details.
+    // Fills in the posts whose subreddit leaves out their previews.
     private suspend fun enrich(posts: List<Post>) {
         val enriched = postRepository.enrichSparsePosts(posts).associateBy { it.id }
         if (enriched.isNotEmpty()) {

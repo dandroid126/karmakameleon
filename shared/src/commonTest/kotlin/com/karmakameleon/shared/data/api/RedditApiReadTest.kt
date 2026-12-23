@@ -111,7 +111,7 @@ class RedditApiReadTest {
 
             val posts = api().getPosts()
 
-            assertGet("/hot", mapOf("limit" to "25"))
+            assertGet("/hot", mapOf("limit" to "25", "sr_detail" to "true"))
             assertEquals(4, posts.items.size)
         }
 
@@ -120,45 +120,27 @@ class RedditApiReadTest {
         runTest {
             api().getPosts(subreddit = "Kotlin", sort = PostSort.TOP, time = TimeFilter.WEEK, after = "t3_abc", limit = 10)
 
-            assertGet("/r/Kotlin/top", mapOf("limit" to "10", "after" to "t3_abc", "t" to "week"))
-        }
-
-    @Test
-    fun fetchPostsByIds() =
-        runTest {
-            reddit.respond("/api/info", readFixture("post_listing.json"))
-
-            val posts = api().fetchPostsByIds(listOf("t3_1x65iks", "t3_1xavut5"))
-
-            assertGet("/api/info", mapOf("id" to "t3_1x65iks,t3_1xavut5"))
-            assertEquals(4, posts.size)
-        }
-
-    @Test
-    fun fetchPostsByIds_emptyWhenTheRequestFails() =
-        runTest {
-            reddit.respond("/api/info", "Service unavailable", HttpStatusCode.ServiceUnavailable)
-
-            assertTrue(api().fetchPostsByIds(listOf("t3_1x65iks")).isEmpty())
+            assertGet("/r/Kotlin/top", mapOf("limit" to "10", "after" to "t3_abc", "t" to "week", "sr_detail" to "true"))
         }
 
     @Test
     fun getPost() =
         runTest {
-            reddit.respond("/r/nba/comments/1xawzaz", readFixture("post_with_comments.json"))
+            reddit.respond("/comments/1xawzaz", readFixture("post_with_comments.json"))
 
-            val post = api().getPost("nba", "1xawzaz")
+            val post = api().getPost("1xawzaz")
 
-            assertGet("/r/nba/comments/1xawzaz", mapOf("limit" to "1"))
+            // Without the subreddit, which could leave out the preview.
+            assertGet("/comments/1xawzaz", mapOf("limit" to "1", "depth" to "1"))
             assertEquals("1xawzaz", post?.id)
         }
 
     @Test
     fun getPost_nullWhenRedditReturnsNoPost() =
         runTest {
-            reddit.respond("/r/nba/comments/gone", "[${MockReddit.EMPTY_LISTING}]")
+            reddit.respond("/comments/gone", "[${MockReddit.EMPTY_LISTING}]")
 
-            assertNull(api().getPost("nba", "gone"))
+            assertNull(api().getPost("gone"))
         }
 
     @Test
@@ -393,7 +375,7 @@ class RedditApiReadTest {
 
             val posts = api().getUserPosts("someone")
 
-            assertGet("/user/someone/submitted", mapOf("sort" to "new", "limit" to "25"))
+            assertGet("/user/someone/submitted", mapOf("sort" to "new", "limit" to "25", "sr_detail" to "true"))
             assertEquals(4, posts.items.size)
         }
 
@@ -402,7 +384,16 @@ class RedditApiReadTest {
         runTest {
             api().getUserPosts("someone", sort = PostSort.TOP, after = "t3_a", limit = 5)
 
-            assertGet("/user/someone/submitted", mapOf("sort" to "top", "t" to "all", "limit" to "5", "after" to "t3_a"))
+            assertGet(
+                "/user/someone/submitted",
+                mapOf(
+                    "sort" to "top",
+                    "t" to "all",
+                    "limit" to "5",
+                    "after" to "t3_a",
+                    "sr_detail" to "true",
+                ),
+            )
         }
 
     @Test
@@ -421,7 +412,7 @@ class RedditApiReadTest {
         runTest {
             api().getSavedPosts("someone", after = "t3_a")
 
-            assertGet("/user/someone/saved", mapOf("type" to "links", "limit" to "25", "after" to "t3_a"))
+            assertGet("/user/someone/saved", mapOf("type" to "links", "limit" to "25", "after" to "t3_a", "sr_detail" to "true"))
         }
 
     @Test
@@ -440,7 +431,7 @@ class RedditApiReadTest {
         runTest {
             api().getUpvotedPosts("someone")
 
-            assertGet("/user/someone/upvoted", mapOf("limit" to "25"))
+            assertGet("/user/someone/upvoted", mapOf("limit" to "25", "sr_detail" to "true"))
         }
 
     @Test
@@ -448,7 +439,7 @@ class RedditApiReadTest {
         runTest {
             api().getDownvotedPosts("someone", limit = 3)
 
-            assertGet("/user/someone/downvoted", mapOf("limit" to "3"))
+            assertGet("/user/someone/downvoted", mapOf("limit" to "3", "sr_detail" to "true"))
         }
 
     // ==================== Search and inbox ====================
@@ -462,7 +453,15 @@ class RedditApiReadTest {
 
             assertGet(
                 "/search",
-                mapOf("q" to "halloween", "sort" to "relevance", "t" to "all", "type" to "link", "restrict_sr" to "false", "limit" to "25"),
+                mapOf(
+                    "q" to "halloween",
+                    "sort" to "relevance",
+                    "t" to "all",
+                    "type" to "link",
+                    "restrict_sr" to "false",
+                    "limit" to "25",
+                    "sr_detail" to "true",
+                ),
             )
             assertEquals(4, posts.items.size)
         }
@@ -482,6 +481,7 @@ class RedditApiReadTest {
                     "restrict_sr" to "true",
                     "limit" to "5",
                     "after" to "t3_a",
+                    "sr_detail" to "true",
                 ),
             )
         }
