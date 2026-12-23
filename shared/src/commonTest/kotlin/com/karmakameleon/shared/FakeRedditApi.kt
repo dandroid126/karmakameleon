@@ -38,6 +38,9 @@ class FakeRedditApi(
     /** The posts [getPost] finds, by ID. */
     val fullPosts = mutableMapOf<String, Post>()
 
+    /** Holds back the answers of [getPost] for these posts until the test completes them, by ID. */
+    val slowPosts = mutableMapOf<String, CompletableDeferred<Unit>>()
+
     /** The posts [getPost] fails for, by ID. */
     val failingPosts = mutableSetOf<String>()
     var postWithCommentsResult: Pair<Post, List<CommentOrMore>>? = null
@@ -185,6 +188,7 @@ class FakeRedditApi(
 
     override suspend fun getPost(postId: String): Post? {
         postRequests += postId
+        slowPosts[postId]?.await()
         if (postId in failingPosts) error("Request failed")
         return throwOrReturn(fullPosts[postId])
     }

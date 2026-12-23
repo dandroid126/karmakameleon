@@ -171,9 +171,9 @@ class PostList internal constructor(
 
     // Fills in the posts whose subreddit leaves out their previews.
     private suspend fun enrich(posts: List<Post>) {
-        val enriched = postRepository.enrichSparsePosts(posts).associateBy { it.id }
-        if (enriched.isNotEmpty()) {
-            updatePosts { current -> current.map { enriched[it.id] ?: it } }
+        postRepository.loadHiddenPreviews(posts).collect { loaded ->
+            val loadedById = loaded.associateBy { it.id }
+            updatePosts { current -> current.map { post -> loadedById[post.id]?.let { post.withPreviewDataOf(it) } ?: post } }
         }
     }
 

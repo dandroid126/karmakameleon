@@ -16,7 +16,9 @@ import com.karmakameleon.shared.util.runSuspendCatching
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 
 class PostRepository(
@@ -44,27 +46,27 @@ class PostRepository(
         }
 
     /**
-     * Loads the previews and thumbnails that a subreddit leaves out of its own pages, and returns the posts that got one.
-     * Other posts without them have none to load. It takes a request per post, since Reddit blocks the ones for several
-     * posts (#137). A failed request stops the loading, and what loaded is kept.
+     * Loads the previews and thumbnails that a subreddit leaves out of its own pages. Other posts without them have none
+     * to load. It takes a request per post, since Reddit blocks the ones for several posts (#137), so the posts that have
+     * one come a few at a time. Take only what's missing from them, with [Post.withPreviewDataOf]: the posts on screen can
+     * be newer. A failed request stops the loading.
      */
-    suspend fun enrichSparsePosts(posts: List<Post>): List<Post> {
-        val enriched = mutableListOf<Post>()
-        val sparsePosts = posts.filter { it.subredditHidesMedia && !it.hasPreviewData && !it.isTextPost }
-        for (batch in sparsePosts.chunked(PARALLEL_REQUESTS)) {
-            val results =
-                coroutineScope {
-                    batch.map { post -> async { runSuspendCatching { post to redditApi.getPost(post.id) } } }.awaitAll()
+    fun loadHiddenPreviews(posts: List<Post>): Flow<List<Post>> =
+        flow {
+            val sparsePosts = posts.filter { it.subredditHidesMedia && !it.hasPreviewData && !it.isTextPost }
+            for (batch in sparsePosts.chunked(PARALLEL_REQUESTS)) {
+                val results =
+                    coroutineScope {
+                        batch.map { post -> async { runSuspendCatching { redditApi.getPost(post.id) } } }.awaitAll()
+                    }
+                val loaded = results.mapNotNull { it.getOrNull() }.filter { it.hasPreviewData }
+                if (loaded.isNotEmpty()) {
+                    cachedPosts.update { cache -> cache + loaded.associate { it.id to (cache[it.id]?.withPreviewDataOf(it) ?: it) } }
+                    emit(loaded)
                 }
-            enriched +=
-                results.mapNotNull { result ->
-                    result.getOrNull()?.let { (post, full) -> full?.takeIf { it.hasPreviewData }?.let { post.withPreviewDataOf(it) } }
-                }
-            if (results.any { it.isFailure }) break
+                if (results.any { it.isFailure }) break
+            }
         }
-        cachedPosts.update { cache -> cache + enriched.associateBy { it.id } }
-        return enriched
-    }
 
     // Finds the post a share link (reddit.com/r/<subreddit>/s/<id>) points to, as its subreddit and ID, or null if
     // it doesn't point to a post.
@@ -92,18 +94,6 @@ class PostRepository(
         if (freshPost.preview != null && freshPost.thumbnail != null) return freshPost
         return freshPost.withPreviewDataOf(cached)
     }
-
-    private val Post.hasPreviewData: Boolean get() = preview != null || thumbnail != null
-
-    // The post with what it lacks to show its preview, from another copy of it. Reddit leaves out the hint with the preview.
-    private fun Post.withPreviewDataOf(other: Post): Post =
-        copy(
-            preview = preview ?: other.preview,
-            thumbnail = thumbnail ?: other.thumbnail,
-            thumbnailWidth = thumbnailWidth ?: other.thumbnailWidth,
-            thumbnailHeight = thumbnailHeight ?: other.thumbnailHeight,
-            postHint = postHint ?: other.postHint,
-        )
 
     /**
      * Loads the next comments of [more], each with its replies and placed at the depth of [more]. Comments are loaded one

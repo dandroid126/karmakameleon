@@ -19,7 +19,6 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -269,11 +268,17 @@ class RedditApiIntegrationTest {
             assertTrue(posts.all { it.subredditNsfwKnown }, "The listing should say whether each subreddit is NSFW")
         }
 
+    // r/news leaves previews out of its own pages. If it stops, use another subreddit whose sr_detail has show_media false.
     @Test
-    fun getPost_byId() =
+    fun getPost_hasThePreviewThatTheSubredditHides() =
         runTest {
             val api = createApi() ?: return@runTest
-            val listed = api.getPosts(subreddit = "news", limit = 1).items.firstOrNull() ?: return@runTest
-            assertEquals(listed.name, api.getPost(listed.id)?.name)
+            val posts = api.getPosts(subreddit = "news", limit = 10).items
+            assertTrue(posts.isNotEmpty() && posts.all { it.subredditHidesMedia }, "r/news should be reported as hiding media")
+
+            // Some sites have no preview to load, so not every post gets one.
+            val sparse = posts.filter { !it.hasPreviewData && !it.isTextPost }
+            assertTrue(sparse.isNotEmpty(), "r/news should leave out previews")
+            assertTrue(sparse.any { api.getPost(it.id)?.hasPreviewData == true }, "A post should have its preview on its own")
         }
 }

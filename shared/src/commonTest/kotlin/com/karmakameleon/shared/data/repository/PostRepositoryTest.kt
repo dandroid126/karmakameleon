@@ -11,6 +11,8 @@ import com.karmakameleon.shared.util.RedditLink
 import com.karmakameleon.shared.util.markdown.MarkdownParser
 import com.karmakameleon.shared.util.markdown.parseMarkdownBlocks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -390,7 +392,7 @@ class PostRepositoryTest {
         assertNull(repo.getCachedPost("nonexistent"))
     }
 
-    // ==================== enrichSparsePosts ====================
+    // ==================== loadHiddenPreviews ====================
 
     // A post as a subreddit that hides media sends it on its own pages, and as it is elsewhere.
     private fun sparsePost(id: String) = createTestPost(id = id).copy(subredditHidesMedia = true)
@@ -398,19 +400,22 @@ class PostRepositoryTest {
     private fun fullPost(id: String) = createTestPost(id = id, thumbnail = "https://example.com/$id.jpg", postHint = "link", score = 1)
 
     @Test
-    fun enrichSparsePosts_fillsInAndCachesThePosts() =
+    fun loadHiddenPreviews_fillsInTheCachedPost() =
         runTest {
             val (repo, api) = createRepo()
+            api.postsResult = createTestListing(items = listOf(sparsePost("p1")))
             api.fullPosts["p1"] = fullPost("p1")
 
+            val loaded = repo.loadHiddenPreviews(repo.getPosts().getOrThrow().items).toList()
+
+            assertEquals(listOf(listOf(fullPost("p1"))), loaded)
             // Only what's missing is filled in, so the score stays the listing's.
             val expected = sparsePost("p1").copy(thumbnail = "https://example.com/p1.jpg", postHint = "link")
-            assertEquals(listOf(expected), repo.enrichSparsePosts(listOf(sparsePost("p1"))))
             assertEquals(expected, repo.getCachedPost("p1"))
         }
 
     @Test
-    fun enrichSparsePosts_onlyRequestsPostsThatCanHaveMore() =
+    fun loadHiddenPreviews_onlyRequestsPostsThatCanHaveMore() =
         runTest {
             val (repo, api) = createRepo()
             val posts =
@@ -420,44 +425,47 @@ class PostRepositoryTest {
                     sparsePost("text").copy(postHint = "self", selfText = "text"),
                 )
 
-            assertEquals(emptyList(), repo.enrichSparsePosts(posts))
+            assertEquals(emptyList(), repo.loadHiddenPreviews(posts).toList())
             assertEquals(emptyList(), api.postRequests)
         }
 
     @Test
-    fun enrichSparsePosts_leavesOutPostsThatStayWithoutAPreview() =
+    fun loadHiddenPreviews_leavesOutPostsThatStayWithoutAPreview() =
         runTest {
             val (repo, api) = createRepo()
             api.fullPosts["p1"] = createTestPost(id = "p1")
 
-            assertEquals(emptyList(), repo.enrichSparsePosts(listOf(sparsePost("p1"), sparsePost("deleted"))))
+            assertEquals(emptyList(), repo.loadHiddenPreviews(listOf(sparsePost("p1"), sparsePost("deleted"))).toList())
             assertNull(repo.getCachedPost("p1"))
         }
 
     @Test
-    fun enrichSparsePosts_afterAFailure_keepsWhatLoadedAndStops() =
+    fun loadHiddenPreviews_afterAFailure_keepsWhatLoadedAndStops() =
         runTest {
             val (repo, api) = createRepo()
             val ids = (1..7).map { "p$it" }
             api.fullPosts += ids.associateWith { fullPost(it) }
             api.failingPosts += "p2"
 
-            assertEquals(listOf("p1", "p3", "p4", "p5"), repo.enrichSparsePosts(ids.map { sparsePost(it) }).map { it.id })
+            val loaded = repo.loadHiddenPreviews(ids.map { sparsePost(it) }).toList()
+
+            assertEquals(listOf(listOf("p1", "p3", "p4", "p5")), loaded.map { posts -> posts.map { it.id } })
             assertEquals(ids.take(5), api.postRequests)
         }
 
     @Test
-    fun getPosts_keepsPostsFilledInAfterARefresh() =
+    fun loadHiddenPreviews_keepsWhatLoadedWhenItIsStoppedPartway() =
         runTest {
             val (repo, api) = createRepo()
-            api.fullPosts["p1"] = fullPost("p1")
-            api.postsResult = createTestListing(items = listOf(sparsePost("p1")))
-            repo.enrichSparsePosts(repo.getPosts().getOrThrow().items)
+            val ids = (1..7).map { "p$it" }
+            api.fullPosts += ids.associateWith { fullPost(it) }
+            api.postsResult = createTestListing(items = ids.map { sparsePost(it) })
 
-            val refreshed = repo.getPosts().getOrThrow().items
+            repo.loadHiddenPreviews(repo.getPosts().getOrThrow().items).first()
+            assertEquals(ids.take(5), api.postRequests)
 
-            assertEquals("https://example.com/p1.jpg", refreshed.single().thumbnail)
-            assertEquals(emptyList(), repo.enrichSparsePosts(refreshed))
-            assertEquals(listOf("p1"), api.postRequests)
+            // Loading the page again only leaves the rest to request.
+            repo.loadHiddenPreviews(repo.getPosts().getOrThrow().items).toList()
+            assertEquals(ids, api.postRequests)
         }
 }

@@ -67,6 +67,17 @@ data class Post(
     val isVideoPost: Boolean get() = postHint == "hosted:video" || postHint == "rich:video"
     val isLinkPost: Boolean get() = !isTextPost && !isImagePost && !isVideoPost && !isGallery
     val isGallery: Boolean get() = galleryData != null
+    val hasPreviewData: Boolean get() = preview != null || thumbnail != null
+
+    /** This post with what it lacks to show its preview, from [other], another copy of it. Reddit leaves out the hint with the preview. */
+    fun withPreviewDataOf(other: Post): Post =
+        copy(
+            preview = preview ?: other.preview,
+            thumbnail = thumbnail ?: other.thumbnail,
+            thumbnailWidth = thumbnailWidth ?: other.thumbnailWidth,
+            thumbnailHeight = thumbnailHeight ?: other.thumbnailHeight,
+            postHint = postHint ?: other.postHint,
+        )
 
     val voteState: VoteState get() =
         when (likes) {

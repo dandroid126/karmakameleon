@@ -17,6 +17,7 @@ import com.karmakameleon.shared.testActionRepository
 import com.karmakameleon.shared.testing.FakeAuthManager
 import com.karmakameleon.shared.util.markdown.MarkdownParser
 import com.russhwolf.settings.MapSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -224,6 +225,28 @@ class SubredditViewModelTest {
                     .single()
                     .thumbnail,
             )
+        }
+
+    @Test
+    fun previewsThatLoadAfterARefresh_keepTheRefreshedPosts() =
+        runTest {
+            val sparse = createTestPost(id = "p1", score = 1).copy(subredditHidesMedia = true)
+            fakeApi.fullPosts["p1"] = sparse.copy(thumbnail = "https://example.com/thumb.jpg")
+            val answer = CompletableDeferred<Unit>()
+            fakeApi.slowPosts["p1"] = answer
+            loadPosts(sparse)
+
+            fakeApi.postsResult = createTestListing(items = listOf(sparse.copy(score = 2)))
+            viewModel.postList.load(forceRefresh = true)
+            advanceUntilIdle()
+            answer.complete(Unit)
+            advanceUntilIdle()
+
+            val post =
+                viewModel.postList.state.value.posts
+                    .single()
+            assertEquals(2, post.score)
+            assertEquals("https://example.com/thumb.jpg", post.thumbnail)
         }
 
     @Test
