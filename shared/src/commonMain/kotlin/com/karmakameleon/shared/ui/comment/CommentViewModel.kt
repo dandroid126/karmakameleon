@@ -53,6 +53,10 @@ data class CommentUiState(
     // Whether images can be uploaded from this screen at all.
     val supportsImages: Boolean = false,
 ) {
+    /** The name of the comment or post being replied to, or of the comment being edited, or null while there's neither. */
+    val replyTargetName: String?
+        get() = editingCommentId?.let { "t1_$it" } ?: replyingTo
+
     /** Why the button that adds an image is disabled, or null where it's enabled: where the subreddit allows some kind of upload. */
     val imagesDisabledReason: String?
         get() =

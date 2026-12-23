@@ -593,6 +593,7 @@ private fun ProfileTabContent(
 ) {
     val feedSettings = rememberPostFeedSettings()
     var selectedCommentId by remember { mutableStateOf<String?>(null) }
+    val commentState by commentCallbacks.comments.uiState.collectAsState()
     var deleteConfirmCommentId by remember { mutableStateOf<String?>(null) }
     // One list state per list, so each keeps its scroll position when switching tabs.
     val listStates = ProfileList.entries.associateWith { rememberLazyListState() }
@@ -622,6 +623,8 @@ private fun ProfileTabContent(
                 isLoggedIn = uiState.isLoggedIn,
                 loggedInUsername = uiState.account?.name,
                 selectedCommentId = selectedCommentId,
+                // Only while the reply bar shows, which it doesn't after logging out.
+                replyTargetName = commentState.replyTargetName.takeIf { uiState.isLoggedIn },
                 onSelectComment = { selectedCommentId = it },
             ),
         // Deleting asks first.
