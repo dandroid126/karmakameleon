@@ -9,8 +9,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.ui.report.LocalReport
 import com.karmakameleon.android.ui.theme.KarmaKameleonTheme
 import com.karmakameleon.shared.domain.model.Post
@@ -21,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
@@ -62,6 +65,32 @@ class CompactPostCardTest {
         composeRule.onNodeWithText(testPost().title).performClick()
         composeRule.onNodeWithContentDescription("Open post").performClick()
         assertCalls("toggle", "open")
+    }
+
+    // A long title makes the card taller than its thumbnail; the space below the thumbnail opens the post too (#224).
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun tappingBelowThumbnailOpensPost() {
+        val post = testPost().copy(title = "A long title that takes many lines ".repeat(8).trim())
+        showCompactPostCard(post, isExpanded = false)
+        val thumbnail =
+            composeRule
+                .onNodeWithContentDescription("Open post", useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val subreddit =
+            composeRule
+                .onNodeWithText("r/Kotlin", useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val thumbnailSize = with(composeRule.density) { 72.dp.toPx() }
+        assertTrue("The card is too short", subreddit.center.y > thumbnail.center.y + thumbnailSize)
+
+        composeRule.onRoot().performTouchInput { click(Offset(thumbnail.center.x, subreddit.center.y)) }
+        assertCalls("open")
+
+        composeRule.onNodeWithText(post.title).performClick()
+        assertCalls("open", "toggle")
     }
 
     // Compose grows a small link's touch area to 48 dp; the subreddit's mustn't reach into the title above it (#33).

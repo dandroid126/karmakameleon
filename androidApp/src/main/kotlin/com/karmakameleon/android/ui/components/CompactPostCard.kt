@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMerge
@@ -77,7 +78,7 @@ private const val THUMBNAIL_SOURCE_MIN_WIDTH = 216
 
 /**
  * Compact feed variant of [PostCard]. Tapping the card toggles a control bar instead of opening
- * the post; tapping the thumbnail opens the post. The highlight stays on the last tapped post,
+ * the post; tapping the thumbnail, or the space below it, opens the post. The highlight stays on the last tapped post,
  * whether its controls were collapsed or it was opened from its thumbnail.
  */
 @Composable
@@ -101,32 +102,45 @@ fun CompactPostCard(
         colors = CardDefaults.cardColors(containerColor = highlightedCardColor(isHighlighted)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.Top,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onToggleExpansion)
-                    .padding(start = 2.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-        ) {
-            CompactVoteColumn(post = post, isLoggedIn = isLoggedIn, onUpvote = actions.onUpvote, onDownvote = actions.onDownvote)
-            CompactPostInfo(
-                post = post,
-                isExpanded = isExpanded,
-                isRead = isRead,
-                onSubredditClick = actions.onSubredditClick,
+        Box {
+            Row(
+                verticalAlignment = Alignment.Top,
                 modifier =
                     Modifier
-                        .weight(1f)
-                        .padding(start = 2.dp, end = 8.dp, top = 2.dp),
-            )
-            CompactThumbnail(
-                post = post,
-                nsfwPreviewMode = nsfwPreviewMode,
-                spoilerPreviewsEnabled = spoilerPreviewsEnabled,
-                onClick = actions.onClick,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+                        .fillMaxWidth()
+                        .clickable(onClick = onToggleExpansion)
+                        .padding(start = 2.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            ) {
+                CompactVoteColumn(post = post, isLoggedIn = isLoggedIn, onUpvote = actions.onUpvote, onDownvote = actions.onDownvote)
+                CompactPostInfo(
+                    post = post,
+                    isExpanded = isExpanded,
+                    isRead = isRead,
+                    onSubredditClick = actions.onSubredditClick,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(start = 2.dp, end = 8.dp, top = 2.dp),
+                )
+                // Room for the thumbnail, which is drawn on top.
+                Spacer(modifier = Modifier.padding(top = 2.dp).size(COMPACT_THUMBNAIL_SIZE))
+            }
+            // The whole column opens the post, from the top of the row to its bottom. It's laid over the row because it
+            // can only match the row's height once that's measured, also while the row's height is animating.
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .wrapContentWidth(Alignment.End)
+                        .clickable(onClick = actions.onClick)
+                        .padding(top = 8.dp, end = 8.dp),
+            ) {
+                CompactThumbnail(
+                    post = post,
+                    nsfwPreviewMode = nsfwPreviewMode,
+                    spoilerPreviewsEnabled = spoilerPreviewsEnabled,
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -424,7 +438,7 @@ private fun CompactMoreMenu(
 }
 
 /**
- * Small square preview that opens the post when tapped. Posts without an image get a placeholder
+ * Small square preview in the column that opens the post when tapped. Posts without an image get a placeholder
  * icon so every post still has a way to be opened.
  */
 @Composable
@@ -432,7 +446,6 @@ private fun CompactThumbnail(
     post: Post,
     nsfwPreviewMode: NsfwPreviewMode,
     spoilerPreviewsEnabled: Boolean,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val mediaColors = mediaColors()
@@ -444,8 +457,7 @@ private fun CompactThumbnail(
             modifier
                 .size(COMPACT_THUMBNAIL_SIZE)
                 .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(onClick = onClick),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         when {
             post.isSpoiler && !spoilerPreviewsEnabled -> {
