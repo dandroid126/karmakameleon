@@ -62,8 +62,16 @@ internal fun parseMarkdownStart(
         .lineSequence()
         .filter { "]:" in it }
         .mapNotNull { linkDefinitionRegex.matchEntire(it)?.destructured }
-        .forEach { (label, url) -> definitions.getOrPut(normalizeLinkLabel(label)) { decodeLinkUrl(url) } }
+        .forEach { (label, url) -> definitions.putFirst(normalizeLinkLabel(label)) { decodeLinkUrl(url) } }
     return parseBlocks(markdown.take(maxChars).lines(), LinkReferences(known = definitions))
+}
+
+// Like on Reddit, the first definition of a link label wins, so later ones don't replace it.
+private inline fun MutableMap<String, String>.putFirst(
+    label: String,
+    url: () -> String,
+) {
+    if (label !in this) this[label] = url()
 }
 
 // The URLs of reference links, by normalized label: the known ones, which links use, and the ones found while
@@ -471,7 +479,7 @@ private fun parseBlankLinesAt(
         val definition = linkDefinitionRegex.matchEntire(line)
         if (definition != null) {
             val (label, url) = definition.destructured
-            references.found.getOrPut(normalizeLinkLabel(label)) { decodeLinkUrl(url) }
+            references.found.putFirst(normalizeLinkLabel(label)) { decodeLinkUrl(url) }
         } else if (line.isBlank()) {
             hasBlankLine = true
         } else {

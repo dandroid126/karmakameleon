@@ -50,14 +50,15 @@ subprojects {
 
     val constraintHandler = dependencies.constraints
     // AGP runs lint, and Detekt runs its analysis, with their own copies of the tooling, which bring in the same old
-    // libraries.
-    configurations.matching { it.name == "androidLintTool" || it.name == "detekt" }.configureEach {
+    // libraries. compose-rules brings in Detekt's too, through detektPlugins.
+    val toolConfigurations = setOf("androidLintTool", "detekt", "detektPlugins")
+    configurations.matching { it.name in toolConfigurations }.configureEach {
         libs.bundles.security.fixes.get().forEach {
             dependencyConstraints.add(constraintHandler.create("${it.module}:${it.version}"))
         }
     }
     // A constraint can't move a library to another group, so Detekt gets lz4-java's maintained fork by substitution.
-    configurations.matching { it.name == "detekt" }.configureEach {
+    configurations.matching { it.name == "detekt" || it.name == "detektPlugins" }.configureEach {
         val lz4 = libs.lz4.java.get()
         resolutionStrategy.dependencySubstitution {
             substitute(module("org.lz4:lz4-java")).using(module("${lz4.module}:${lz4.version}"))

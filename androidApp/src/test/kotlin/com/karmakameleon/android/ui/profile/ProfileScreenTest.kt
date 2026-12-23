@@ -54,6 +54,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -168,11 +169,8 @@ class ProfileScreenTest {
         val field = composeRule.onNode(hasSetTextAction() and hasText("Reddit Client ID"))
         val shownText = {
             val layouts = mutableListOf<TextLayoutResult>()
-            field
-                .fetchSemanticsNode()
-                .config[SemanticsActions.GetTextLayoutResult]
-                .action
-                ?.invoke(layouts)
+            val getLayout = field.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!
+            assertTrue(getLayout(layouts))
             layouts
                 .single()
                 .layoutInput.text.text
@@ -222,11 +220,11 @@ class ProfileScreenTest {
         clientIdField().performTextInput("a")
         val setText = clientIdField().fetchSemanticsNode().config[SemanticsActions.SetText].action!!
         composeRule.mainClock.autoAdvance = false
-        setText(AnnotatedString("ab"))
+        assertTrue(setText(AnnotatedString("ab")))
         Snapshot.sendApplyNotifications()
         shadowOf(Looper.getMainLooper()).idle()
         composeRule.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
-        setText(AnnotatedString("a"))
+        assertTrue(setText(AnnotatedString("a")))
         Snapshot.sendApplyNotifications()
         shadowOf(Looper.getMainLooper()).idle()
         composeRule.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
