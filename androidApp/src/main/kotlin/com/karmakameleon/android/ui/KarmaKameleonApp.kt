@@ -254,11 +254,23 @@ private fun AppStartupEffects(
         PendingNotificationAction.openInboxUnread.collect { shouldOpen ->
             if (shouldOpen) {
                 PendingNotificationAction.consumeOpenInboxUnread()
-                navController.navigate(DetailScreen.Inbox.createRoute(InboxFilter.UNREAD)) {
-                    launchSingleTop = true
-                }
+                navController.openUnreadInbox()
             }
         }
+    }
+}
+
+// Set on the inbox's back stack entry to have it load the unread messages.
+private const val SHOW_UNREAD = "show_unread"
+
+// An inbox already on top stays, with any reply being written, and is told to load the unread messages: navigating to
+// it again wouldn't (#239).
+private fun NavController.openUnreadInbox() {
+    val current = currentBackStackEntry
+    if (current?.destination?.route == DetailScreen.Inbox.route) {
+        current.savedStateHandle[SHOW_UNREAD] = true
+    } else {
+        navigate(DetailScreen.Inbox.createRoute(InboxFilter.UNREAD))
     }
 }
 
@@ -486,7 +498,10 @@ private fun NavGraphBuilder.profileAndSettingsScreens(
             ),
     ) { backStackEntry ->
         val filterName = backStackEntry.arguments?.getString("filter")
+        val showUnread by backStackEntry.savedStateHandle.getStateFlow(SHOW_UNREAD, false).collectAsState()
         InboxScreen(
+            showUnread = showUnread,
+            onShowUnread = { backStackEntry.savedStateHandle[SHOW_UNREAD] = false },
             initialFilter = filterName?.let { runCatching { InboxFilter.valueOf(it) }.getOrNull() },
             onBackClick = { navController.popBackStack() },
         )

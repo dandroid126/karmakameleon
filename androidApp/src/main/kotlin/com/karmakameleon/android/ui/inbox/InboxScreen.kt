@@ -29,11 +29,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +58,8 @@ import org.koin.compose.koinInject
 fun InboxScreen(
     modifier: Modifier = Modifier,
     initialFilter: InboxFilter? = null,
+    showUnread: Boolean = false,
+    onShowUnread: () -> Unit = {},
     onBackClick: () -> Unit = {},
     viewModel: InboxViewModel = koinViewModel(),
     navigationHandler: NavigationHandler = koinInject(),
@@ -65,6 +69,15 @@ fun InboxScreen(
     SideEffect(initialFilter) {
         if (initialFilter != null) {
             viewModel.setFilter(initialFilter)
+        }
+    }
+
+    // A notification was tapped with the inbox already open. A one-off, so coming back to the inbox doesn't repeat it.
+    val currentOnShowUnread by rememberUpdatedState(onShowUnread)
+    LaunchedEffect(showUnread) {
+        if (showUnread) {
+            viewModel.showUnread()
+            currentOnShowUnread()
         }
     }
 

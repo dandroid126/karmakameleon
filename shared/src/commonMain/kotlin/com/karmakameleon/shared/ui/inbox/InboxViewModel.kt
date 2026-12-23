@@ -121,6 +121,15 @@ class InboxViewModel(
         if (_uiState.value.isLoggedIn) startLoading(forceRefresh = false)
     }
 
+    /** Loads the unread messages for a tapped notification, also when they're already showing (#239). */
+    fun showUnread() {
+        if (_uiState.value.currentFilter == InboxFilter.UNREAD) {
+            loadMessages(forceRefresh = true)
+        } else {
+            setFilter(InboxFilter.UNREAD)
+        }
+    }
+
     // Opening a message marks it read, so this runs on every tap. Skip read ones, so a failure isn't reported for a
     // message that didn't change.
     fun markAsRead(message: Message) {

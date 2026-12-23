@@ -191,6 +191,25 @@ class InboxViewModelTest {
         }
 
     @Test
+    fun showUnread_switchesToUnreadAndReloadsWhenAlreadyThere() =
+        runTest {
+            logInWithMessages(createTestMessage(id = "msg1"))
+            viewModel.showUnread()
+            advanceUntilIdle()
+            fakeApi.inboxResult = createTestListing(items = listOf(createTestMessage(id = "msg2")))
+
+            viewModel.showUnread()
+            advanceUntilIdle()
+
+            assertEquals(listOf(InboxFilter.ALL, InboxFilter.UNREAD, InboxFilter.UNREAD), fakeApi.inboxRequests)
+            assertEquals(
+                listOf("msg2"),
+                viewModel.uiState.value.messages
+                    .map { it.id },
+            )
+        }
+
+    @Test
     fun loadMessages_skipsALoadWhileOneIsRunningUnlessForced() =
         runTest {
             logInWithMessages()
