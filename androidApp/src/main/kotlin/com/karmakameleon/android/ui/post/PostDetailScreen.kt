@@ -556,7 +556,10 @@ private class ThreadContent(
     val flattenedComments: List<FlatCommentItem>,
     val renderInlineImages: Boolean,
     val linkedCommentId: String?,
-)
+) {
+    // Only while the reply bar shows, which it doesn't after logging out.
+    val replyTargetName = commentState.replyTargetName.takeIf { uiState.isLoggedIn }
+}
 
 private fun PostDetailViewModel.listActions(onViewAllComments: () -> Unit) =
     PostDetailListActions(
@@ -633,6 +636,7 @@ private fun PostDetailBody(
                                 selectionVersion = screen.selection.version,
                                 renderInlineImages = content.renderInlineImages,
                                 nsfwEnabled = nsfwEnabled,
+                                isReplyTarget = post.name == content.replyTargetName,
                             )
                         }
                         commentItems(content = content, screen = screen, threadComments = threadComments, listActions = listActions)
@@ -733,8 +737,14 @@ private fun ThreadComment(
 ) {
     val comment = entry.comment
     val isLinked = comment.id == content.linkedCommentId
+    val isReplyTarget = comment.name == content.replyTargetName
     if (entry.isBlocked) {
-        BlockedCommentPlaceholder(depth = comment.depth, onShow = { onShowBlockedComment(comment.id) }, isLinked = isLinked)
+        BlockedCommentPlaceholder(
+            depth = comment.depth,
+            onShow = { onShowBlockedComment(comment.id) },
+            isLinked = isLinked,
+            isReplyTarget = isReplyTarget,
+        )
     } else {
         CommentItem(
             comment = comment,
@@ -747,6 +757,7 @@ private fun ThreadComment(
             renderInlineImages = content.renderInlineImages,
             isSingleThreadMode = content.uiState.focusedCommentId != null,
             isLinked = isLinked,
+            isReplyTarget = isReplyTarget,
         )
     }
 }

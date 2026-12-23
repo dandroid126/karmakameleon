@@ -57,6 +57,7 @@ import com.karmakameleon.android.ui.components.YouTubePlayer
 import com.karmakameleon.android.ui.components.formatTimeAgo
 import com.karmakameleon.android.ui.components.gifMenuItems
 import com.karmakameleon.android.ui.components.imageMenuItems
+import com.karmakameleon.android.ui.components.replyTargetOutline
 import com.karmakameleon.android.ui.components.showShortToast
 import com.karmakameleon.android.ui.components.videoMenuItems
 import com.karmakameleon.shared.domain.model.GalleryItem
@@ -97,12 +98,14 @@ internal fun PostHeader(
     selectionVersion: Int,
     renderInlineImages: Boolean,
     nsfwEnabled: Boolean,
+    isReplyTarget: Boolean,
     navigationHandler: NavigationHandler = koinInject(),
 ) {
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .replyTargetOutline(isReplyTarget)
                 .padding(16.dp),
     ) {
         PostHeaderByline(post = post, navigationHandler = navigationHandler)

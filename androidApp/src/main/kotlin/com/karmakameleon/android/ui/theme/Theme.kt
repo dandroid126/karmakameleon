@@ -137,6 +137,7 @@ data class CommentColors(
     val depthColors: List<Color>,
     val selectedBackground: Color,
     val linkedBackground: Color, // the comment a link points to
+    val replyTargetOutline: Color, // around the comment or post being replied to, or the comment being edited
     val submitterColor: Color,
     val moderatorColor: Color,
     val adminColor: Color,
@@ -156,13 +157,14 @@ private val LightCommentColors =
             ),
         selectedBackground = Color(0xFF0079D3).copy(alpha = 0.08f),
         linkedBackground = Color(0xFFFFF6C8),
+        replyTargetOutline = Color(0xFF0079D3),
         submitterColor = Color(0xFF0079D3),
         moderatorColor = Color(0xFF46A508),
         adminColor = Color(0xFFFF4500),
         ownCommentColor = Color(0xFFFF0000),
     )
 
-private val DarkCommentColors = LightCommentColors.copy(linkedBackground = Color(0xFF3D3820))
+private val DarkCommentColors = LightCommentColors.copy(linkedBackground = Color(0xFF3D3820), replyTargetOutline = Color(0xFF4FA8F0))
 
 @Composable
 @ReadOnlyComposable

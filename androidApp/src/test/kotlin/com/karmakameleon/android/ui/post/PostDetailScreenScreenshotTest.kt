@@ -1,6 +1,8 @@
 package com.karmakameleon.android.ui.post
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.karmakameleon.android.testing.FakeRedditRule
@@ -98,15 +100,34 @@ class PostDetailScreenScreenshotTest {
         }
     }
 
+    @Test
+    fun replyingToAComment() = captureCommentAction("Reply", "post_detail_screen_replying_to_comment", darkTheme = false)
+
+    @Test
+    fun replyingToACommentDark() = captureCommentAction("Reply", "post_detail_screen_replying_to_comment_dark", darkTheme = true)
+
     // Images can't be added in an edit, so the image button is grayed out.
     @Test
-    fun editing() {
+    fun editing() = captureCommentAction("Edit", "post_detail_screen_editing", darkTheme = false)
+
+    @Test
+    fun editingDark() = captureCommentAction("Edit", "post_detail_screen_editing_dark", darkTheme = true)
+
+    // Replies to or edits the first comment, which gets an outline while the reply bar is open.
+    private fun captureCommentAction(
+        action: String,
+        name: String,
+        darkTheme: Boolean,
+    ) {
         val ownComment = postListing("post_with_comments.json").replace(""""author": "user25"""", """"author": "$OWN_USERNAME"""")
         fakeReddit.reddit.respond(POST_PATH, ownComment)
         loadOwnAccount(fakeReddit)
-        composeRule.showScreen { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }
+        composeRule.showScreen(darkTheme) { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }
+        // Makes room for the comments.
+        composeRule.onNodeWithContentDescription("Collapse post body").clickWithoutRipple()
         composeRule.onNodeWithText(FIRST_COMMENT, substring = true).clickWithoutRipple()
-        composeRule.onNodeWithContentDescription("Edit").clickWithoutRipple()
-        composeRule.saveScreenshot("post_detail_screen_editing")
+        // The post has a Reply button too, above the comment's.
+        composeRule.onAllNodesWithContentDescription(action).onLast().clickWithoutRipple()
+        composeRule.saveScreenshot(name)
     }
 }

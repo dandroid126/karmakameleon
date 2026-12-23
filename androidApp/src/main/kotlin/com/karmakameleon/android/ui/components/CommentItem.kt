@@ -1,6 +1,7 @@
 package com.karmakameleon.android.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +68,7 @@ fun CommentItem(
     showTopControls: Boolean = true,
     showSubreddit: Boolean = false,
     isLinked: Boolean = false,
+    isReplyTarget: Boolean = false,
 ) {
     val navigationHandler = koinInject<NavigationHandler>()
 
@@ -81,6 +83,7 @@ fun CommentItem(
                 .fillMaxWidth()
                 .padding(start = (comment.depth * 12).dp)
                 .linkedBackground(isLinked)
+                .replyTargetOutline(isReplyTarget)
                 .background(if (isSelected) commentColors.selectedBackground else Color.Transparent)
                 .clickable { actions.onSelect() },
     ) {
@@ -139,6 +142,7 @@ fun BlockedCommentPlaceholder(
     onShow: () -> Unit,
     modifier: Modifier = Modifier,
     isLinked: Boolean = false,
+    isReplyTarget: Boolean = false,
 ) {
     val depthColors = commentColors().depthColors
     Text(
@@ -150,6 +154,7 @@ fun BlockedCommentPlaceholder(
                 .fillMaxWidth()
                 .padding(start = (depth * 12).dp)
                 .linkedBackground(isLinked)
+                .replyTargetOutline(isReplyTarget)
                 .clickable(onClickLabel = "Show comment", onClick = onShow)
                 .then(if (depth > 0) Modifier.depthBar(depthColors[depth % depthColors.size]) else Modifier)
                 .padding(vertical = 8.dp, horizontal = 8.dp),
@@ -160,6 +165,15 @@ fun BlockedCommentPlaceholder(
 @Composable
 @ReadOnlyComposable
 private fun Modifier.linkedBackground(isLinked: Boolean): Modifier = if (isLinked) background(commentColors().linkedBackground) else this
+
+/**
+ * Marks the comment or post being replied to, or the comment being edited, while the reply bar is open. An outline, since
+ * the selected and the linked comment have a background, and one comment can be all of these.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun Modifier.replyTargetOutline(isReplyTarget: Boolean): Modifier =
+    if (isReplyTarget) border(width = 2.dp, color = commentColors().replyTargetOutline) else this
 
 // The thread's depth line at the comment's left edge, as tall as the comment. It's drawn behind the comment because
 // an empty Box in the Row has no height of its own, so the line used to be invisible.

@@ -532,6 +532,25 @@ class CommentViewModelTest {
     }
 
     @Test
+    fun replyTargetName_isWhatTheOpenReplyOrEditIsFor() {
+        fun target() = viewModel.uiState.value.replyTargetName
+        assertNull(target())
+
+        viewModel.setReplyingTo("t3_post")
+        assertEquals("t3_post", target())
+        viewModel.startEditComment(createTestComment(id = "c1", body = "text"))
+        assertEquals("t1_c1", target())
+        viewModel.setReplyingTo("t1_c2")
+        assertEquals("t1_c2", target())
+        viewModel.setReplyingTo(null)
+        assertNull(target())
+
+        viewModel.startEditComment(createTestComment(id = "c1", body = "text"))
+        viewModel.cancelEdit()
+        assertNull(target())
+    }
+
+    @Test
     fun startReplyWithQuote_formatsQuotedText() {
         viewModel.startReplyWithQuote("t1_c1", "Line 1\nLine 2")
         assertEquals("t1_c1", viewModel.uiState.value.replyingTo)

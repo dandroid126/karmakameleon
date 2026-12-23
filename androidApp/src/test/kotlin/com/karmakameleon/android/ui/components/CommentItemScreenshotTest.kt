@@ -29,6 +29,7 @@ class CommentItemScreenshotTest {
         isSelected: Boolean = false,
         isHidden: Boolean = false,
         isLinked: Boolean = false,
+        isReplyTarget: Boolean = false,
         isLoggedIn: Boolean = true,
         darkTheme: Boolean = false,
         showSubreddit: Boolean = false,
@@ -48,6 +49,7 @@ class CommentItemScreenshotTest {
                             loggedInUsername = "me",
                             showSubreddit = showSubreddit,
                             isLinked = isLinked,
+                            isReplyTarget = isReplyTarget,
                         )
                     }
                 }
@@ -71,6 +73,22 @@ class CommentItemScreenshotTest {
 
     @Test
     fun selectedLinkedDark() = capture("comment_selected_linked_dark", testComment(), isSelected = true, isLinked = true, darkTheme = true)
+
+    // The outline shows over both backgrounds.
+    @Test
+    fun selectedLinkedReplyTarget() =
+        capture("comment_selected_linked_reply_target", testComment(), isSelected = true, isLinked = true, isReplyTarget = true)
+
+    @Test
+    fun selectedLinkedReplyTargetDark() =
+        capture(
+            "comment_selected_linked_reply_target_dark",
+            testComment(),
+            isSelected = true,
+            isLinked = true,
+            isReplyTarget = true,
+            darkTheme = true,
+        )
 
     @Test
     fun selectedReply() = capture("comment_selected_reply", testComment().copy(depth = 2, parentId = "t1_parent"), isSelected = true)

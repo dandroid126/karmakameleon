@@ -30,11 +30,12 @@ internal data class ProfileCommentCallbacks(
     val onImageClick: (url: String) -> Unit,
 )
 
-/** State the profile's comment lists share: who's logged in and which comment is selected. */
+/** State the profile's comment lists share: who's logged in, and which comment is selected or being replied to or edited. */
 internal class ProfileCommentListState(
     val isLoggedIn: Boolean,
     val loggedInUsername: String?,
     val selectedCommentId: String?,
+    val replyTargetName: String?,
     val onSelectComment: (String?) -> Unit,
 )
 
@@ -103,6 +104,7 @@ private fun ProfileComment(
         loggedInUsername = state.loggedInUsername,
         showTopControls = false,
         showSubreddit = true,
+        isReplyTarget = comment.name == state.replyTargetName,
         modifier = Modifier.padding(vertical = 4.dp),
     )
 }
