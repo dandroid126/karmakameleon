@@ -65,6 +65,35 @@ class PostDetailScreenScreenshotTest {
         }
     }
 
+    @Test
+    fun authorFlair() = captureAuthorFlair("post_detail_screen_author_flair", richtext = "[]", darkTheme = false)
+
+    @Test
+    fun authorFlairWithEmojiDark() =
+        captureAuthorFlair(
+            "post_detail_screen_author_flair_emoji_dark",
+            richtext = """[{"e": "emoji", "a": ":ball:", "u": "https://emoji.redditmedia.com/ball"}, {"e": "text", "t": " Raptors"}]""",
+            darkTheme = true,
+        )
+
+    // Gives the post's author a flair. The post comes before its comments in the response, so its fields come first.
+    private fun captureAuthorFlair(
+        name: String,
+        richtext: String,
+        darkTheme: Boolean,
+    ) {
+        fakeReddit.reddit.respond(
+            POST_PATH,
+            postListing("post_with_comments.json")
+                .replaceFirst(""""author_flair_text": null""", """"author_flair_text": "Raptors"""")
+                .replaceFirst(""""author_flair_background_color": null""", """"author_flair_background_color": "#ffd635"""")
+                .replaceFirst(""""author_flair_richtext": []""", """"author_flair_richtext": $richtext"""),
+        )
+        composeRule.captureScreen(name, darkTheme = darkTheme) {
+            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+        }
+    }
+
     // The linked comment is tinted, and its parent and replies aren't.
     @Test
     fun contextLink() = captureContextLink("post_detail_screen_context_link", darkTheme = false)

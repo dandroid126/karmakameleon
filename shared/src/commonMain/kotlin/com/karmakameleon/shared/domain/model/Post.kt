@@ -49,6 +49,8 @@ data class Post(
     // The flair's text and custom emojis, in order. Reddit only sends it for some flairs; the others just have the text.
     val linkFlairRichtext: List<FlairRichtext> = emptyList(),
     val authorFlairText: String?,
+    val authorFlairBackgroundColor: String? = null,
+    val authorFlairRichtext: List<FlairRichtext> = emptyList(),
     val distinguished: String?, // moderator, admin, etc.
     val media: Media?,
     val galleryData: GalleryData?,

@@ -236,9 +236,13 @@ private fun CompactPostInfo(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false),
                 )
                 AuthorCakeDay(post.authorFullname)
+                AuthorFlair(
+                    text = post.authorFlairText,
+                    richtext = post.authorFlairRichtext,
+                    backgroundColor = post.authorFlairBackgroundColor,
+                )
             }
         }
     }
