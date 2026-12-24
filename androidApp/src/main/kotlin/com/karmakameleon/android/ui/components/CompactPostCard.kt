@@ -231,13 +231,17 @@ private fun CompactPostInfo(
             exit = shrinkVertically(tween(EXPAND_ANIMATION_MS)) + fadeOut(tween(EXPAND_ANIMATION_MS)),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                Text(
-                    text = "by u/${post.author}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                AuthorCakeDay(post.authorFullname)
+                // Measured before the flair, so the name gets the room it needs. A name that's too long is cut off, not the cake.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "by u/${post.author}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    AuthorCakeDay(post.authorFullname)
+                }
                 AuthorFlair(
                     text = post.authorFlairText,
                     richtext = post.authorFlairRichtext,
