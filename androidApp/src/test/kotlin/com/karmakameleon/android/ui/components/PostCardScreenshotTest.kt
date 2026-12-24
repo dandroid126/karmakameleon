@@ -89,6 +89,17 @@ class PostCardScreenshotTest {
         )
 
     @Test
+    fun emojiFlair() =
+        capturePostCard(
+            "post_card_emoji_flair",
+            testPost().copy(
+                linkFlairText = ":cat3: CATS :cat1:",
+                linkFlairRichtext = catsFlairRichtext,
+                linkFlairBackgroundColor = "#ffd635",
+            ),
+        )
+
+    @Test
     fun upvotedAndSaved() = capturePostCard("post_card_upvoted_saved", testPost().copy(likes = true, isSaved = true, isStickied = true))
 
     @Test

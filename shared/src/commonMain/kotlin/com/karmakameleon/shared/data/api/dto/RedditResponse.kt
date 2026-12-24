@@ -60,6 +60,7 @@ data class PostDto(
     @SerialName("link_flair_text") val linkFlairText: String? = null,
     @SerialName("link_flair_background_color") val linkFlairBackgroundColor: String? = null,
     @SerialName("link_flair_text_color") val linkFlairTextColor: String? = null,
+    @SerialName("link_flair_richtext") val linkFlairRichtext: List<FlairRichtextDto>? = null,
     @SerialName("author_flair_text") val authorFlairText: String? = null,
     val distinguished: String? = null,
     val media: MediaDto? = null,

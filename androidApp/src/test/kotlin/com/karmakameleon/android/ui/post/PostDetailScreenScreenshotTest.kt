@@ -50,6 +50,21 @@ class PostDetailScreenScreenshotTest {
         }
     }
 
+    // The header draws the flair's custom emoji as an image, instead of its name.
+    @Test
+    fun emojiFlair() {
+        val richtext = """[{"e": "emoji", "a": ":ball:", "u": "https://emoji.redditmedia.com/ball"}, {"e": "text", "t": " Highlight"}]"""
+        fakeReddit.reddit.respond(
+            POST_PATH,
+            postListing("post_with_comments.json")
+                .replace(""""link_flair_richtext": []""", """"link_flair_richtext": $richtext""")
+                .replace(""""link_flair_text": null""", """"link_flair_text": ":ball: Highlight""""),
+        )
+        composeRule.captureScreen("post_detail_screen_emoji_flair") {
+            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+        }
+    }
+
     // The linked comment is tinted, and its parent and replies aren't.
     @Test
     fun contextLink() = captureContextLink("post_detail_screen_context_link", darkTheme = false)

@@ -4,6 +4,7 @@ import com.karmakameleon.shared.data.api.dto.ListingData
 import com.karmakameleon.shared.data.api.dto.ThingData
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.domain.model.CommentSort
+import com.karmakameleon.shared.domain.model.FlairRichtext
 import com.karmakameleon.shared.domain.model.ImageSource
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.RedditVideo
@@ -73,6 +74,7 @@ class RedditParserPostTest {
         assertTrue(post.isStickied)
         assertEquals("moderator", post.distinguished)
         assertEquals("Contest", post.linkFlairText)
+        assertTrue(post.linkFlairRichtext.isEmpty())
         assertEquals("🍿", post.authorFlairText)
         assertEquals(CommentSort.NEW, post.suggestedSort)
         assertEquals("self.pics", post.domain)
@@ -212,6 +214,21 @@ class RedditParserPostTest {
         assertEquals(27, post.media?.redditVideo?.duration)
         // Reddit sends "default" when there's no thumbnail.
         assertNull(post.thumbnail)
+    }
+
+    @Test
+    fun post_flairWithCustomEmojis() {
+        val post = post("1xay7fk", "crosspost_listing.json")
+
+        assertEquals(":cat3: CATS :cat1:", post.linkFlairText)
+        assertEquals(
+            listOf(
+                FlairRichtext(type = "emoji", text = ":cat3:", url = "https://emoji.redditmedia.com/ieeths6flo751_t5_2uqcm/cat3"),
+                FlairRichtext(type = "text", text = " CATS ", url = null),
+                FlairRichtext(type = "emoji", text = ":cat1:", url = "https://emoji.redditmedia.com/5e01dzzxun751_t5_2uqcm/cat1"),
+            ),
+            post.linkFlairRichtext,
+        )
     }
 
     @Test

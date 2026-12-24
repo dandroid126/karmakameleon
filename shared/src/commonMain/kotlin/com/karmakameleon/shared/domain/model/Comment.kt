@@ -68,7 +68,7 @@ data class MoreComments(
 @Serializable
 data class FlairRichtext(
     val type: String, // "text" or "emoji"
-    val text: String? = null,
+    val text: String? = null, // An emoji's is its name, like ":cat3:"
     val url: String? = null,
 )
 

@@ -340,25 +340,16 @@ private fun CommentByline(
     }
 }
 
-// Rich flair (with emoji) when the author has it, otherwise plain flair text.
 @Composable
 private fun RowScope.AuthorFlair(comment: Comment) {
-    val flairText = comment.authorFlairText
-    if (comment.authorFlairRichtext.isNotEmpty()) {
-        Spacer(modifier = Modifier.width(4.dp))
-        RichFlairChip(
-            richtext = comment.authorFlairRichtext,
-            backgroundColor = comment.authorFlairBackgroundColor,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-    } else if (!flairText.isNullOrBlank()) {
-        Spacer(modifier = Modifier.width(4.dp))
-        SubredditFlairChip(
-            text = flairText,
-            backgroundColor = comment.authorFlairBackgroundColor,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-    }
+    if (!hasFlair(comment.authorFlairText, comment.authorFlairRichtext)) return
+    Spacer(modifier = Modifier.width(4.dp))
+    FlairChip(
+        text = comment.authorFlairText,
+        richtext = comment.authorFlairRichtext,
+        backgroundColor = comment.authorFlairBackgroundColor,
+        modifier = Modifier.weight(1f, fill = false),
+    )
 }
 
 // The score in the color of your vote. Subreddits can hide scores for a while; tapping explains the [~].
