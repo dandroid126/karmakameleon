@@ -143,7 +143,7 @@ class InboxScreenTest {
 
     @Test
     fun replying() {
-        fakeReddit.reddit.respond("/api/comment", submittedComment("phx2cm1"))
+        fakeReddit.reddit.respond("/api/comment", submittedComment("comment1"))
         showInbox()
         composeRule.onNodeWithText(FIRST_MESSAGE).performClick()
         composeRule.onNodeWithContentDescription("Reply").performClick()

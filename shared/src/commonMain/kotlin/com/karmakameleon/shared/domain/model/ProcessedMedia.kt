@@ -1,7 +1,7 @@
 package com.karmakameleon.shared.domain.model
 
 // How Reddit writes an uploaded image it hadn't finished processing into a comment's text, like
-// "*Processing img 2sh3c89s183i1...*".
+// "*Processing img examplegif1...*".
 private val processingPlaceholder = Regex("""\*Processing \w+ ([A-Za-z0-9]+)\.\.\.\*""")
 
 /**

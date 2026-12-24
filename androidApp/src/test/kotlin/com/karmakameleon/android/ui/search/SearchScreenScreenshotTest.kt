@@ -49,7 +49,7 @@ class SearchScreenScreenshotTest {
     @Test
     fun results() {
         fakeReddit.reddit.respond("/search", postListing())
-        captureSearch("search_screen_results", "halloween")
+        captureSearch("search_screen_results", "contest")
     }
 
     @Test

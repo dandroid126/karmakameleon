@@ -211,15 +211,16 @@ class RedditApiIntegrationTest {
         }
 
     // ==================== User ====================
+    // AutoModerator is Reddit's own bot, so these tests don't name a real person.
 
     @Test
     fun getUser_existing() =
         runTest {
             val api = createApi() ?: return@runTest
-            val user = api.getUser("spez")
-            assertNotNull(user, "u/spez should exist")
-            assertTrue(user.name.equals("spez", ignoreCase = true), "Name should be spez")
-            assertTrue(user.totalKarma > 0, "spez should have karma")
+            val user = api.getUser("AutoModerator")
+            assertNotNull(user, "u/AutoModerator should exist")
+            assertTrue(user.name.equals("AutoModerator", ignoreCase = true), "Name should be AutoModerator")
+            assertTrue(user.totalKarma > 0, "AutoModerator should have karma")
         }
 
     @Test
@@ -228,7 +229,7 @@ class RedditApiIntegrationTest {
             val api = createApi() ?: return@runTest
             // Note: getUserPosts requires authentication. With anonymous token, most users' posts
             // are not visible. This test just verifies the API call works without error.
-            val listing = api.getUserPosts("spez", sort = PostSort.TOP, limit = 3)
+            val listing = api.getUserPosts("AutoModerator", sort = PostSort.TOP, limit = 3)
             // Anonymous token may return empty, so we just verify it doesn't throw
             assertTrue(listing.items.isNotEmpty() || listing.items.isEmpty(), "API call should succeed")
         }
@@ -237,8 +238,12 @@ class RedditApiIntegrationTest {
     fun getUserComments_existing() =
         runTest {
             val api = createApi() ?: return@runTest
-            val listing = api.getUserComments("spez", sort = PostSort.TOP, limit = 3)
-            assertTrue(listing.items.isNotEmpty(), "spez should have comments")
+            // AutoModerator's comments aren't listed. Some users hide theirs, so this tries the authors of a few posts.
+            val authors = api.getPosts(subreddit = "AskReddit", sort = PostSort.HOT, limit = 10).items.map { it.author }
+            assertTrue(
+                authors.filter { it != "[deleted]" }.any { api.getUserComments(it, sort = PostSort.TOP, limit = 3).items.isNotEmpty() },
+                "At least one author should have comments",
+            )
         }
 
     // ==================== Search ====================

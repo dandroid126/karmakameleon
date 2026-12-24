@@ -74,11 +74,11 @@ class SearchScreenTest {
     fun typingSearchesPosts() {
         fakeReddit.reddit.respond("/search", postListing())
         showSearch()
-        type("halloween")
+        type("contest")
 
         composeRule.onNodeWithText(FIRST_POST_TITLE).performClick()
-        assertEquals(listOf("post pics 1x65iks"), calls)
-        assertEquals("halloween", searches().single().query()["q"])
+        assertEquals(listOf("post pics contestpost"), calls)
+        assertEquals("contest", searches().single().query()["q"])
         assertEquals("relevance", searches().single().query()["sort"])
     }
 
@@ -95,7 +95,7 @@ class SearchScreenTest {
     fun errorOffersRetry() {
         fakeReddit.reddit.respond("/search", "", HttpStatusCode.ServiceUnavailable)
         showSearch()
-        type("halloween")
+        type("contest")
         composeRule.onNodeWithText("Reddit is unavailable right now. Try again later.").assertExists()
         composeRule.onNodeWithText("No results found").assertDoesNotExist()
 
@@ -109,7 +109,7 @@ class SearchScreenTest {
     fun choosingSortSearchesAgain() {
         fakeReddit.reddit.respond("/search", postListing())
         showSearch()
-        type("halloween")
+        type("contest")
 
         composeRule.onNodeWithText("Relevance").performClick()
         composeRule.onNodeWithText("New").performClick()
@@ -124,7 +124,7 @@ class SearchScreenTest {
         val results = lastPage(postListing())
         fakeReddit.reddit.respond("/search", results)
         showSearch()
-        type("halloween")
+        type("contest")
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(2)
         composeRule.onNodeWithText(FIRST_POST_TITLE).assertIsNotDisplayed()
 
@@ -139,7 +139,7 @@ class SearchScreenTest {
     fun choosingTimeFilterSearchesAgain() {
         fakeReddit.reddit.respond("/search", postListing())
         showSearch()
-        type("halloween")
+        type("contest")
 
         composeRule.onNodeWithText("All Time").performClick()
         composeRule.onNodeWithText("This Week").performClick()

@@ -64,7 +64,7 @@ class KarmaKameleonAppTest {
         // not wrapped in a thing.
         if (loggedIn) fakeReddit.reddit.respond("/api/v1/me", userAbout(OWN_USERNAME).getValue("data").toString())
         // Every post opens as the one in post_with_comments.json, from r/nba by user18.
-        fakeReddit.reddit.respond("/r/pics/comments/1x65iks", postListing("post_with_comments.json"))
+        fakeReddit.reddit.respond("/r/pics/comments/contestpost", postListing("post_with_comments.json"))
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
                 navController = rememberNavController()
@@ -114,7 +114,7 @@ class KarmaKameleonAppTest {
         composeRule.onNodeWithText(FIRST_POST_TITLE).performClick()
         assertEquals(DetailScreen.PostDetail.route, route())
         assertEquals("pics", argument("subreddit"))
-        assertEquals("1x65iks", argument("postId"))
+        assertEquals("contestpost", argument("postId"))
         composeRule.onNodeWithText("Subreddits").assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("Back").performClick()
@@ -257,9 +257,9 @@ class KarmaKameleonAppTest {
     @Test
     fun commentLinkOpensTheThreadWithContext() {
         showApp()
-        openLink("https://www.reddit.com/r/pics/comments/1x65iks/title/phx1a8k/?context=3")
+        openLink("https://www.reddit.com/r/pics/comments/contestpost/title/comment11/?context=3")
         assertEquals(DetailScreen.PostDetail.route, route())
-        assertEquals("phx1a8k", argument("commentId"))
+        assertEquals("comment11", argument("commentId"))
         assertEquals(3, navController.currentBackStackEntry?.arguments?.getInt("context"))
     }
 
@@ -267,13 +267,13 @@ class KarmaKameleonAppTest {
     fun goToCommentOpensTheCommentWithItsParents() {
         showApp()
         composeRule.onNodeWithText(FIRST_POST_TITLE).performClick()
-        composeRule.onNodeWithText("B-B-B-B-B-Basketball!", substring = true).performClick()
+        composeRule.onNodeWithText("E-E-E-E-E-Example!", substring = true).performClick()
         // The comment's buttons are below the screen's bottom edge.
         composeRule.onNodeWithContentDescription("More").performScrollTo().performClick()
         composeRule.onNodeWithText("Go to comment").performClick()
         composeRule.waitForIdle()
         assertEquals(DetailScreen.PostDetail.route, route())
-        assertEquals("phx1a8k", argument("commentId"))
+        assertEquals("comment11", argument("commentId"))
         // Like a ?context=3 link, rather than a direct link that starts the thread at the comment.
         assertEquals(3, navController.currentBackStackEntry?.arguments?.getInt("context"))
     }
@@ -281,17 +281,17 @@ class KarmaKameleonAppTest {
     @Test
     fun viewAllCommentsOpensThePostAndBackReturnsToTheThread() {
         showApp()
-        fakeReddit.reddit.respond("/r/pics/comments/1x65iks/comment/phx1a8k", postListing("post_with_comments.json"))
-        openLink("https://www.reddit.com/r/pics/comments/1x65iks/title/phx1a8k/?context=3")
+        fakeReddit.reddit.respond("/r/pics/comments/contestpost/comment/comment11", postListing("post_with_comments.json"))
+        openLink("https://www.reddit.com/r/pics/comments/contestpost/title/comment11/?context=3")
         composeRule.onNodeWithText("View all comments").performClick()
         composeRule.waitForIdle()
         assertEquals(DetailScreen.PostDetail.route, route())
         assertEquals(null, argument("commentId"))
         // Still marked in the full list.
-        assertEquals("phx1a8k", argument("linkedCommentId"))
+        assertEquals("comment11", argument("linkedCommentId"))
         // The post loaded with all its comments, rather than failing, which also shows no button.
         assertEquals(
-            listOf("/r/pics/comments/1x65iks/comment/phx1a8k", "/r/pics/comments/1x65iks"),
+            listOf("/r/pics/comments/contestpost/comment/comment11", "/r/pics/comments/contestpost"),
             fakeReddit.reddit.requests
                 .map { it.url.encodedPath }
                 .filter { it.startsWith("/r/pics/comments/") },
@@ -303,18 +303,18 @@ class KarmaKameleonAppTest {
 
         pressBack()
         composeRule.waitForIdle()
-        assertEquals("phx1a8k", argument("commentId"))
+        assertEquals("comment11", argument("commentId"))
         composeRule.onNodeWithText("View all comments").assertExists()
     }
 
     @Test
     fun shareLinkOpensThePostItRedirectsTo() {
         showApp()
-        fakeReddit.reddit.redirect("/r/pics/s/AbCdEf", "https://www.reddit.com/r/pics/comments/1x65iks/title/?share_id=x")
+        fakeReddit.reddit.redirect("/r/pics/s/AbCdEf", "https://www.reddit.com/r/pics/comments/contestpost/title/?share_id=x")
         openLink("https://www.reddit.com/r/pics/s/AbCdEf")
         assertEquals(DetailScreen.PostDetail.route, route())
         assertEquals("pics", argument("subreddit"))
-        assertEquals("1x65iks", argument("postId"))
+        assertEquals("contestpost", argument("postId"))
         assertEquals(null, argument("commentId"))
     }
 
@@ -324,13 +324,13 @@ class KarmaKameleonAppTest {
         showApp()
         fakeReddit.reddit.redirect(
             "/u/user18/s/AbCdEf",
-            "https://www.reddit.com/user/user18/comments/1x65iks/comment/phx1a8k/?share_id=x",
+            "https://www.reddit.com/user/user18/comments/contestpost/comment/comment11/?share_id=x",
         )
         openLink("https://www.reddit.com/u/user18/s/AbCdEf")
         assertEquals(DetailScreen.PostDetail.route, route())
         assertEquals("u_user18", argument("subreddit"))
-        assertEquals("1x65iks", argument("postId"))
-        assertEquals("phx1a8k", argument("commentId"))
+        assertEquals("contestpost", argument("postId"))
+        assertEquals("comment11", argument("commentId"))
     }
 
     @Test

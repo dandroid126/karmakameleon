@@ -155,11 +155,11 @@ class CommentImageRepositoryTest {
         runTest {
             val document = """{"document": [{"e": "par", "c": [{"e": "text", "t": "Look"}]}, {"e": "img", "id": "asset1"}]}"""
             respondWithDocument(document)
-            reddit.respond("/api/comment", thing("user_comments.json", "phx2cm1").toString())
+            reddit.respond("/api/comment", thing("user_comments.json", "comment1").toString())
 
             val comment = commentRepo().submitComment("t3_post", "Look\n\n![img](asset1)", setOf("asset1")).getOrThrow()
 
-            assertEquals("phx2cm1", comment.id)
+            assertEquals("comment1", comment.id)
             val (convert, post) = reddit.requests
             assertEquals("Look\n\n![img](asset1)", convert.form()["markdown_text"])
             assertEquals(Json.parseToJsonElement(document), Json.parseToJsonElement(post.form()["richtext_json"]!!))
@@ -172,11 +172,11 @@ class CommentImageRepositoryTest {
             respondWithDocument(
                 """{"document": [{"e": "blockquote", "c": [{"e": "img", "id": "asset2"}]}, {"e": "img", "id": "asset1"}]}""",
             )
-            reddit.respond("/api/comment", thing("user_comments.json", "phx2cm1").toString())
+            reddit.respond("/api/comment", thing("user_comments.json", "comment1").toString())
 
             val result = commentRepo().submitComment("t3_post", "text", setOf("asset1", "asset2"))
 
-            assertEquals("phx2cm1", result.getOrThrow().id)
+            assertEquals("comment1", result.getOrThrow().id)
         }
 
     @Test
@@ -210,7 +210,7 @@ class CommentImageRepositoryTest {
         runTest {
             reddit.respond(
                 "/api/comment",
-                """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": ${thing("user_comments.json", "phx2cm1")}}]}}}""",
+                """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": ${thing("user_comments.json", "comment1")}}]}}}""",
             )
 
             commentRepo().submitComment("t3_post", "Plain").getOrThrow()

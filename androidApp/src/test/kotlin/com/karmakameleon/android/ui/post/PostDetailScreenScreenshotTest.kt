@@ -40,13 +40,13 @@ class PostDetailScreenScreenshotTest {
 
     @Test
     fun postDetail() {
-        composeRule.captureScreen("post_detail_screen") { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }
+        composeRule.captureScreen("post_detail_screen") { PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {}) }
     }
 
     @Test
     fun postDetailDark() {
         composeRule.captureScreen("post_detail_screen_dark", darkTheme = true) {
-            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+            PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {})
         }
     }
 
@@ -61,7 +61,7 @@ class PostDetailScreenScreenshotTest {
                 .replace(""""link_flair_text": null""", """"link_flair_text": ":ball: Highlight""""),
         )
         composeRule.captureScreen("post_detail_screen_emoji_flair") {
-            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+            PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {})
         }
     }
 
@@ -90,7 +90,7 @@ class PostDetailScreenScreenshotTest {
                 .replaceFirst(""""author_flair_richtext": []""", """"author_flair_richtext": $richtext"""),
         )
         composeRule.captureScreen(name, darkTheme = darkTheme) {
-            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+            PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {})
         }
     }
 
@@ -105,9 +105,9 @@ class PostDetailScreenScreenshotTest {
         name: String,
         darkTheme: Boolean,
     ) {
-        fakeReddit.reddit.respond("$POST_PATH/comment/phx9fad", postListing("post_with_comments.json"))
+        fakeReddit.reddit.respond("$POST_PATH/comment/comment12", postListing("post_with_comments.json"))
         composeRule.showScreen(darkTheme) {
-            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", commentId = "phx9fad", commentContext = 3, onBackClick = {})
+            PostDetailScreen(subreddit = "nba", postId = "threadpost", commentId = "comment12", commentContext = 3, onBackClick = {})
         }
         // Makes room for the comments.
         composeRule.onNodeWithContentDescription("Collapse post body").clickWithoutRipple()
@@ -118,10 +118,10 @@ class PostDetailScreenScreenshotTest {
     @Test
     fun contextLinkToABlockedUsersComment() {
         fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_FIRST_COMMENTER)
-        fakeReddit.reddit.respond("$POST_PATH/comment/phx1a8k", postListing("post_with_comments.json"))
+        fakeReddit.reddit.respond("$POST_PATH/comment/comment11", postListing("post_with_comments.json"))
         loadOwnAccount(fakeReddit)
         composeRule.showScreen {
-            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", commentId = "phx1a8k", onBackClick = {})
+            PostDetailScreen(subreddit = "nba", postId = "threadpost", commentId = "comment11", onBackClick = {})
         }
         composeRule.onNodeWithContentDescription("Collapse post body").clickWithoutRipple()
         composeRule.saveScreenshot("post_detail_screen_context_link_blocked")
@@ -129,7 +129,7 @@ class PostDetailScreenScreenshotTest {
 
     @Test
     fun replying() {
-        composeRule.showScreen { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }
+        composeRule.showScreen { PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {}) }
         composeRule.onNodeWithContentDescription("Reply").clickWithoutRipple()
         composeRule.saveScreenshot("post_detail_screen_replying")
     }
@@ -140,7 +140,7 @@ class PostDetailScreenScreenshotTest {
         fakeReddit.reddit.respond("/prefs/blocked", BLOCKED_FIRST_COMMENTER)
         loadOwnAccount(fakeReddit)
         composeRule.captureScreen("post_detail_screen_blocked_comment") {
-            PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+            PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {})
         }
     }
 
@@ -166,7 +166,7 @@ class PostDetailScreenScreenshotTest {
         val ownComment = postListing("post_with_comments.json").replace(""""author": "user25"""", """"author": "$OWN_USERNAME"""")
         fakeReddit.reddit.respond(POST_PATH, ownComment)
         loadOwnAccount(fakeReddit)
-        composeRule.showScreen(darkTheme) { PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {}) }
+        composeRule.showScreen(darkTheme) { PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {}) }
         // Makes room for the comments.
         composeRule.onNodeWithContentDescription("Collapse post body").clickWithoutRipple()
         composeRule.onNodeWithText(FIRST_COMMENT, substring = true).clickWithoutRipple()

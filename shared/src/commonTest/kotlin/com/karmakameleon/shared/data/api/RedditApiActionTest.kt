@@ -120,13 +120,13 @@ class RedditApiActionTest {
     @Test
     fun submitComment() =
         runTest {
-            val comment = thing("user_comments.json", "phx2cm1")
+            val comment = thing("user_comments.json", "comment1")
             reddit.respond("/api/comment", """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": $comment}]}}}""")
 
             val result = api().submitComment("t1_parent", "Nice post")
 
             assertPost("/api/comment", mapOf("api_type" to "json", "thing_id" to "t1_parent", "text" to "Nice post"))
-            assertEquals("phx2cm1", result?.id)
+            assertEquals("comment1", result?.id)
         }
 
     @Test

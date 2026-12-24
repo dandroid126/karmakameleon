@@ -108,7 +108,7 @@ class CommentViewModelImageTest {
 
     private fun respondToComment() {
         reddit.respond("/api/convert_rte_body_format", """{"output": {"document": [{"e": "img", "id": "asset1"}]}}""")
-        reddit.respond("/api/comment", thing("user_comments.json", "phx2cm1").toString())
+        reddit.respond("/api/comment", thing("user_comments.json", "comment1").toString())
     }
 
     // ==================== Adding and uploading ====================
@@ -382,7 +382,7 @@ class CommentViewModelImageTest {
             reddit.respondToImageUpload("asset1")
             reddit.respond(
                 "/api/comment",
-                """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": ${thing("user_comments.json", "phx2cm1")}}]}}}""",
+                """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": ${thing("user_comments.json", "comment1")}}]}}}""",
             )
             val viewModel = viewModel()
             viewModel.attachAndInsert("content://photo")
@@ -401,7 +401,7 @@ class CommentViewModelImageTest {
         runTest {
             reddit.respond(
                 "/api/comment",
-                """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": ${thing("user_comments.json", "phx2cm1")}}]}}}""",
+                """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": ${thing("user_comments.json", "comment1")}}]}}}""",
             )
             val viewModel = viewModel()
             viewModel.setReplyText("From a draft ![image](img-1)")

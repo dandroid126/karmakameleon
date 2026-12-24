@@ -76,7 +76,7 @@ class PostDetailScreenImageTest {
         )
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+                PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {})
             }
         }
         composeRule.onNodeWithContentDescription("Reply").performClick()

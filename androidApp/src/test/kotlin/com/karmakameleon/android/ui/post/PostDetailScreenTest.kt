@@ -45,9 +45,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
 // The post and comments in post_with_comments.json.
-const val POST_TITLE = "First day of the NBA season... Hit it, Mr. Tesh!"
-const val FIRST_COMMENT = "B-B-B-B-B-Basketball!"
-const val POST_PATH = "/r/nba/comments/1xawzaz"
+const val POST_TITLE = "Example thread about a game... Hi, Mr. Example!"
+const val FIRST_COMMENT = "E-E-E-E-E-Example!"
+const val POST_PATH = "/r/nba/comments/threadpost"
 
 // Blocks user25, who wrote FIRST_COMMENT.
 internal const val BLOCKED_FIRST_COMMENTER = """{"kind": "UserList", "data": {"children": [{"name": "user25", "date": 1600000000.0}]}}"""
@@ -83,12 +83,12 @@ class PostDetailScreenTest {
                     .replace("\"spoiler\": false", "\"spoiler\": $nsfwAndSpoiler"),
             ),
         )
-        fakeReddit.reddit.respond("$POST_PATH/comment/phx23wk", postListing("post_with_comments.json"))
+        fakeReddit.reddit.respond("$POST_PATH/comment/comment31", postListing("post_with_comments.json"))
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
                 PostDetailScreen(
                     subreddit = "nba",
-                    postId = "1xawzaz",
+                    postId = "threadpost",
                     commentId = commentId,
                     linkedCommentId = linkedCommentId,
                     onBackClick = { calls += "back" },
@@ -124,7 +124,7 @@ class PostDetailScreenTest {
         showPost()
         composeRule.onNodeWithText(FIRST_COMMENT, substring = true).assertDoesNotExist()
         // Its replies still show, under the placeholder.
-        composeRule.onNodeWithText("youtu.be/r-uSWAJd9GE", substring = true).assertExists()
+        composeRule.onNodeWithText("youtu.be/ex-ampleVid", substring = true).assertExists()
 
         composeRule.onNodeWithText("Blocked user · Tap to show").performClick()
 
@@ -148,9 +148,9 @@ class PostDetailScreenTest {
         composeRule.waitForIdle()
 
         val vote = requests("/api/vote").single().form()
-        assertEquals("t3_1xawzaz", vote["id"])
+        assertEquals("t3_threadpost", vote["id"])
         assertEquals("1", vote["dir"])
-        assertEquals("t3_1xawzaz", requests("/api/save").single().form()["id"])
+        assertEquals("t3_threadpost", requests("/api/save").single().form()["id"])
     }
 
     @Test
@@ -186,7 +186,7 @@ class PostDetailScreenTest {
 
     @Test
     fun replyingToThePost() {
-        fakeReddit.reddit.respond("/api/comment", submittedComment("phx2cm1"))
+        fakeReddit.reddit.respond("/api/comment", submittedComment("comment1"))
         showPost()
         composeRule.onNodeWithContentDescription("Reply").performClick()
         typeReply("Nice post")
@@ -194,7 +194,7 @@ class PostDetailScreenTest {
         composeRule.waitForIdle()
 
         val reply = requests("/api/comment").single().form()
-        assertEquals("t3_1xawzaz", reply["thing_id"])
+        assertEquals("t3_threadpost", reply["thing_id"])
         assertEquals("Nice post", reply["text"])
         composeRule.onNodeWithContentDescription("Send").assertDoesNotExist()
     }
@@ -253,18 +253,18 @@ class PostDetailScreenTest {
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Load 1 more reply"))
         composeRule.onNodeWithText("Load 1 more reply").performClick()
         composeRule.waitForIdle()
-        requests("$POST_PATH/comment/phxmjnl").single()
+        requests("$POST_PATH/comment/comment15").single()
     }
 
     @Test
     fun singleThreadCanShowAllComments() {
-        showPost(commentId = "phx23wk")
+        showPost(commentId = "comment31")
         composeRule.onNodeWithText("View all comments").performClick()
         composeRule.waitForIdle()
         // The post opens as a screen of its own, and this one keeps its thread.
         assertEquals(listOf("all comments"), calls)
         assertEquals(
-            listOf("$POST_PATH/comment/phx23wk"),
+            listOf("$POST_PATH/comment/comment31"),
             fakeReddit.reddit.requests
                 .map { it.url.encodedPath }
                 .filter { it.startsWith(POST_PATH) },
@@ -282,7 +282,7 @@ class PostDetailScreenTest {
     // From a link's thread, "View all comments" opens the list at the linked comment, but only the first time it loads.
     @Test
     fun allCommentsStartAtTheLinkedComment() {
-        showPost(linkedCommentId = "phx1t23", thread = ::ownLongFirstComment)
+        showPost(linkedCommentId = "comment21", thread = ::ownLongFirstComment)
         composeRule.waitForIdle()
         composeRule.assertTopIsInList(composeRule.onNodeWithText(SECOND_COMMENT, substring = true))
 
@@ -296,7 +296,7 @@ class PostDetailScreenTest {
 
     @Test
     fun allCommentsStartAtThePostWhenTheLinkedCommentIsNotLoaded() {
-        showPost(linkedCommentId = "phxe3ej")
+        showPost(linkedCommentId = "more1")
         composeRule.waitForIdle()
         composeRule.onNodeWithText(POST_TITLE).assertIsDisplayed()
     }
@@ -307,7 +307,7 @@ class PostDetailScreenTest {
         fakeReddit.loggedIn = true
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+                PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {})
             }
         }
         fakeReddit.reddit.respond(POST_PATH, postListing("post_with_comments.json"))
@@ -336,7 +336,7 @@ class PostDetailScreenTest {
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.waitForIdle()
 
-        assertEquals("t1_phx1a8k", requests("/api/del").single().form()["id"])
+        assertEquals("t1_comment11", requests("/api/del").single().form()["id"])
         composeRule.assertTopIsInList(composeRule.onNodeWithText(SECOND_COMMENT, substring = true))
     }
 
@@ -365,7 +365,7 @@ fun submittedComment(id: String): String {
 }
 
 // The start of the comment after the first one and its replies in post_with_comments.json.
-private const val SECOND_COMMENT = "I will always hear Tim Robinson"
+private const val SECOND_COMMENT = "I will always write the second comment"
 
 private const val LONG_COMMENT_START = "Long paragraph 1,"
 
