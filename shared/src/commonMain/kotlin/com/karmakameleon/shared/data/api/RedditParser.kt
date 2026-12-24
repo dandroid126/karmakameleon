@@ -1,6 +1,7 @@
 package com.karmakameleon.shared.data.api
 
 import com.karmakameleon.shared.data.api.dto.CommentDto
+import com.karmakameleon.shared.data.api.dto.FlairRichtextDto
 import com.karmakameleon.shared.data.api.dto.GalleryDataDto
 import com.karmakameleon.shared.data.api.dto.ListingData
 import com.karmakameleon.shared.data.api.dto.MediaDto
@@ -324,6 +325,7 @@ internal class RedditParser(
             linkFlairText = dto.linkFlairText,
             linkFlairBackgroundColor = dto.linkFlairBackgroundColor,
             linkFlairTextColor = dto.linkFlairTextColor,
+            linkFlairRichtext = mapFlairRichtext(dto.linkFlairRichtext),
             authorFlairText = dto.authorFlairText,
             distinguished = dto.distinguished,
             media = (dto.media ?: dto.crosspostParentList?.firstOrNull()?.media)?.let { mapMedia(it) },
@@ -342,6 +344,9 @@ internal class RedditParser(
             subredditHidesMedia = dto.subredditDetail?.showMedia == false,
         )
     }
+
+    private fun mapFlairRichtext(richtext: List<FlairRichtextDto>?): List<FlairRichtext> =
+        richtext?.map { FlairRichtext(type = it.e, text = it.t, url = it.u) }.orEmpty()
 
     private fun mapPreview(dto: PreviewDto): Preview =
         Preview(
@@ -474,15 +479,7 @@ internal class RedditParser(
             moreReplies = moreReplies,
             authorFlairText = dto.authorFlairText,
             authorFlairBackgroundColor = dto.authorFlairBackgroundColor,
-            authorFlairRichtext =
-                dto.authorFlairRichtext
-                    ?.map { rt ->
-                        FlairRichtext(
-                            type = rt.e,
-                            text = rt.t,
-                            url = rt.u,
-                        )
-                    }.orEmpty(),
+            authorFlairRichtext = mapFlairRichtext(dto.authorFlairRichtext),
             scoreHidden = dto.scoreHidden,
             edited = parseEdited(dto.edited),
             subreddit = dto.subreddit,

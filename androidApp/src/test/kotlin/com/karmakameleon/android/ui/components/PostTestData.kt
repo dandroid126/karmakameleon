@@ -10,6 +10,7 @@ import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
 import coil3.test.FakeImageLoaderEngine
 import com.karmakameleon.android.R
+import com.karmakameleon.shared.domain.model.FlairRichtext
 import com.karmakameleon.shared.domain.model.GalleryData
 import com.karmakameleon.shared.domain.model.GalleryItem
 import com.karmakameleon.shared.domain.model.ImageSource
@@ -66,6 +67,14 @@ fun testPost(): Post {
         crosspostParent = null,
     )
 }
+
+// A flair with a custom emoji on each side of its text, like r/MadeMeSmile's.
+val catsFlairRichtext =
+    listOf(
+        FlairRichtext(type = "emoji", url = "https://emoji.redditmedia.com/ieeths6flo751_t5_2uqcm/cat3"),
+        FlairRichtext(type = "text", text = " CATS "),
+        FlairRichtext(type = "emoji", url = "https://emoji.redditmedia.com/5e01dzzxun751_t5_2uqcm/cat1"),
+    )
 
 private fun image(name: String) = ImageSource(url = "https://i.redd.it/$name.jpg", width = 640, height = 480)
 

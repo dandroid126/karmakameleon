@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.ui.theme.mediaColors
 import com.karmakameleon.android.ui.theme.postFlairColors
 import com.karmakameleon.android.ui.theme.readStateColors
+import com.karmakameleon.shared.domain.model.FlairRichtext
 import com.karmakameleon.shared.domain.model.NsfwPreviewMode
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.util.flairNeedsDarkText
@@ -477,13 +478,34 @@ private fun StatusChip(
     }
 }
 
+/** Whether there's anything for [FlairChip] to show. */
+internal fun hasFlair(
+    text: String?,
+    richtext: List<FlairRichtext>,
+): Boolean = richtext.isNotEmpty() || !text.isNullOrBlank()
+
+/** A post's or user's flair: with its custom emojis when Reddit sends its [richtext], otherwise its plain [text]. */
+@Composable
+internal fun FlairChip(
+    text: String?,
+    richtext: List<FlairRichtext>,
+    backgroundColor: String?,
+    modifier: Modifier = Modifier,
+) {
+    if (richtext.isNotEmpty()) {
+        RichFlairChip(richtext = richtext, backgroundColor = backgroundColor, modifier = modifier)
+    } else if (!text.isNullOrBlank()) {
+        SubredditFlairChip(text = text, backgroundColor = backgroundColor, modifier = modifier)
+    }
+}
+
 /**
  * Flair whose color is chosen by the subreddit. Drawn filled like on Reddit, with black or white
  * text (whichever is more readable) so it stays legible on any background in light and dark mode.
  * Flairs without a color get a neutral chip.
  */
 @Composable
-fun SubredditFlairChip(
+private fun SubredditFlairChip(
     text: String,
     backgroundColor: String?,
     modifier: Modifier = Modifier,
@@ -516,8 +538,8 @@ private fun subredditFlairColors(backgroundColor: String?): Pair<Color, Color> {
 }
 
 @Composable
-fun RichFlairChip(
-    richtext: List<com.karmakameleon.shared.domain.model.FlairRichtext>,
+private fun RichFlairChip(
+    richtext: List<FlairRichtext>,
     backgroundColor: String?,
     modifier: Modifier = Modifier,
 ) {

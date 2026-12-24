@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 // Pieces shared by PostCard and CompactPostCard.
 
 internal val Post.hasFlairs: Boolean
-    get() = isNsfw || isSpoiler || isStickied || linkFlairText != null
+    get() = isNsfw || isSpoiler || isStickied || hasFlair(linkFlairText, linkFlairRichtext)
 
 /** The NSFW, spoiler and pinned chips, then the subreddit's flair. */
 @Composable
@@ -56,9 +56,7 @@ internal fun RowScope.PostFlairChips(post: Post) {
     if (post.isStickied) {
         PinnedChip()
     }
-    post.linkFlairText?.let { flair ->
-        SubredditFlairChip(text = flair, backgroundColor = post.linkFlairBackgroundColor)
-    }
+    FlairChip(text = post.linkFlairText, richtext = post.linkFlairRichtext, backgroundColor = post.linkFlairBackgroundColor)
 }
 
 /**

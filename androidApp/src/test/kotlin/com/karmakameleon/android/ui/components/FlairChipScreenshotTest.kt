@@ -38,6 +38,9 @@ class FlairChipScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    @get:Rule
+    val fakeImages = FakeImagesRule()
+
     @Test
     fun flairChipsLight() = captureFlairChips(darkTheme = false, name = "flair_chips_light")
 
@@ -63,8 +66,11 @@ class FlairChipScreenshotTest {
                             PinnedChip()
                         }
                         subredditFlairBackgrounds.forEach { (text, color) ->
-                            SubredditFlairChip(text = text, backgroundColor = color)
+                            FlairChip(text = text, richtext = emptyList(), backgroundColor = color)
                         }
+                        // Custom emojis are drawn as images, instead of their names in the text.
+                        FlairChip(text = ":cat3: CATS :cat1:", richtext = catsFlairRichtext, backgroundColor = "#ffd635")
+                        FlairChip(text = ":cat3:", richtext = catsFlairRichtext.take(1), backgroundColor = null)
                     }
                 }
             }
