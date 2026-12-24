@@ -120,7 +120,7 @@ class RedditParserCommentTest {
         assertEquals("#edeff1", comment.authorFlairBackgroundColor)
         assertEquals(
             listOf(
-                FlairRichtext(type = "emoji", text = null, url = "https://emoji.redditmedia.com/jwxh42fch2261_t5_2qo4s/tbr-2"),
+                FlairRichtext(type = "emoji", text = ":tbr-2:", url = "https://emoji.redditmedia.com/jwxh42fch2261_t5_2qo4s/tbr-2"),
                 FlairRichtext(type = "text", text = " Tampa Bay Raptors", url = null),
             ),
             comment.authorFlairRichtext,

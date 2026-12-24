@@ -71,9 +71,9 @@ fun testPost(): Post {
 // A flair with a custom emoji on each side of its text, like r/MadeMeSmile's.
 val catsFlairRichtext =
     listOf(
-        FlairRichtext(type = "emoji", url = "https://emoji.redditmedia.com/ieeths6flo751_t5_2uqcm/cat3"),
+        FlairRichtext(type = "emoji", text = ":cat3:", url = "https://emoji.redditmedia.com/ieeths6flo751_t5_2uqcm/cat3"),
         FlairRichtext(type = "text", text = " CATS "),
-        FlairRichtext(type = "emoji", url = "https://emoji.redditmedia.com/5e01dzzxun751_t5_2uqcm/cat1"),
+        FlairRichtext(type = "emoji", text = ":cat1:", url = "https://emoji.redditmedia.com/5e01dzzxun751_t5_2uqcm/cat1"),
     )
 
 private fun image(name: String) = ImageSource(url = "https://i.redd.it/$name.jpg", width = 640, height = 480)

@@ -223,9 +223,9 @@ class RedditParserPostTest {
         assertEquals(":cat3: CATS :cat1:", post.linkFlairText)
         assertEquals(
             listOf(
-                FlairRichtext(type = "emoji", text = null, url = "https://emoji.redditmedia.com/ieeths6flo751_t5_2uqcm/cat3"),
+                FlairRichtext(type = "emoji", text = ":cat3:", url = "https://emoji.redditmedia.com/ieeths6flo751_t5_2uqcm/cat3"),
                 FlairRichtext(type = "text", text = " CATS ", url = null),
-                FlairRichtext(type = "emoji", text = null, url = "https://emoji.redditmedia.com/5e01dzzxun751_t5_2uqcm/cat1"),
+                FlairRichtext(type = "emoji", text = ":cat1:", url = "https://emoji.redditmedia.com/5e01dzzxun751_t5_2uqcm/cat1"),
             ),
             post.linkFlairRichtext,
         )

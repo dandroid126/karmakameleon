@@ -346,7 +346,7 @@ internal class RedditParser(
     }
 
     private fun mapFlairRichtext(richtext: List<FlairRichtextDto>?): List<FlairRichtext> =
-        richtext?.map { FlairRichtext(type = it.e, text = it.t, url = it.u) }.orEmpty()
+        richtext?.map { FlairRichtext(type = it.e, text = it.t ?: it.a, url = it.u) }.orEmpty()
 
     private fun mapPreview(dto: PreviewDto): Preview =
         Preview(

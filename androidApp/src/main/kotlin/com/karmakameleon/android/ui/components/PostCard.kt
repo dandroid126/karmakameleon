@@ -478,11 +478,20 @@ private fun StatusChip(
     }
 }
 
+// Whether RichFlairChip draws anything for this part of a flair.
+private val FlairRichtext.isVisible: Boolean
+    get() =
+        when (type) {
+            "text" -> !text.isNullOrBlank()
+            "emoji" -> url != null
+            else -> false
+        }
+
 /** Whether there's anything for [FlairChip] to show. */
 internal fun hasFlair(
     text: String?,
     richtext: List<FlairRichtext>,
-): Boolean = richtext.isNotEmpty() || !text.isNullOrBlank()
+): Boolean = richtext.any { it.isVisible } || !text.isNullOrBlank()
 
 /** A post's or user's flair: with its custom emojis when Reddit sends its [richtext], otherwise its plain [text]. */
 @Composable
@@ -492,7 +501,7 @@ internal fun FlairChip(
     backgroundColor: String?,
     modifier: Modifier = Modifier,
 ) {
-    if (richtext.isNotEmpty()) {
+    if (richtext.any { it.isVisible }) {
         RichFlairChip(richtext = richtext, backgroundColor = backgroundColor, modifier = modifier)
     } else if (!text.isNullOrBlank()) {
         SubredditFlairChip(text = text, backgroundColor = backgroundColor, modifier = modifier)
