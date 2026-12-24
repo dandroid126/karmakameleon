@@ -5,7 +5,7 @@ Reddit's markdown isn't standard markdown. This file lists each rule, what Reddi
 ## Sources
 
 - Reddit's [Formatting Guide](https://support.reddithelp.com/hc/en-us/articles/360043033952-Formatting-Guide), which shows each example as written and as rendered, and notes where old Reddit differs. It covers common syntax, not everything. Its site refuses automated requests, so read it in a browser.
-- [A test post](https://www.reddit.com/user/dandroid126/comments/1rcxkd3/test/) with examples of the rules below, to compare the app with Reddit side by side. Rules marked ❔ should be added to it. Only the account's owner posts to it, by hand: posting from scripts or tools could get the account flagged as a bot.
+- A test post on Reddit with examples of the rules below, to compare the app with Reddit side by side. Rules marked ❔ should be added to it. Only the account's owner posts to it, by hand: posting from scripts or tools could get the account flagged as a bot.
 - Where the guide and the test post are silent, the app follows new Reddit (www.reddit.com and the official apps), not old Reddit.
 
 ## Status
