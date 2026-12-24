@@ -17,6 +17,7 @@ import com.karmakameleon.shared.testActionRepository
 import com.karmakameleon.shared.testing.FakeAuthManager
 import com.karmakameleon.shared.util.markdown.MarkdownParser
 import com.russhwolf.settings.MapSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -212,9 +213,9 @@ class SubredditViewModelTest {
     @Test
     fun loadPosts_fillsInPostsSentWithoutTheirDetails() =
         runTest {
-            // A link post with no preview or thumbnail is sent without its details, so they're fetched by ID.
-            val sparse = createTestPost(id = "p1", url = "https://example.com/article")
-            fakeApi.fetchPostsByIdsResult = listOf(sparse.copy(thumbnail = "https://example.com/thumb.jpg"))
+            // The subreddit leaves the thumbnail out of its own pages, so it's fetched with the post.
+            val sparse = createTestPost(id = "p1").copy(subredditHidesMedia = true)
+            fakeApi.fullPosts["p1"] = sparse.copy(thumbnail = "https://example.com/thumb.jpg")
 
             loadPosts(sparse)
 
@@ -224,6 +225,69 @@ class SubredditViewModelTest {
                     .single()
                     .thumbnail,
             )
+        }
+
+    @Test
+    fun previewsThatLoadAfterARefresh_keepTheRefreshedPosts() =
+        runTest {
+            val sparse = createTestPost(id = "p1", score = 1).copy(subredditHidesMedia = true)
+            fakeApi.fullPosts["p1"] = sparse.copy(thumbnail = "https://example.com/thumb.jpg")
+            val answer = CompletableDeferred<Unit>()
+            fakeApi.slowPosts["p1"] = answer
+            loadPosts(sparse)
+
+            fakeApi.postsResult = createTestListing(items = listOf(sparse.copy(score = 2)))
+            viewModel.postList.load(forceRefresh = true)
+            advanceUntilIdle()
+            answer.complete(Unit)
+            advanceUntilIdle()
+
+            val post =
+                viewModel.postList.state.value.posts
+                    .single()
+            assertEquals(2, post.score)
+            assertEquals("https://example.com/thumb.jpg", post.thumbnail)
+        }
+
+    // The first five posts are requested together, and the rest once those are answered.
+    private fun TestScope.loadSevenPostsWithSlowPreviews(): CompletableDeferred<Unit> {
+        val posts = (1..7).map { createTestPost(id = "p$it").copy(subredditHidesMedia = true) }
+        val answer = CompletableDeferred<Unit>()
+        posts.forEach { fakeApi.fullPosts[it.id] = it.copy(thumbnail = "https://example.com/thumb.jpg") }
+        fakeApi.slowPosts["p1"] = answer
+        loadPosts(*posts.toTypedArray())
+        return answer
+    }
+
+    @Test
+    fun refresh_stopsLoadingThePreviewsOfTheOldList() =
+        runTest {
+            val answer = loadSevenPostsWithSlowPreviews()
+
+            viewModel.postList.load(forceRefresh = true)
+            advanceUntilIdle()
+            answer.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(1, fakeApi.postRequests.count { it == "p6" })
+            assertTrue(
+                viewModel.postList.state.value.posts
+                    .all { it.hasPreviewData },
+            )
+        }
+
+    @Test
+    fun newSort_stopsLoadingThePreviewsOfTheOldList() =
+        runTest {
+            val answer = loadSevenPostsWithSlowPreviews()
+            fakeApi.postsResult = createTestListing(items = listOf(createTestPost(id = "other")))
+
+            viewModel.postList.setSort(PostSort.NEW)
+            advanceUntilIdle()
+            answer.complete(Unit)
+            advanceUntilIdle()
+
+            assertFalse("p6" in fakeApi.postRequests)
         }
 
     @Test

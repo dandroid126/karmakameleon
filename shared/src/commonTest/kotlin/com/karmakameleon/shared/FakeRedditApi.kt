@@ -34,7 +34,15 @@ class FakeRedditApi(
         createShareLinkClient = { HttpClient(MockEngine { respond("", HttpStatusCode.OK) }) },
     ) {
     var postsResult: Listing<Post> = createTestListing()
-    var postResult: Post? = null
+
+    /** The posts [getPost] finds, by ID. */
+    val fullPosts = mutableMapOf<String, Post>()
+
+    /** Holds back the answers of [getPost] for these posts until the test completes them, by ID. */
+    val slowPosts = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    /** The posts [getPost] fails for, by ID. */
+    val failingPosts = mutableSetOf<String>()
     var postWithCommentsResult: Pair<Post, List<CommentOrMore>>? = null
     var voteResult: Boolean = true
     var saveResult: Boolean = true
@@ -76,7 +84,6 @@ class FakeRedditApi(
     val slowBlockedUsers = mutableListOf<CompletableDeferred<List<BlockedUser>>>()
     var markAllMessagesReadResult: Boolean = true
     var submitPostResult: String? = null
-    var fetchPostsByIdsResult: List<Post> = emptyList()
     var resolveShareLinkResult: RedditLink? = null
     var reportRulesResult: ReportRules = ReportRules(emptyList(), emptyList())
     var reportError: Exception? = null
@@ -97,6 +104,7 @@ class FakeRedditApi(
     var blockedUsersRequests = 0
     val inboxRequests = mutableListOf<InboxFilter>()
     val postsRequests = mutableListOf<String?>()
+    val postRequests = mutableListOf<String>()
     val subscriptionChanges = mutableListOf<String>()
     val reportRulesRequests = mutableListOf<String>()
     val reports = mutableListOf<Report>()
@@ -173,17 +181,17 @@ class FakeRedditApi(
         return throwOrReturn(postsResult)
     }
 
-    override suspend fun fetchPostsByIds(fullnames: List<String>): List<Post> = throwOrReturn(fetchPostsByIdsResult)
-
     override suspend fun resolveShareLink(
         subreddit: String,
         shareId: String,
     ): RedditLink? = throwOrReturn(resolveShareLinkResult)
 
-    override suspend fun getPost(
-        subreddit: String,
-        postId: String,
-    ): Post? = throwOrReturn(postResult)
+    override suspend fun getPost(postId: String): Post? {
+        postRequests += postId
+        slowPosts[postId]?.await()
+        if (postId in failingPosts) error("Request failed")
+        return throwOrReturn(fullPosts[postId])
+    }
 
     override suspend fun getPostWithComments(
         subreddit: String,

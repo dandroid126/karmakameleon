@@ -97,12 +97,12 @@ internal class RedditParser(
             dist = dist,
         )
 
-    /** The subreddits of the posts in a listing. */
-    fun postSubreddits(data: ListingData): List<String> =
+    /** The subreddits of the posts in a listing, and whether each is NSFW, or null when the listing doesn't say. */
+    fun postSubreddits(data: ListingData): Map<String, Boolean?> =
         data.children
             .filter { it.kind == "t3" }
-            .mapNotNull { runCatching { json.decodeFromJsonElement<PostDto>(it.data).subreddit }.getOrNull() }
-            .distinct()
+            .mapNotNull { runCatching { json.decodeFromJsonElement<PostDto>(it.data) }.getOrNull() }
+            .associate { it.subreddit to it.subredditDetail?.over18 }
 
     // ==================== Things ====================
 
@@ -339,6 +339,7 @@ internal class RedditParser(
                 dto.suggestedSort?.let { sortValue ->
                     CommentSort.entries.firstOrNull { it.value == sortValue }
                 },
+            subredditHidesMedia = dto.subredditDetail?.showMedia == false,
         )
     }
 

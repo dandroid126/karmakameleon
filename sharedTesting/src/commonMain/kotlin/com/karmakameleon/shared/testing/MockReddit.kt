@@ -42,7 +42,7 @@ class MockReddit {
 
     val authManager = FakeAuthManager()
 
-    /** The first request made. A page of posts is followed by a lookup of whether its subreddits are NSFW. */
+    /** The first request made. A page of posts can be followed by lookups of whether its subreddits are NSFW. */
     val request: HttpRequestData get() = requests.first()
 
     fun respond(
@@ -160,7 +160,7 @@ fun HttpRequestData.query(): Map<String, String> =
         .entries()
         .associate { (name, values) -> name to values.single() } - "raw_json"
 
-/** A subreddit as /api/info returns it, with only the fields Reddit always sends, plus its member count if given. */
+/** A subreddit as Reddit returns it, with only the fields Reddit always sends, plus its member count if given. */
 fun subredditThing(
     name: String,
     nsfw: Boolean,

@@ -71,6 +71,14 @@ data class PostDto(
     @SerialName("is_video") val isVideo: Boolean = false,
     @SerialName("is_self") val isSelf: Boolean = false,
     @SerialName("suggested_sort") val suggestedSort: String? = null,
+    @SerialName("sr_detail") val subredditDetail: SubredditDetailDto? = null,
+)
+
+/** What a listing says about a post's subreddit, when it's asked for with sr_detail. */
+@Serializable
+data class SubredditDetailDto(
+    @SerialName("over_18") val over18: Boolean? = null,
+    @SerialName("show_media") val showMedia: Boolean? = null,
 )
 
 @Serializable

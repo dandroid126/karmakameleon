@@ -33,8 +33,7 @@ All methods are `open suspend`. Most return nullable on failure or `Boolean` for
 
 ### Posts / feeds
 - `getPosts(subreddit, sort, timeFilter, after, limit)` - feed endpoint. Handles r/all, popular, frontpage, subreddit listings.
-- `fetchPostsByIds(fullnames)` - `by_id` endpoint for batch fetching (used by ProfileViewModel upvoted/downvoted tabs).
-- `getPost(subreddit, postId)` - single post metadata.
+- `getPost(postId)` - single post, with the preview that some subreddits leave out of their own pages.
 - `getPostWithComments(subreddit, postId, commentId, context, sort)` - post + full comment tree; supports deep-link commentId+context.
 - `getMoreComments(linkId, childrenIds, sort)` - expands a `MoreComments` node.
 - `resolveShareLink(subreddit, shareId)` - resolves `/r/x/s/abc123` to `(subreddit, postId)`.
@@ -79,7 +78,7 @@ All methods are `open suspend`. Most return nullable on failure or `Boolean` for
 
 ### Private helpers
 - `authenticatedRequest(...)` - central request wrapper. Adds Bearer token, handles 401 -> refresh -> retry.
-- `fetchSubredditsBatch(names)` / `fetchAndCacheSubredditNsfw(name)` - internal subreddit NSFW cache hydration.
+- `getPostListing(path, params)` - a page of posts, with each subreddit's NSFW status from `sr_detail`. `fetchAndCacheSubredditNsfw(name)` looks up the ones without it.
 
 ## DTO -> Domain mapping
 

@@ -2,8 +2,6 @@ package com.karmakameleon.shared.data.api
 
 import com.karmakameleon.shared.data.repository.SettingsRepository
 import com.karmakameleon.shared.testing.MockReddit
-import com.karmakameleon.shared.testing.listingOf
-import com.karmakameleon.shared.testing.query
 import com.karmakameleon.shared.testing.readFixture
 import com.karmakameleon.shared.testing.subredditThing
 import com.russhwolf.settings.MapSettings
@@ -18,7 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Checks how [RedditApi] looks up, in the background, whether the subreddits in a page of posts are NSFW. */
+/** Checks how [RedditApi] finds out whether the subreddits in a page of posts are NSFW. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RedditApiNsfwLookupTest {
     private val reddit = MockReddit().apply { respond("/hot", readFixture("post_listing.json")) }
@@ -26,67 +24,65 @@ class RedditApiNsfwLookupTest {
 
     private fun TestScope.api(): RedditApi = reddit.api(settings, StandardTestDispatcher(testScheduler))
 
+    // The saved listing, with whether this subreddit is NSFW added to its posts.
+    private fun String.withDetail(
+        subreddit: String,
+        nsfw: Boolean,
+    ) = replace(""""subreddit": "$subreddit",""", """"subreddit": "$subreddit", "sr_detail": {"over_18": $nsfw},""")
+
     @Test
-    fun looksUpTheSubredditsInOneRequest() =
+    fun readsItFromTheListing() =
         runTest {
-            reddit.respond("/api/info.json", listingOf(subredditThing("pics", nsfw = false), subredditThing("aww", nsfw = true)))
+            reddit.respond("/hot", readFixture("post_listing.json").withDetail("pics", nsfw = false).withDetail("aww", nsfw = true))
+
+            val posts = api().getPosts().items
+            advanceUntilIdle()
+
+            assertEquals(listOf("/hot"), reddit.requests.map { it.url.encodedPath })
+            assertTrue(settings.isSubredditNsfwCached("pics"))
+            assertFalse(settings.getSubredditNsfw("pics"))
+            assertTrue(settings.getSubredditNsfw("aww"))
+            // The posts of the same page know it already.
+            assertTrue(posts.all { it.subredditNsfwKnown })
+            assertEquals(listOf(false, false, true, true), posts.map { it.subredditIsNsfw })
+        }
+
+    @Test
+    fun updatesWhatIsKnown() =
+        runTest {
+            settings.setSubredditNsfw("pics", isNsfw = false)
+            reddit.respond("/hot", readFixture("post_listing.json").withDetail("pics", nsfw = true).withDetail("aww", nsfw = false))
+
+            api().getPosts()
+
+            assertTrue(settings.getSubredditNsfw("pics"))
+        }
+
+    @Test
+    fun looksUpOnlySubredditsTheListingDoesNotTellAndItDoesNotKnow() =
+        runTest {
+            settings.setSubredditNsfw("pics", isNsfw = false)
+            reddit.respond("/r/aww/about", subredditThing("aww", nsfw = true).toString())
 
             api().getPosts()
             advanceUntilIdle()
 
-            val lookup = reddit.requests.single { it.url.encodedPath == "/api/info.json" }
-            assertEquals(mapOf("sr_name" to "pics,aww"), lookup.query())
-            assertTrue(settings.isSubredditNsfwCached("pics"))
-            assertFalse(settings.getSubredditNsfw("pics"))
+            assertEquals(listOf("/hot", "/r/aww/about"), reddit.requests.map { it.url.encodedPath })
             assertTrue(settings.getSubredditNsfw("aww"))
         }
 
     @Test
-    fun onlyLooksUpSubredditsItDoesNotKnow() =
+    fun whenALookupFails_takesTheSubredditAsNotNsfw() =
         runTest {
-            settings.setSubredditNsfw("pics", isNsfw = false)
-            reddit.respond("/api/info.json", listingOf(subredditThing("aww", nsfw = false)))
+            reddit.respond("/r/pics/about", "<html>Not found</html>", HttpStatusCode.NotFound)
+            reddit.respond("/r/aww/about", subredditThing("aww", nsfw = true).toString())
 
             api().getPosts()
             advanceUntilIdle()
 
-            assertEquals(
-                "aww",
-                reddit.requests
-                    .single { it.url.encodedPath == "/api/info.json" }
-                    .url.parameters["sr_name"],
-            )
-        }
-
-    @Test
-    fun skipsTheLookupWhenEverySubredditIsKnown() =
-        runTest {
-            settings.setSubredditNsfw("pics", isNsfw = false)
-            settings.setSubredditNsfw("aww", isNsfw = false)
-
-            api().getPosts()
-            advanceUntilIdle()
-
-            assertEquals(listOf("/hot"), reddit.requests.map { it.url.encodedPath })
-        }
-
-    @Test
-    fun whenTheLookupFails_looksUpEachSubredditOnItsOwn() =
-        runTest {
-            reddit.respond("/api/info.json", "<html>Service unavailable</html>", HttpStatusCode.ServiceUnavailable)
-            reddit.respond("/r/pics/about", subredditThing("pics", nsfw = true).toString())
-            reddit.respond("/r/aww/about", "<html>Not found</html>", HttpStatusCode.NotFound)
-
-            api().getPosts()
-            advanceUntilIdle()
-
-            assertEquals(
-                listOf("/hot", "/api/info.json", "/r/pics/about", "/r/aww/about"),
-                reddit.requests.map { it.url.encodedPath },
-            )
-            assertTrue(settings.getSubredditNsfw("pics"))
-            // A subreddit that can't be looked up is taken as not NSFW, so it isn't looked up again.
-            assertTrue(settings.isSubredditNsfwCached("aww"))
-            assertFalse(settings.getSubredditNsfw("aww"))
+            // So it isn't looked up again.
+            assertTrue(settings.isSubredditNsfwCached("pics"))
+            assertFalse(settings.getSubredditNsfw("pics"))
+            assertTrue(settings.getSubredditNsfw("aww"))
         }
 }

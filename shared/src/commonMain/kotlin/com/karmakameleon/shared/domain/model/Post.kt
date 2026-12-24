@@ -57,6 +57,8 @@ data class Post(
     val suggestedSort: CommentSort? = null,
     // The author's account fullname (t2_...), which looks up their account's creation date. Null for deleted authors.
     val authorFullname: String? = null,
+    // Whether the subreddit leaves previews and thumbnails out of its own pages. Only known for a post from a listing.
+    val subredditHidesMedia: Boolean = false,
 ) {
     val isTextPost: Boolean get() = postHint == "self" || (url.contains("reddit.com") && selfText != null)
     val isImagePost: Boolean get() =
@@ -65,6 +67,17 @@ data class Post(
     val isVideoPost: Boolean get() = postHint == "hosted:video" || postHint == "rich:video"
     val isLinkPost: Boolean get() = !isTextPost && !isImagePost && !isVideoPost && !isGallery
     val isGallery: Boolean get() = galleryData != null
+    val hasPreviewData: Boolean get() = preview != null || thumbnail != null
+
+    /** This post with what it lacks to show its preview, from [other], another copy of it. Reddit leaves out the hint with the preview. */
+    fun withPreviewDataOf(other: Post): Post =
+        copy(
+            preview = preview ?: other.preview,
+            thumbnail = thumbnail ?: other.thumbnail,
+            thumbnailWidth = thumbnailWidth ?: other.thumbnailWidth,
+            thumbnailHeight = thumbnailHeight ?: other.thumbnailHeight,
+            postHint = postHint ?: other.postHint,
+        )
 
     val voteState: VoteState get() =
         when (likes) {

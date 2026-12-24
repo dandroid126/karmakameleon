@@ -16,7 +16,9 @@ import com.karmakameleon.shared.util.runSuspendCatching
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 
 class PostRepository(
@@ -33,7 +35,9 @@ class PostRepository(
         limit: Int = 25,
     ): Result<Listing<Post>> =
         runSuspendCatching {
-            val listing = redditApi.getPosts(subreddit, sort, time, after, limit)
+            val page = redditApi.getPosts(subreddit, sort, time, after, limit)
+            // A post that was filled in before stays filled in, so it isn't requested again.
+            val listing = page.copy(items = page.items.map { preserveCachedPreviewData(it) })
             // Cache posts
             cachedPosts.update { cache ->
                 cache + listing.items.associateBy { it.id }
@@ -41,35 +45,28 @@ class PostRepository(
             listing
         }
 
-    suspend fun enrichSparsePosts(posts: List<Post>): List<Post> {
-        val sparsePosts =
-            posts.filter { post ->
-                post.preview == null && post.thumbnail == null && !post.isTextPost
-            }
-        if (sparsePosts.isEmpty()) return emptyList()
-
-        val enriched = redditApi.fetchPostsByIds(sparsePosts.map { it.name })
-        if (enriched.isNotEmpty()) {
-            cachedPosts.update { cache ->
-                cache + enriched.associateBy { it.id }
+    /**
+     * Loads the previews and thumbnails that a subreddit leaves out of its own pages. Other posts without them have none
+     * to load. It takes a request per post, since Reddit blocks the ones for several posts (#137), so the posts that have
+     * one come a few at a time. Take only what's missing from them, with [Post.withPreviewDataOf]: the posts on screen can
+     * be newer. A failed request stops the loading.
+     */
+    fun loadHiddenPreviews(posts: List<Post>): Flow<List<Post>> =
+        flow {
+            val sparsePosts = posts.filter { it.subredditHidesMedia && !it.hasPreviewData && !it.isTextPost }
+            for (batch in sparsePosts.chunked(PARALLEL_REQUESTS)) {
+                val results =
+                    coroutineScope {
+                        batch.map { post -> async { runSuspendCatching { redditApi.getPost(post.id) } } }.awaitAll()
+                    }
+                val loaded = results.mapNotNull { it.getOrNull() }.filter { it.hasPreviewData }
+                if (loaded.isNotEmpty()) {
+                    cachedPosts.update { cache -> cache + loaded.associate { it.id to (cache[it.id]?.withPreviewDataOf(it) ?: it) } }
+                    emit(loaded)
+                }
+                if (results.any { it.isFailure }) break
             }
         }
-        return enriched
-    }
-
-    suspend fun getPost(
-        subreddit: String,
-        postId: String,
-    ): Result<Post> {
-        // Check cache first
-        cachedPosts.value[postId]?.let { return Result.success(it) }
-
-        return runSuspendCatching {
-            val post = redditApi.getPost(subreddit, postId) ?: error("Post not found")
-            cachedPosts.update { it + (postId to post) }
-            post
-        }
-    }
 
     // Finds the post a share link (reddit.com/r/<subreddit>/s/<id>) points to, as its subreddit and ID, or null if
     // it doesn't point to a post.
@@ -95,12 +92,7 @@ class PostRepository(
     private fun preserveCachedPreviewData(freshPost: Post): Post {
         val cached = cachedPosts.value[freshPost.id] ?: return freshPost
         if (freshPost.preview != null && freshPost.thumbnail != null) return freshPost
-        return freshPost.copy(
-            preview = freshPost.preview ?: cached.preview,
-            thumbnail = freshPost.thumbnail ?: cached.thumbnail,
-            thumbnailWidth = freshPost.thumbnailWidth ?: cached.thumbnailWidth,
-            thumbnailHeight = freshPost.thumbnailHeight ?: cached.thumbnailHeight,
-        )
+        return freshPost.withPreviewDataOf(cached)
     }
 
     /**
@@ -127,7 +119,7 @@ class PostRepository(
                 val next =
                     more.children
                         .filter { it !in loadedIds && it !in inThreadMoreIds && it !in requested }
-                        .take(minOf(MORE_COMMENTS_PARALLEL_REQUESTS, MORE_COMMENTS_BATCH_SIZE - requested.size))
+                        .take(minOf(PARALLEL_REQUESTS, MORE_COMMENTS_BATCH_SIZE - requested.size))
                 if (next.isEmpty()) break
                 requested += next
                 val results =
@@ -230,6 +222,8 @@ class PostRepository(
     }
 }
 
-// How many requests one tap on a "load more" button can make, and how many of them run at a time.
+// How many requests one tap on a "load more" button can make.
 private const val MORE_COMMENTS_BATCH_SIZE = 20
-private const val MORE_COMMENTS_PARALLEL_REQUESTS = 5
+
+// How many requests run at a time when comments or posts are loaded one by one.
+private const val PARALLEL_REQUESTS = 5
