@@ -56,7 +56,7 @@ class NavigationHandlerTest {
         )
 
     @Test
-    fun shareLinkOpensShareLink() = assertHandledAs("https://www.reddit.com/r/hockey/s/5fboTbvlcR", "share hockey 5fboTbvlcR")
+    fun shareLinkOpensShareLink() = assertHandledAs("https://www.reddit.com/r/hockey/s/AbCdEf1234", "share hockey AbCdEf1234")
 
     @Test
     fun otherLinkOpensExternally() = assertHandledAs("https://example.com/page", "external https://example.com/page")

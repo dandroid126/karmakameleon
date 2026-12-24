@@ -64,7 +64,7 @@ class PostDetailScreenMediaTest {
         showPost {
             it
                 .replace(""""post_hint": "rich:video"""", """"post_hint": "link"""")
-                .replace(""""url": "https://streamable.com/n1s649"""", """"url": "https://example.com/story"""")
+                .replace(""""url": "https://streamable.com/example1"""", """"url": "https://example.com/story"""")
         }
 
         postImage().performClick()
@@ -120,7 +120,7 @@ class PostDetailScreenMediaTest {
         composeRule.setContent {
             rootView = LocalView.current
             KarmaKameleonTheme(dynamicColor = false) {
-                PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+                PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {})
             }
         }
         composeRule.waitForIdle()

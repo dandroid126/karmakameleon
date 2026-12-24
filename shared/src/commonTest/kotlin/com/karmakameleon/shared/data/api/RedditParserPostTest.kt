@@ -39,7 +39,7 @@ class RedditParserPostTest {
     fun postListing_keepsEveryPostInOrder() {
         val posts = parser.postListing(listing("post_listing.json"))
 
-        assertEquals(listOf("1x65iks", "1xavut5", "1x63bfs", "1x8c7mj"), posts.items.map { it.id })
+        assertEquals(listOf("contestpost", "imagepost", "videopost", "gallerypost"), posts.items.map { it.id })
         assertNull(posts.after)
         assertNull(posts.before)
         assertEquals(2, posts.dist)
@@ -48,22 +48,22 @@ class RedditParserPostTest {
     @Test
     fun postListing_skipsThingsThatAreNotPosts() {
         val data = listing("post_listing.json")
-        val withComment = data.copy(children = data.children + ThingData("t1", thing("user_comments.json", "phx2cm1")))
+        val withComment = data.copy(children = data.children + ThingData("t1", thing("user_comments.json", "comment1")))
 
         assertEquals(4, parser.postListing(withComment).items.size)
     }
 
     @Test
     fun post_selfPost() {
-        val post = post("1x65iks")
+        val post = post("contestpost")
 
-        assertEquals("t3_1x65iks", post.name)
+        assertEquals("t3_contestpost", post.name)
         assertEquals("t2_user1", post.authorFullname)
-        assertEquals("Enter the Pics Halloween Photo Contest!", post.title)
+        assertEquals("Enter the Example Photo Contest!", post.title)
         assertEquals("pics", post.subreddit)
         assertEquals("t5_2qh0u", post.subredditId)
-        assertEquals("/r/pics/comments/1x65iks/enter_the_pics_halloween_photo_contest/", post.permalink)
-        assertTrue(post.selfText!!.startsWith("**It's a Halloween Photo Contest!**\n\nPost your best costume,"))
+        assertEquals("/r/pics/comments/contestpost/enter_the_example_photo_contest/", post.permalink)
+        assertTrue(post.selfText!!.startsWith("**It's an Example Photo Contest!**\n\nPost your best photo of a circle,"))
         assertTrue(post.selfTextHtml!!.startsWith("<!-- SC_OFF --><div class=\"md\"><p><strong>"))
         // Reddit sends "self" for a self post's thumbnail, which isn't an image.
         assertNull(post.thumbnail)
@@ -71,7 +71,7 @@ class RedditParserPostTest {
         assertEquals(22, post.score)
         assertEquals(0.88f, post.upvoteRatio)
         assertEquals(11, post.numComments)
-        assertEquals(1792018110L, post.createdUtc)
+        assertEquals(1792018080L, post.createdUtc)
         assertTrue(post.isStickied)
         assertEquals("moderator", post.distinguished)
         assertEquals("Contest", post.linkFlairText)
@@ -84,12 +84,12 @@ class RedditParserPostTest {
 
     @Test
     fun post_imagePost() {
-        val post = post("1xavut5")
+        val post = post("imagepost")
 
-        assertEquals("https://i.redd.it/sawv7m0e9nwh1.jpeg", post.url)
+        assertEquals("https://i.redd.it/exampleimage1.jpeg", post.url)
         assertEquals("image", post.postHint)
         assertEquals(
-            "https://preview.redd.it/sawv7m0e9nwh1.jpeg?width=140&height=93&auto=webp&s=6dfbf1cf7eb88a4ebf866b5aaf601410aaae7116",
+            "https://preview.redd.it/exampleimage1.jpeg?width=140&height=93&auto=webp&s=0000000000000000000000000000000000000001",
             post.thumbnail,
         )
         assertEquals(140, post.thumbnailWidth)
@@ -102,13 +102,13 @@ class RedditParserPostTest {
         assertTrue(preview.enabled)
         val image = preview.images.single()
         assertEquals(
-            ImageSource("https://preview.redd.it/sawv7m0e9nwh1.jpeg?auto=webp&s=a9f5d091b415e4909d7d9bb38d96923979568fe5", 2400, 1600),
+            ImageSource("https://preview.redd.it/exampleimage1.jpeg?auto=webp&s=0000000000000000000000000000000000000002", 2400, 1600),
             image.source,
         )
         assertEquals(6, image.resolutions.size)
         assertEquals(
             ImageSource(
-                "https://preview.redd.it/sawv7m0e9nwh1.jpeg?width=108&crop=smart&auto=webp&s=63e547069fe9730f9e0caf249bf1638fa94b05c1",
+                "https://preview.redd.it/exampleimage1.jpeg?width=108&crop=smart&auto=webp&s=0000000000000000000000000000000000000003",
                 108,
                 72,
             ),
@@ -119,13 +119,13 @@ class RedditParserPostTest {
 
     @Test
     fun post_videoPost() {
-        val post = post("1x63bfs")
+        val post = post("videopost")
 
-        assertEquals("https://v.redd.it/d77amxm51ivh1", post.url)
+        assertEquals("https://v.redd.it/examplevideo1", post.url)
         assertEquals("hosted:video", post.postHint)
         assertEquals(
             RedditVideo(
-                fallbackUrl = "https://v.redd.it/d77amxm51ivh1/CMAF_720.mp4?source=fallback",
+                fallbackUrl = "https://v.redd.it/examplevideo1/CMAF_720.mp4?source=fallback",
                 height = 1280,
                 width = 720,
                 duration = 26,
@@ -145,14 +145,14 @@ class RedditParserPostTest {
 
     @Test
     fun post_galleryPost() {
-        val post = post("1x8c7mj")
+        val post = post("gallerypost")
 
-        assertEquals("https://www.reddit.com/gallery/1x8c7mj", post.url)
+        assertEquals("https://www.reddit.com/gallery/gallerypost", post.url)
         val items = assertNotNull(post.galleryData).items
-        assertEquals(listOf("j1kjjna0k1wh1", "0gf0sya0k1wh1", "dz7ii0b0k1wh1", "uu5id2b0k1wh1"), items.map { it.mediaId })
-        assertEquals(1073160903L, items.first().id)
+        assertEquals(listOf("galleryimage1", "galleryimage2", "galleryimage3", "galleryimage4"), items.map { it.mediaId })
+        assertEquals(1903L, items.first().id)
         assertEquals(
-            "https://preview.redd.it/j1kjjna0k1wh1.jpg?width=3024&format=pjpg&auto=webp&s=ed8f889f36f19132b42e7c48c37871a2a48b5d12",
+            "https://preview.redd.it/galleryimage1.jpg?width=3024&format=pjpg&auto=webp&s=0000000000000000000000000000000000000004",
             items.first().url,
         )
         assertTrue(items.none { it.isVideo })
@@ -162,7 +162,7 @@ class RedditParserPostTest {
     @Test
     fun post_gifPreviewHasItsVideoAndMp4() {
         val image =
-            thing("post_listing.json", "1xavut5")["preview"]!!
+            thing("post_listing.json", "imagepost")["preview"]!!
                 .jsonObject["images"]!!
                 .jsonArray
                 .single()
@@ -194,7 +194,7 @@ class RedditParserPostTest {
                 )
             }
 
-        val result = assertNotNull(parser.post(thing("post_listing.json", "1xavut5").with("preview" to preview)).preview)
+        val result = assertNotNull(parser.post(thing("post_listing.json", "imagepost").with("preview" to preview)).preview)
 
         assertEquals("https://preview.redd.it/a.gif?format=mp4&s=1", result.images.single().mp4Url)
         assertEquals(
@@ -205,13 +205,13 @@ class RedditParserPostTest {
 
     @Test
     fun post_crosspostTakesTheVideoFromItsParent() {
-        val post = post("1xay7fk", "crosspost_listing.json")
+        val post = post("crossvideo", "crosspost_listing.json")
 
         assertTrue(post.isCrosspost)
-        assertEquals("t3_1xalxai", post.crosspostParent)
+        assertEquals("t3_originalvideo", post.crosspostParent)
         assertEquals("cats", post.crosspostParentSubreddit)
-        assertEquals("/r/cats/comments/1xalxai/purrsonal_trainer/", post.crosspostParentPermalink)
-        assertEquals("https://v.redd.it/z6l01py2ukwh1/CMAF_720.mp4?source=fallback", post.media?.redditVideo?.fallbackUrl)
+        assertEquals("/r/cats/comments/originalvideo/example_crosspost_video/", post.crosspostParentPermalink)
+        assertEquals("https://v.redd.it/examplevideo2/CMAF_720.mp4?source=fallback", post.media?.redditVideo?.fallbackUrl)
         assertEquals(27, post.media?.redditVideo?.duration)
         // Reddit sends "default" when there's no thumbnail.
         assertNull(post.thumbnail)
@@ -219,7 +219,7 @@ class RedditParserPostTest {
 
     @Test
     fun post_flairWithCustomEmojis() {
-        val post = post("1xay7fk", "crosspost_listing.json")
+        val post = post("crossvideo", "crosspost_listing.json")
 
         assertEquals(":cat3: CATS :cat1:", post.linkFlairText)
         assertEquals(
@@ -237,7 +237,7 @@ class RedditParserPostTest {
         val richtext =
             """[{"a": ":tbr-2:", "e": "emoji", "u": "https://emoji.redditmedia.com/tbr-2"}, {"e": "text", "t": " Raptors"}]"""
         val data =
-            thing("post_listing.json", "1xavut5").with(
+            thing("post_listing.json", "imagepost").with(
                 "author_flair_text" to JsonPrimitive(":tbr-2: Raptors"),
                 "author_flair_background_color" to JsonPrimitive("#edeff1"),
                 "author_flair_richtext" to Json.parseToJsonElement(richtext),
@@ -258,12 +258,12 @@ class RedditParserPostTest {
 
     @Test
     fun post_crosspostTakesTheGalleryFromItsParent() {
-        val post = post("1xaimd5", "crosspost_listing.json")
+        val post = post("crossgallery", "crosspost_listing.json")
 
         val items = assertNotNull(post.galleryData).items
-        assertEquals(listOf("vqzgwq7hojwh1", "p7v3c17hojwh1", "ie4as37hojwh1", "lu1slg7hojwh1"), items.map { it.mediaId })
+        assertEquals(listOf("galleryimage5", "galleryimage6", "galleryimage7", "galleryimage8"), items.map { it.mediaId })
         assertEquals(
-            "https://preview.redd.it/vqzgwq7hojwh1.jpg?width=4284&format=pjpg&auto=webp&s=db0e62c6cb0ae3a13430fa743293ed4eb4c7ef51",
+            "https://preview.redd.it/galleryimage5.jpg?width=4284&format=pjpg&auto=webp&s=0000000000000000000000000000000000000005",
             items.first().url,
         )
         assertEquals("pugs", post.crosspostParentSubreddit)
@@ -271,7 +271,7 @@ class RedditParserPostTest {
 
     @Test
     fun post_crosspostWithoutItsOwnPreviewTakesTheParents() {
-        val data = thing("crosspost_listing.json", "1xay7fk").without("preview")
+        val data = thing("crosspost_listing.json", "crossvideo").without("preview")
 
         val preview = assertNotNull(parser.post(data).preview)
 
@@ -286,7 +286,7 @@ class RedditParserPostTest {
     @Test
     fun post_keepsTheSelfTextAsTyped() {
         val selfText = "Tom &amp; Jerry &lt;3 &nbsp; & <b>"
-        val data = thing("post_listing.json", "1xavut5").with("selftext" to JsonPrimitive(selfText))
+        val data = thing("post_listing.json", "imagepost").with("selftext" to JsonPrimitive(selfText))
 
         assertEquals(selfText, parser.post(data).selfText)
     }
@@ -296,7 +296,7 @@ class RedditParserPostTest {
         val data =
             thing(
                 "post_listing.json",
-                "1xavut5",
+                "imagepost",
             ).with("title" to JsonPrimitive("Tom &amp; Jerry &lt;3 &quot;cats&quot; &#39;n&nbsp;dogs&gt;"))
 
         assertEquals("Tom & Jerry <3 \"cats\" 'n\u00A0dogs>", parser.post(data).title)
@@ -305,7 +305,7 @@ class RedditParserPostTest {
     @Test
     fun post_resolvesRedditMediaLinksToTheImage() {
         val data =
-            thing("post_listing.json", "1xavut5").with(
+            thing("post_listing.json", "imagepost").with(
                 "url" to JsonPrimitive("https://www.reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fabc.jpg%zz"),
             )
 
@@ -315,7 +315,7 @@ class RedditParserPostTest {
 
     @Test
     fun post_ignoresASuggestedSortTheAppDoesNotKnow() {
-        val data = thing("post_listing.json", "1x65iks").with("suggested_sort" to JsonPrimitive("random"))
+        val data = thing("post_listing.json", "contestpost").with("suggested_sort" to JsonPrimitive("random"))
 
         assertNull(parser.post(data).suggestedSort)
     }
@@ -325,7 +325,7 @@ class RedditParserPostTest {
         val metadata =
             buildJsonObject {
                 put(
-                    "j1kjjna0k1wh1",
+                    "galleryimage1",
                     buildJsonObject {
                         put("status", "valid")
                         put("e", "AnimatedImage")
@@ -335,27 +335,27 @@ class RedditParserPostTest {
                             buildJsonObject {
                                 put("y", 200)
                                 put("x", 300)
-                                put("gif", "https://i.redd.it/j1kjjna0k1wh1.gif")
-                                put("mp4", "https://preview.redd.it/j1kjjna0k1wh1.gif?format=mp4&amp;s=1")
+                                put("gif", "https://i.redd.it/galleryimage1.gif")
+                                put("mp4", "https://preview.redd.it/galleryimage1.gif?format=mp4&amp;s=1")
                             },
                         )
                     },
                 )
             }
-        val data = thing("post_listing.json", "1x8c7mj").with("media_metadata" to metadata)
+        val data = thing("post_listing.json", "gallerypost").with("media_metadata" to metadata)
 
         val items = assertNotNull(parser.post(data).galleryData).items
 
         // The other three images have no metadata now, so they're dropped.
         val item = items.single()
-        assertEquals("https://preview.redd.it/j1kjjna0k1wh1.gif?format=mp4&s=1", item.url)
+        assertEquals("https://preview.redd.it/galleryimage1.gif?format=mp4&s=1", item.url)
         assertTrue(item.isVideo)
-        assertEquals("https://i.redd.it/j1kjjna0k1wh1.gif", item.gifUrl)
+        assertEquals("https://i.redd.it/galleryimage1.gif", item.gifUrl)
     }
 
     @Test
     fun post_galleryWithoutMetadataKeepsItsItems() {
-        val data = thing("post_listing.json", "1x8c7mj").without("media_metadata")
+        val data = thing("post_listing.json", "gallerypost").without("media_metadata")
 
         val items = assertNotNull(parser.post(data).galleryData).items
 
@@ -369,8 +369,8 @@ class RedditParserPostTest {
         settings.setSubredditNsfw("Pics", isNsfw = true)
         val parser = RedditParser(settings)
 
-        val pics = parser.post(thing("post_listing.json", "1xavut5"))
-        val aww = parser.post(thing("post_listing.json", "1x63bfs"))
+        val pics = parser.post(thing("post_listing.json", "imagepost"))
+        val aww = parser.post(thing("post_listing.json", "videopost"))
 
         assertTrue(pics.subredditNsfwKnown)
         assertTrue(pics.subredditIsNsfw)
@@ -398,10 +398,10 @@ class RedditParserPostTest {
                 put("over_18", true)
                 put("show_media", false)
             }
-        val data = JsonObject(thing("post_listing.json", "1xavut5").jsonObject + ("sr_detail" to detail))
+        val data = JsonObject(thing("post_listing.json", "imagepost").jsonObject + ("sr_detail" to detail))
 
         assertTrue(parser.post(data).subredditHidesMedia)
-        assertFalse(post("1xavut5").subredditHidesMedia)
+        assertFalse(post("imagepost").subredditHidesMedia)
         assertEquals(mapOf("pics" to true), parser.postSubreddits(ListingData(children = listOf(ThingData("t3", data)))))
     }
 }

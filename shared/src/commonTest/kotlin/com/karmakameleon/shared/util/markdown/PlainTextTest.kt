@@ -9,8 +9,8 @@ class PlainTextTest {
     @Test
     fun emphasisLosesItsMarkers() {
         assertEquals(
-            "It's a Halloween Photo Contest!\nPost your best costume.",
-            markdownPreviewText("**It's a Halloween Photo Contest!**\n\nPost your *best* costume."),
+            "It's an Example Photo Contest!\nPost your best photo.",
+            markdownPreviewText("**It's an Example Photo Contest!**\n\nPost your *best* photo."),
         )
         assertEquals("bold italic struck sup code", markdownPreviewText("***bold italic*** ~~struck~~ ^(sup) `code`"))
     }

@@ -294,18 +294,18 @@ class LinkParserTest {
 
     @Test
     fun parseRedditLink_shareLink() {
-        val result = parseRedditLink("https://www.reddit.com/r/hockey/s/5fboTbvlcR")
+        val result = parseRedditLink("https://www.reddit.com/r/hockey/s/AbCdEf1234")
         assertTrue(result is RedditLink.ShareLink)
         assertEquals("hockey", result.subreddit)
-        assertEquals("5fboTbvlcR", result.shareId)
+        assertEquals("AbCdEf1234", result.shareId)
     }
 
     @Test
     fun parseRedditLink_shareLinkOldReddit() {
-        val result = parseRedditLink("https://old.reddit.com/r/hockey/s/5fboTbvlcR")
+        val result = parseRedditLink("https://old.reddit.com/r/hockey/s/AbCdEf1234")
         assertTrue(result is RedditLink.ShareLink)
         assertEquals("hockey", result.subreddit)
-        assertEquals("5fboTbvlcR", result.shareId)
+        assertEquals("AbCdEf1234", result.shareId)
     }
 
     @Test

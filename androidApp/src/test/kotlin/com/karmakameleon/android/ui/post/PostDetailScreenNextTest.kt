@@ -94,7 +94,7 @@ class PostDetailScreenNextTest {
 
         val roots =
             (1..ROOTS).map { n ->
-                comment("root$n", "t3_1xawzaz", "Root $n", depth = 0, replies("root$n", if (n == ROOTS) LAST_REPLIES else REPLIES))
+                comment("root$n", "t3_threadpost", "Root $n", depth = 0, replies("root$n", if (n == ROOTS) LAST_REPLIES else REPLIES))
             }
         val newComments = JsonObject(comments + ("data" to JsonObject(commentsData + ("children" to JsonArray(roots)))))
         return JsonArray(listOf(root[0], newComments)).toString()
@@ -107,7 +107,7 @@ class PostDetailScreenNextTest {
         fakeReddit.reddit.respond(POST_PATH, thread(postListing("post_with_comments.json")))
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                PostDetailScreen(subreddit = "nba", postId = "1xawzaz", onBackClick = {})
+                PostDetailScreen(subreddit = "nba", postId = "threadpost", onBackClick = {})
             }
         }
         composeRule.onNodeWithText("Root 1").performClick()
@@ -125,7 +125,7 @@ class PostDetailScreenNextTest {
         fakeReddit.reddit.respond("$POST_PATH/comment/root1", thread(postListing("post_with_comments.json")))
         composeRule.setContent {
             KarmaKameleonTheme(dynamicColor = false) {
-                PostDetailScreen(subreddit = "nba", postId = "1xawzaz", commentId = "root1", onBackClick = {})
+                PostDetailScreen(subreddit = "nba", postId = "threadpost", commentId = "root1", onBackClick = {})
             }
         }
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Root 2"))

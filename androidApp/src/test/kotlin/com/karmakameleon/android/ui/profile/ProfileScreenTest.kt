@@ -252,7 +252,7 @@ class ProfileScreenTest {
         composeRule.onNodeWithText("Saved").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Logout").assertDoesNotExist()
         composeRule.onNodeWithText(FIRST_POST_TITLE).performClick()
-        assertEquals(listOf("post pics 1x65iks"), calls)
+        assertEquals(listOf("post pics contestpost"), calls)
     }
 
     // Someone else's profile used to treat you as logged out, which turned off voting and replying (#87).
@@ -302,7 +302,7 @@ class ProfileScreenTest {
         composeRule.onNodeWithText(OWN_COMMENT, substring = true).performClick()
         composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText("Go to comment").performClick()
-        assertEquals(listOf("comment Kotlin 1wovlgy phx2cm1"), calls)
+        assertEquals(listOf("comment Kotlin post1 comment1"), calls)
     }
 
     // Going back to the profile used to load it again from the start, on the Posts tab (#188).
@@ -446,7 +446,7 @@ class ProfileScreenTest {
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.waitForIdle()
 
-        assertEquals("t1_phx2cm1", requests("/api/del").single().form()["id"])
+        assertEquals("t1_comment1", requests("/api/del").single().form()["id"])
         composeRule.onNodeWithText(OWN_COMMENT, substring = true).assertDoesNotExist()
     }
 

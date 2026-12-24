@@ -79,7 +79,7 @@ class SubredditScreenTest {
     fun tappingPostOpensIt() {
         showSubreddit()
         composeRule.onNodeWithText(FIRST_POST_TITLE).performClick()
-        assertEquals(listOf("post pics 1x65iks"), calls)
+        assertEquals(listOf("post pics contestpost"), calls)
     }
 
     @Test

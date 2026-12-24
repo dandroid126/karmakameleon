@@ -126,13 +126,13 @@ class RedditApiReadTest {
     @Test
     fun getPost() =
         runTest {
-            reddit.respond("/comments/1xawzaz", readFixture("post_with_comments.json"))
+            reddit.respond("/comments/threadpost", readFixture("post_with_comments.json"))
 
-            val post = api().getPost("1xawzaz")
+            val post = api().getPost("threadpost")
 
             // Without the subreddit, which could leave out the preview.
-            assertGet("/comments/1xawzaz", mapOf("limit" to "1", "depth" to "1"))
-            assertEquals("1xawzaz", post?.id)
+            assertGet("/comments/threadpost", mapOf("limit" to "1", "depth" to "1"))
+            assertEquals("threadpost", post?.id)
         }
 
     @Test
@@ -146,31 +146,31 @@ class RedditApiReadTest {
     @Test
     fun getPostWithComments() =
         runTest {
-            reddit.respond("/r/nba/comments/1xawzaz", readFixture("post_with_comments.json"))
+            reddit.respond("/r/nba/comments/threadpost", readFixture("post_with_comments.json"))
 
-            val (post, comments) = api().getPostWithComments("nba", "1xawzaz")
+            val (post, comments) = api().getPostWithComments("nba", "threadpost")
 
-            assertGet("/r/nba/comments/1xawzaz", mapOf("sort" to "confidence", "limit" to "200"))
-            assertEquals("1xawzaz", post.id)
+            assertGet("/r/nba/comments/threadpost", mapOf("sort" to "confidence", "limit" to "200"))
+            assertEquals("threadpost", post.id)
             assertEquals(4, comments.size)
         }
 
     @Test
     fun getPostWithComments_threadOfOneComment() =
         runTest {
-            reddit.respond("/r/nba/comments/1xawzaz/comment/phx1a8k", readFixture("post_with_comments.json"))
+            reddit.respond("/r/nba/comments/threadpost/comment/comment11", readFixture("post_with_comments.json"))
 
-            api().getPostWithComments("nba", "1xawzaz", sort = null, limit = 50, commentId = "phx1a8k", context = 3)
+            api().getPostWithComments("nba", "threadpost", sort = null, limit = 50, commentId = "comment11", context = 3)
 
-            assertGet("/r/nba/comments/1xawzaz/comment/phx1a8k", mapOf("limit" to "50", "context" to "3"))
+            assertGet("/r/nba/comments/threadpost/comment/comment11", mapOf("limit" to "50", "context" to "3"))
         }
 
     @Test
     fun getPostWithComments_threadWithoutContext() =
         runTest {
-            reddit.respond("/r/nba/comments/1xawzaz/comment/phx1a8k", readFixture("post_with_comments.json"))
+            reddit.respond("/r/nba/comments/threadpost/comment/comment11", readFixture("post_with_comments.json"))
 
-            api().getPostWithComments("nba", "1xawzaz", commentId = "phx1a8k")
+            api().getPostWithComments("nba", "threadpost", commentId = "comment11")
 
             assertEquals("0", reddit.request.url.parameters["context"])
         }
@@ -179,11 +179,11 @@ class RedditApiReadTest {
     fun getPostWithComments_postWithoutComments() =
         runTest {
             val postOnly = readFixture("post_with_comments.json").let { RedditParser.json.parseToJsonElement(it) }
-            reddit.respond("/r/nba/comments/1xawzaz", "[${(postOnly as JsonArray)[0]}]")
+            reddit.respond("/r/nba/comments/threadpost", "[${(postOnly as JsonArray)[0]}]")
 
-            val (post, comments) = api().getPostWithComments("nba", "1xawzaz")
+            val (post, comments) = api().getPostWithComments("nba", "threadpost")
 
-            assertEquals("1xawzaz", post.id)
+            assertEquals("threadpost", post.id)
             assertTrue(comments.isEmpty())
         }
 
@@ -404,7 +404,7 @@ class RedditApiReadTest {
             val comments = api().getUserComments("someone", sort = PostSort.CONTROVERSIAL, timeFilter = TimeFilter.MONTH)
 
             assertGet("/user/someone/comments", mapOf("sort" to "controversial", "t" to "month", "limit" to "25"))
-            assertEquals(listOf("phx2cm1"), comments.items.map { it.id })
+            assertEquals(listOf("comment1"), comments.items.map { it.id })
         }
 
     @Test
@@ -449,12 +449,12 @@ class RedditApiReadTest {
         runTest {
             reddit.respond("/search", readFixture("post_listing.json"))
 
-            val posts = api().search("halloween")
+            val posts = api().search("contest")
 
             assertGet(
                 "/search",
                 mapOf(
-                    "q" to "halloween",
+                    "q" to "contest",
                     "sort" to "relevance",
                     "t" to "all",
                     "type" to "link",

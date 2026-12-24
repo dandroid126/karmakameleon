@@ -146,11 +146,11 @@ class RedditApiCommentImageTest {
     fun submitRichtextComment_sendsTheDocumentAndReadsTheBareComment() =
         runTest {
             // A richtext comment comes back as the comment itself, not wrapped like a text comment.
-            reddit.respond("/api/comment", thing("user_comments.json", "phx2cm1").toString())
+            reddit.respond("/api/comment", thing("user_comments.json", "comment1").toString())
 
             val result = api().submitRichtextComment("t3_post", Json.parseToJsonElement(document).jsonObject)
 
-            assertEquals("phx2cm1", result?.id)
+            assertEquals("comment1", result?.id)
             val form = reddit.request.form()
             assertEquals("t3_post", form["thing_id"])
             assertEquals(Json.parseToJsonElement(document), Json.parseToJsonElement(form["richtext_json"]!!))

@@ -50,7 +50,7 @@ class RedditParserTest {
         assertFalse(subreddit.userIsModerator)
         // icon_img is empty, so the community icon is used.
         val communityIcon =
-            "https://styles.redditmedia.com/t5_2so2r/styles/communityIcon_mh0wgxpwi9i91.jpg?width=256&s=754d14dc521087882165642f701ce135f112910b"
+            "https://styles.redditmedia.com/t5_2so2r/styles/communityIcon_mh0wgxpwi9i91.jpg?width=256&s=0000000000000000000000000000000000000006"
         assertEquals(communityIcon, subreddit.iconUrl)
         assertEquals(communityIcon, subreddit.communityIcon)
         assertNull(subreddit.bannerUrl)
@@ -99,7 +99,7 @@ class RedditParserTest {
         assertEquals(2000, user.totalKarma)
         val icon =
             "https://styles.redditmedia.com/t5_1yz875/styles/profileIcon_klqlly9fc4l41.png" +
-                "?width=256&height=256&crop=256:256,smart&s=94486fc13b9ca9e154e9e8926e3d8c43ccc80be3"
+                "?width=256&height=256&crop=256:256,smart&s=0000000000000000000000000000000000000007"
         assertEquals(icon, user.iconUrl)
         assertTrue(user.isGold)
         assertTrue(user.isMod)
@@ -212,7 +212,7 @@ class RedditParserTest {
         assertEquals("comment reply", reply.subject)
         assertEquals("Coroutines & flows work well here.", reply.body)
         assertEquals("<!-- SC_OFF --><div class=\"md\"><p>Coroutines & flows work well here.</p>\n</div><!-- SC_ON -->", reply.bodyHtml)
-        assertEquals(1792515763L, reply.createdUtc)
+        assertEquals(1792515720L, reply.createdUtc)
         assertTrue(reply.isNew)
         assertTrue(reply.wasComment)
         assertEquals("/r/Kotlin/comments/1xa2b3c/is_it_worth_moving_to_kmp/phx9z01/?context=3", reply.context)
@@ -309,10 +309,10 @@ class RedditParserTest {
 
     @Test
     fun submittedComment_readsTheNewComment() {
-        val comment = thing("user_comments.json", "phx2cm1")
+        val comment = thing("user_comments.json", "comment1")
         val body = """{"json": {"errors": [], "data": {"things": [{"kind": "t1", "data": $comment}]}}}"""
 
-        assertEquals("phx2cm1", parser.submittedComment(body)?.id)
+        assertEquals("comment1", parser.submittedComment(body)?.id)
     }
 
     @Test

@@ -28,15 +28,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 // The first post in the saved listing.
-const val FIRST_POST_TITLE = "Enter the Pics Halloween Photo Contest!"
+const val FIRST_POST_TITLE = "Enter the Example Photo Contest!"
 
 // The last of the saved listing's four posts.
 const val LAST_POST_TITLE =
-    "Our new kitten is the same color as our dog. " +
-        "This has confused them both into thinking they are mother and son."
+    "Example title of a gallery post. " +
+        "This has a second sentence too, which makes the title long enough to wrap twice."
 
 // The start of the second post's title in the saved listing.
-const val SECOND_POST_TITLE = "Nice looking cougar headed up the driveway."
+const val SECOND_POST_TITLE = "Example photo of a mountain in the morning."
 
 @RunWith(RobolectricTestRunner::class)
 class FeedScreenTest {
@@ -77,7 +77,7 @@ class FeedScreenTest {
     fun tappingPostOpensIt() {
         showFeed()
         composeRule.onNodeWithText(FIRST_POST_TITLE).performClick()
-        assertEquals(listOf("post pics 1x65iks"), calls)
+        assertEquals(listOf("post pics contestpost"), calls)
     }
 
     @Test
@@ -86,7 +86,7 @@ class FeedScreenTest {
         composeRule.onAllNodesWithContentDescription("Upvote").onFirst().performClick()
         composeRule.waitForIdle()
         val vote = fakeReddit.reddit.requests.single { it.url.encodedPath == "/api/vote" }
-        assertEquals("t3_1x65iks", vote.form()["id"])
+        assertEquals("t3_contestpost", vote.form()["id"])
         assertEquals("1", vote.form()["dir"])
     }
 
@@ -119,7 +119,7 @@ class FeedScreenTest {
         composeRule.waitForIdle()
 
         assertEquals(
-            "t3_1x65iks",
+            "t3_contestpost",
             fakeReddit.reddit.requests
                 .single { it.url.encodedPath == "/api/hide" }
                 .form()["id"],

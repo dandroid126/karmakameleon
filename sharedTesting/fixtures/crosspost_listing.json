@@ -17,7 +17,7 @@
           "mod_reason_title": null,
           "gilded": 0,
           "clicked": false,
-          "title": "Purrsonal Trainer",
+          "title": "Example Crosspost",
           "link_flair_richtext": [
             {
               "a": ":cat3:",
@@ -42,7 +42,7 @@
           "thumbnail_height": null,
           "top_awarded_type": null,
           "hide_score": false,
-          "name": "t3_1xay7fk",
+          "name": "t3_crossvideo",
           "quarantine": false,
           "link_flair_text_color": "dark",
           "upvote_ratio": 0.99,
@@ -85,7 +85,7 @@
               "mod_reason_title": null,
               "gilded": 0,
               "clicked": false,
-              "title": "Purrsonal Trainer",
+              "title": "Example Crosspost",
               "link_flair_richtext": [
                 {
                   "e": "text",
@@ -100,7 +100,7 @@
               "thumbnail_height": 140,
               "top_awarded_type": null,
               "hide_score": false,
-              "name": "t3_1xalxai",
+              "name": "t3_originalvideo",
               "quarantine": false,
               "link_flair_text_color": "dark",
               "upvote_ratio": 0.99,
@@ -115,14 +115,14 @@
               "secure_media": {
                 "reddit_video": {
                   "bitrate_kbps": 2400,
-                  "fallback_url": "https://v.redd.it/z6l01py2ukwh1/CMAF_720.mp4?source=fallback",
+                  "fallback_url": "https://v.redd.it/examplevideo2/CMAF_720.mp4?source=fallback",
                   "has_audio": true,
                   "height": 1280,
                   "width": 720,
-                  "scrubber_media_url": "https://v.redd.it/z6l01py2ukwh1/CMAF_96.mp4",
-                  "dash_url": "https://v.redd.it/z6l01py2ukwh1/DASHPlaylist.mpd?a=1795122311%2CNTYwN2E2NzNmNDM3MDU4ZWZkMzMwOWViMTA4MGMyMjdhMTZhNmVkOTZhNjMwMDkyNGQ2MGZmODA0NzIxNDM0MQ%3D%3D&v=1&f=sd",
+                  "scrubber_media_url": "https://v.redd.it/examplevideo2/CMAF_96.mp4",
+                  "dash_url": "https://v.redd.it/examplevideo2/DASHPlaylist.mpd?a=0%2Cexample&v=1&f=sd",
                   "duration": 27,
-                  "hls_url": "https://v.redd.it/z6l01py2ukwh1/HLSPlaylist.m3u8?a=1795122311%2CNjcyMjlmM2MyMGYxZjc2NTcyNWM0NzY0YjdjMzdiYzdlZDljYjQ3NTA4ODdiZWFjODM3NWI2ZGQ2OTBlYjE1ZA%3D%3D&v=1&f=sd",
+                  "hls_url": "https://v.redd.it/examplevideo2/HLSPlaylist.m3u8?a=0%2Cexample&v=1&f=sd",
                   "is_gif": false,
                   "transcoding_status": "completed"
                 }
@@ -137,7 +137,7 @@
               "approved_by": null,
               "is_created_from_ads_ui": false,
               "author_premium": false,
-              "thumbnail": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?width=140&height=140&crop=1:1,smart&format=jpg&auto=webp&s=33d64b64e86ed6a430fcfbc0f7fcc76769319a4d",
+              "thumbnail": "https://external-preview.redd.it/examplepreview2.png?width=140&height=140&crop=1:1,smart&format=jpg&auto=webp&s=0000000000000000000000000000000000000008",
               "edited": false,
               "author_flair_css_class": null,
               "author_flair_richtext": [],
@@ -146,7 +146,7 @@
               "content_categories": null,
               "is_self": false,
               "subreddit_type": "public",
-              "created": 1792482274.0,
+              "created": 1792482240.0,
               "link_flair_type": "richtext",
               "wls": 6,
               "removed_by_category": null,
@@ -158,7 +158,7 @@
               "likes": null,
               "suggested_sort": null,
               "banned_at_utc": null,
-              "url_overridden_by_dest": "https://v.redd.it/z6l01py2ukwh1",
+              "url_overridden_by_dest": "https://v.redd.it/examplevideo2",
               "view_count": null,
               "archived": false,
               "no_follow": false,
@@ -169,29 +169,29 @@
                 "images": [
                   {
                     "source": {
-                      "url": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?format=pjpg&auto=webp&s=a9c258caa674d5ee49a87c96d6cf85c752178bc1",
+                      "url": "https://external-preview.redd.it/examplepreview2.png?format=pjpg&auto=webp&s=0000000000000000000000000000000000000009",
                       "width": 405,
                       "height": 720
                     },
                     "resolutions": [
                       {
-                        "url": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?width=108&crop=smart&format=pjpg&auto=webp&s=856e04d6bb9ea4786d56d2b0118b3f85362b65d0",
+                        "url": "https://external-preview.redd.it/examplepreview2.png?width=108&crop=smart&format=pjpg&auto=webp&s=0000000000000000000000000000000000000010",
                         "width": 108,
                         "height": 192
                       },
                       {
-                        "url": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?width=216&crop=smart&format=pjpg&auto=webp&s=65f699e56f2b2a7e47ded2a63672566d028bf7f7",
+                        "url": "https://external-preview.redd.it/examplepreview2.png?width=216&crop=smart&format=pjpg&auto=webp&s=0000000000000000000000000000000000000011",
                         "width": 216,
                         "height": 384
                       },
                       {
-                        "url": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?width=320&crop=smart&format=pjpg&auto=webp&s=385f0c6dfe4ff08590d8f89fb54bbecfbece829b",
+                        "url": "https://external-preview.redd.it/examplepreview2.png?width=320&crop=smart&format=pjpg&auto=webp&s=0000000000000000000000000000000000000012",
                         "width": 320,
                         "height": 568
                       }
                     ],
                     "variants": {},
-                    "id": "Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9"
+                    "id": "examplepreview2"
                   }
                 ],
                 "enabled": false
@@ -215,7 +215,7 @@
               "num_reports": null,
               "removal_reason": null,
               "link_flair_background_color": "#ebc633",
-              "id": "1xalxai",
+              "id": "originalvideo",
               "is_robot_indexable": true,
               "report_reasons": null,
               "author": "user11",
@@ -226,23 +226,23 @@
               "mod_reports": [],
               "author_patreon_flair": false,
               "author_flair_text_color": null,
-              "permalink": "/r/cats/comments/1xalxai/purrsonal_trainer/",
+              "permalink": "/r/cats/comments/originalvideo/example_crosspost_video/",
               "stickied": false,
-              "url": "https://v.redd.it/z6l01py2ukwh1",
+              "url": "https://v.redd.it/examplevideo2",
               "subreddit_subscribers": 9516518,
-              "created_utc": 1792482274.0,
+              "created_utc": 1792482240.0,
               "num_crossposts": 4,
               "media": {
                 "reddit_video": {
                   "bitrate_kbps": 2400,
-                  "fallback_url": "https://v.redd.it/z6l01py2ukwh1/CMAF_720.mp4?source=fallback",
+                  "fallback_url": "https://v.redd.it/examplevideo2/CMAF_720.mp4?source=fallback",
                   "has_audio": true,
                   "height": 1280,
                   "width": 720,
-                  "scrubber_media_url": "https://v.redd.it/z6l01py2ukwh1/CMAF_96.mp4",
-                  "dash_url": "https://v.redd.it/z6l01py2ukwh1/DASHPlaylist.mpd?a=1795122311%2CNTYwN2E2NzNmNDM3MDU4ZWZkMzMwOWViMTA4MGMyMjdhMTZhNmVkOTZhNjMwMDkyNGQ2MGZmODA0NzIxNDM0MQ%3D%3D&v=1&f=sd",
+                  "scrubber_media_url": "https://v.redd.it/examplevideo2/CMAF_96.mp4",
+                  "dash_url": "https://v.redd.it/examplevideo2/DASHPlaylist.mpd?a=0%2Cexample&v=1&f=sd",
                   "duration": 27,
-                  "hls_url": "https://v.redd.it/z6l01py2ukwh1/HLSPlaylist.m3u8?a=1795122311%2CNjcyMjlmM2MyMGYxZjc2NTcyNWM0NzY0YjdjMzdiYzdlZDljYjQ3NTA4ODdiZWFjODM3NWI2ZGQ2OTBlYjE1ZA%3D%3D&v=1&f=sd",
+                  "hls_url": "https://v.redd.it/examplevideo2/HLSPlaylist.m3u8?a=0%2Cexample&v=1&f=sd",
                   "is_gif": false,
                   "transcoding_status": "completed"
                 }
@@ -250,7 +250,7 @@
               "is_video": true
             }
           ],
-          "created": 1792516808.0,
+          "created": 1792516800.0,
           "link_flair_type": "richtext",
           "wls": 6,
           "removed_by_category": null,
@@ -262,7 +262,7 @@
           "likes": null,
           "suggested_sort": null,
           "banned_at_utc": null,
-          "url_overridden_by_dest": "https://v.redd.it/z6l01py2ukwh1",
+          "url_overridden_by_dest": "https://v.redd.it/examplevideo2",
           "view_count": null,
           "archived": false,
           "no_follow": false,
@@ -273,29 +273,29 @@
             "images": [
               {
                 "source": {
-                  "url": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?auto=webp&s=950ae49b36f33be987d096c39fdc79158f65d72d",
+                  "url": "https://external-preview.redd.it/examplepreview2.png?auto=webp&s=0000000000000000000000000000000000000013",
                   "width": 405,
                   "height": 720
                 },
                 "resolutions": [
                   {
-                    "url": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?width=108&crop=smart&auto=webp&s=fe429ba904ef4314afd21336d13cd9120362dba4",
+                    "url": "https://external-preview.redd.it/examplepreview2.png?width=108&crop=smart&auto=webp&s=0000000000000000000000000000000000000014",
                     "width": 108,
                     "height": 192
                   },
                   {
-                    "url": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?width=216&crop=smart&auto=webp&s=a8e0893cbff7063405c11fe58ad4d9d706dccd5d",
+                    "url": "https://external-preview.redd.it/examplepreview2.png?width=216&crop=smart&auto=webp&s=0000000000000000000000000000000000000015",
                     "width": 216,
                     "height": 384
                   },
                   {
-                    "url": "https://external-preview.redd.it/Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9.png?width=320&crop=smart&auto=webp&s=d04158bbb4a2c8565ba7ae3b9a3095e9aa53811c",
+                    "url": "https://external-preview.redd.it/examplepreview2.png?width=320&crop=smart&auto=webp&s=0000000000000000000000000000000000000016",
                     "width": 320,
                     "height": 568
                   }
                 ],
                 "variants": {},
-                "id": "Y3Zia2ZzcTJ1a3doMUcEa4snbo9ZmPkVe6SnX2Y6h6VLR5ynhUDUyoBZz2M9"
+                "id": "examplepreview2"
               }
             ],
             "enabled": false
@@ -318,7 +318,7 @@
           "mod_reason_by": null,
           "removal_reason": null,
           "link_flair_background_color": "#81909e",
-          "id": "1xay7fk",
+          "id": "crossvideo",
           "is_robot_indexable": true,
           "report_reasons": null,
           "author": "user12",
@@ -328,13 +328,13 @@
           "contest_mode": false,
           "mod_reports": [],
           "author_patreon_flair": false,
-          "crosspost_parent": "t3_1xalxai",
+          "crosspost_parent": "t3_originalvideo",
           "author_flair_text_color": null,
-          "permalink": "/r/MadeMeSmile/comments/1xay7fk/purrsonal_trainer/",
+          "permalink": "/r/MadeMeSmile/comments/crossvideo/example_crosspost_video/",
           "stickied": false,
-          "url": "https://v.redd.it/z6l01py2ukwh1",
+          "url": "https://v.redd.it/examplevideo2",
           "subreddit_subscribers": 12678962,
-          "created_utc": 1792516808.0,
+          "created_utc": 1792516800.0,
           "num_crossposts": 0,
           "media": null,
           "is_video": false
@@ -351,7 +351,7 @@
           "mod_reason_title": null,
           "gilded": 0,
           "clicked": false,
-          "title": "Happy 6m birthday Winston!",
+          "title": "Example gallery crosspost!",
           "link_flair_richtext": [
             {
               "a": ":dog1:",
@@ -376,7 +376,7 @@
           "thumbnail_height": null,
           "top_awarded_type": null,
           "hide_score": false,
-          "name": "t3_1xaimd5",
+          "name": "t3_crossgallery",
           "quarantine": false,
           "link_flair_text_color": "dark",
           "upvote_ratio": 0.94,
@@ -419,7 +419,7 @@
               "gilded": 0,
               "clicked": false,
               "is_gallery": true,
-              "title": "Happy 6m birthday Winston!",
+              "title": "Example gallery crosspost!",
               "link_flair_richtext": [],
               "subreddit_name_prefixed": "r/pugs",
               "hidden": false,
@@ -430,7 +430,7 @@
               "top_awarded_type": null,
               "hide_score": false,
               "media_metadata": {
-                "lu1slg7hojwh1": {
+                "galleryimage8": {
                   "status": "valid",
                   "e": "Image",
                   "m": "image/jpg",
@@ -438,42 +438,42 @@
                     {
                       "y": 115,
                       "x": 108,
-                      "u": "https://preview.redd.it/lu1slg7hojwh1.jpg?width=108&crop=smart&auto=webp&s=ee7d804917f8bada7ed39a552b54b533c660fb7f"
+                      "u": "https://preview.redd.it/galleryimage8.jpg?width=108&crop=smart&auto=webp&s=0000000000000000000000000000000000000017"
                     },
                     {
                       "y": 230,
                       "x": 216,
-                      "u": "https://preview.redd.it/lu1slg7hojwh1.jpg?width=216&crop=smart&auto=webp&s=71eeb6a5f61633fa40a5ca70375c2aeab5c02976"
+                      "u": "https://preview.redd.it/galleryimage8.jpg?width=216&crop=smart&auto=webp&s=0000000000000000000000000000000000000018"
                     },
                     {
                       "y": 340,
                       "x": 320,
-                      "u": "https://preview.redd.it/lu1slg7hojwh1.jpg?width=320&crop=smart&auto=webp&s=9447cdda5976b1ff6c0ffb1d53c442bccfad48a0"
+                      "u": "https://preview.redd.it/galleryimage8.jpg?width=320&crop=smart&auto=webp&s=0000000000000000000000000000000000000019"
                     },
                     {
                       "y": 681,
                       "x": 640,
-                      "u": "https://preview.redd.it/lu1slg7hojwh1.jpg?width=640&crop=smart&auto=webp&s=461132f88743473c71c233d008058a86b12c304d"
+                      "u": "https://preview.redd.it/galleryimage8.jpg?width=640&crop=smart&auto=webp&s=0000000000000000000000000000000000000020"
                     },
                     {
                       "y": 1022,
                       "x": 960,
-                      "u": "https://preview.redd.it/lu1slg7hojwh1.jpg?width=960&crop=smart&auto=webp&s=aef9dba033a2ddd721acb233326b07613f6b3399"
+                      "u": "https://preview.redd.it/galleryimage8.jpg?width=960&crop=smart&auto=webp&s=0000000000000000000000000000000000000021"
                     },
                     {
                       "y": 1150,
                       "x": 1080,
-                      "u": "https://preview.redd.it/lu1slg7hojwh1.jpg?width=1080&crop=smart&auto=webp&s=4ff6219fbd22d0c660c444ff53f18adc9f2db503"
+                      "u": "https://preview.redd.it/galleryimage8.jpg?width=1080&crop=smart&auto=webp&s=0000000000000000000000000000000000000022"
                     }
                   ],
                   "s": {
                     "y": 3947,
                     "x": 3704,
-                    "u": "https://preview.redd.it/lu1slg7hojwh1.jpg?width=3704&format=pjpg&auto=webp&s=7dbb298c35041983fcd55ec4decced9344acd0a3"
+                    "u": "https://preview.redd.it/galleryimage8.jpg?width=3704&format=pjpg&auto=webp&s=0000000000000000000000000000000000000023"
                   },
-                  "id": "lu1slg7hojwh1"
+                  "id": "galleryimage8"
                 },
-                "vqzgwq7hojwh1": {
+                "galleryimage5": {
                   "status": "valid",
                   "e": "Image",
                   "m": "image/jpg",
@@ -481,42 +481,42 @@
                     {
                       "y": 144,
                       "x": 108,
-                      "u": "https://preview.redd.it/vqzgwq7hojwh1.jpg?width=108&crop=smart&auto=webp&s=cda6bf9863671538baa2e33185f5074bf2f9d44e"
+                      "u": "https://preview.redd.it/galleryimage5.jpg?width=108&crop=smart&auto=webp&s=0000000000000000000000000000000000000024"
                     },
                     {
                       "y": 288,
                       "x": 216,
-                      "u": "https://preview.redd.it/vqzgwq7hojwh1.jpg?width=216&crop=smart&auto=webp&s=a7c9df646b48401ad790df73558030324a14e6b0"
+                      "u": "https://preview.redd.it/galleryimage5.jpg?width=216&crop=smart&auto=webp&s=0000000000000000000000000000000000000025"
                     },
                     {
                       "y": 426,
                       "x": 320,
-                      "u": "https://preview.redd.it/vqzgwq7hojwh1.jpg?width=320&crop=smart&auto=webp&s=874887e246db1eebf3defd60ba96a0d8cbc3a134"
+                      "u": "https://preview.redd.it/galleryimage5.jpg?width=320&crop=smart&auto=webp&s=0000000000000000000000000000000000000026"
                     },
                     {
                       "y": 853,
                       "x": 640,
-                      "u": "https://preview.redd.it/vqzgwq7hojwh1.jpg?width=640&crop=smart&auto=webp&s=7375330331c4d94cc554fc7408d38096b83e8903"
+                      "u": "https://preview.redd.it/galleryimage5.jpg?width=640&crop=smart&auto=webp&s=0000000000000000000000000000000000000027"
                     },
                     {
                       "y": 1280,
                       "x": 960,
-                      "u": "https://preview.redd.it/vqzgwq7hojwh1.jpg?width=960&crop=smart&auto=webp&s=1b6c90223581fecbc1ccad03cb76d2f508d39f76"
+                      "u": "https://preview.redd.it/galleryimage5.jpg?width=960&crop=smart&auto=webp&s=0000000000000000000000000000000000000028"
                     },
                     {
                       "y": 1440,
                       "x": 1080,
-                      "u": "https://preview.redd.it/vqzgwq7hojwh1.jpg?width=1080&crop=smart&auto=webp&s=2d9c3b08a0ae2be911dc57371eb87267cf5aaeb1"
+                      "u": "https://preview.redd.it/galleryimage5.jpg?width=1080&crop=smart&auto=webp&s=0000000000000000000000000000000000000029"
                     }
                   ],
                   "s": {
                     "y": 5712,
                     "x": 4284,
-                    "u": "https://preview.redd.it/vqzgwq7hojwh1.jpg?width=4284&format=pjpg&auto=webp&s=db0e62c6cb0ae3a13430fa743293ed4eb4c7ef51"
+                    "u": "https://preview.redd.it/galleryimage5.jpg?width=4284&format=pjpg&auto=webp&s=0000000000000000000000000000000000000005"
                   },
-                  "id": "vqzgwq7hojwh1"
+                  "id": "galleryimage5"
                 },
-                "ie4as37hojwh1": {
+                "galleryimage7": {
                   "status": "valid",
                   "e": "Image",
                   "m": "image/jpg",
@@ -524,42 +524,42 @@
                     {
                       "y": 216,
                       "x": 108,
-                      "u": "https://preview.redd.it/ie4as37hojwh1.jpg?width=108&crop=smart&auto=webp&s=1aeaff9ab0ee82227158df63f396546fc7f78dba"
+                      "u": "https://preview.redd.it/galleryimage7.jpg?width=108&crop=smart&auto=webp&s=0000000000000000000000000000000000000030"
                     },
                     {
                       "y": 432,
                       "x": 216,
-                      "u": "https://preview.redd.it/ie4as37hojwh1.jpg?width=216&crop=smart&auto=webp&s=3f1f06912f354b2c3fe66c414c73c0bc8e9144f9"
+                      "u": "https://preview.redd.it/galleryimage7.jpg?width=216&crop=smart&auto=webp&s=0000000000000000000000000000000000000031"
                     },
                     {
                       "y": 640,
                       "x": 320,
-                      "u": "https://preview.redd.it/ie4as37hojwh1.jpg?width=320&crop=smart&auto=webp&s=a4e1550318020a861b7b19d2a421d4cb86e79f89"
+                      "u": "https://preview.redd.it/galleryimage7.jpg?width=320&crop=smart&auto=webp&s=0000000000000000000000000000000000000032"
                     },
                     {
                       "y": 1280,
                       "x": 640,
-                      "u": "https://preview.redd.it/ie4as37hojwh1.jpg?width=640&crop=smart&auto=webp&s=85adf43f0007625ba74fed1e522d5b5ecd96ad36"
+                      "u": "https://preview.redd.it/galleryimage7.jpg?width=640&crop=smart&auto=webp&s=0000000000000000000000000000000000000033"
                     },
                     {
                       "y": 1920,
                       "x": 960,
-                      "u": "https://preview.redd.it/ie4as37hojwh1.jpg?width=960&crop=smart&auto=webp&s=d22871a73ca3071db0240a9683174cde626530b7"
+                      "u": "https://preview.redd.it/galleryimage7.jpg?width=960&crop=smart&auto=webp&s=0000000000000000000000000000000000000034"
                     },
                     {
                       "y": 2160,
                       "x": 1080,
-                      "u": "https://preview.redd.it/ie4as37hojwh1.jpg?width=1080&crop=smart&auto=webp&s=3759c8aef2e2e1f8ceebc12372bb82dde72037ef"
+                      "u": "https://preview.redd.it/galleryimage7.jpg?width=1080&crop=smart&auto=webp&s=0000000000000000000000000000000000000035"
                     }
                   ],
                   "s": {
                     "y": 2622,
                     "x": 1206,
-                    "u": "https://preview.redd.it/ie4as37hojwh1.jpg?width=1206&format=pjpg&auto=webp&s=6774a58deea0a3f60114f182891827c5ea2ae8e3"
+                    "u": "https://preview.redd.it/galleryimage7.jpg?width=1206&format=pjpg&auto=webp&s=0000000000000000000000000000000000000036"
                   },
-                  "id": "ie4as37hojwh1"
+                  "id": "galleryimage7"
                 },
-                "p7v3c17hojwh1": {
+                "galleryimage6": {
                   "status": "valid",
                   "e": "Image",
                   "m": "image/jpg",
@@ -567,43 +567,43 @@
                     {
                       "y": 199,
                       "x": 108,
-                      "u": "https://preview.redd.it/p7v3c17hojwh1.jpg?width=108&crop=smart&auto=webp&s=6b235d36f78555cfdef67ca2bd2c2831c57d0a61"
+                      "u": "https://preview.redd.it/galleryimage6.jpg?width=108&crop=smart&auto=webp&s=0000000000000000000000000000000000000037"
                     },
                     {
                       "y": 399,
                       "x": 216,
-                      "u": "https://preview.redd.it/p7v3c17hojwh1.jpg?width=216&crop=smart&auto=webp&s=9d39465f677417fdfbf309887a78240ebfb39a7f"
+                      "u": "https://preview.redd.it/galleryimage6.jpg?width=216&crop=smart&auto=webp&s=0000000000000000000000000000000000000038"
                     },
                     {
                       "y": 591,
                       "x": 320,
-                      "u": "https://preview.redd.it/p7v3c17hojwh1.jpg?width=320&crop=smart&auto=webp&s=732c0ac502449d6ce581c153109d0ae7bad851b7"
+                      "u": "https://preview.redd.it/galleryimage6.jpg?width=320&crop=smart&auto=webp&s=0000000000000000000000000000000000000039"
                     },
                     {
                       "y": 1182,
                       "x": 640,
-                      "u": "https://preview.redd.it/p7v3c17hojwh1.jpg?width=640&crop=smart&auto=webp&s=2ec361dd8a0108c1f5150e1ad428d58336884b71"
+                      "u": "https://preview.redd.it/galleryimage6.jpg?width=640&crop=smart&auto=webp&s=0000000000000000000000000000000000000040"
                     },
                     {
                       "y": 1774,
                       "x": 960,
-                      "u": "https://preview.redd.it/p7v3c17hojwh1.jpg?width=960&crop=smart&auto=webp&s=55832bd37239cf839e37c2f346bcefbf874353fb"
+                      "u": "https://preview.redd.it/galleryimage6.jpg?width=960&crop=smart&auto=webp&s=0000000000000000000000000000000000000041"
                     },
                     {
                       "y": 1996,
                       "x": 1080,
-                      "u": "https://preview.redd.it/p7v3c17hojwh1.jpg?width=1080&crop=smart&auto=webp&s=8cf1842730aed87c23064278d0f29408632b62ee"
+                      "u": "https://preview.redd.it/galleryimage6.jpg?width=1080&crop=smart&auto=webp&s=0000000000000000000000000000000000000042"
                     }
                   ],
                   "s": {
                     "y": 2229,
                     "x": 1206,
-                    "u": "https://preview.redd.it/p7v3c17hojwh1.jpg?width=1206&format=pjpg&auto=webp&s=b8ac9206f68ce69d886edac8913c2a8d87717659"
+                    "u": "https://preview.redd.it/galleryimage6.jpg?width=1206&format=pjpg&auto=webp&s=0000000000000000000000000000000000000043"
                   },
-                  "id": "p7v3c17hojwh1"
+                  "id": "galleryimage6"
                 }
               },
-              "name": "t3_1xahywk",
+              "name": "t3_originalgallery",
               "quarantine": false,
               "link_flair_text_color": "dark",
               "upvote_ratio": 1.0,
@@ -623,24 +623,24 @@
               "gallery_data": {
                 "items": [
                   {
-                    "media_id": "vqzgwq7hojwh1",
+                    "media_id": "galleryimage5",
                     "is_deleted": false,
-                    "id": 1075295893
+                    "id": 1893
                   },
                   {
-                    "media_id": "p7v3c17hojwh1",
+                    "media_id": "galleryimage6",
                     "is_deleted": false,
-                    "id": 1075295894
+                    "id": 1894
                   },
                   {
-                    "media_id": "ie4as37hojwh1",
+                    "media_id": "galleryimage7",
                     "is_deleted": false,
-                    "id": 1075295895
+                    "id": 1895
                   },
                   {
-                    "media_id": "lu1slg7hojwh1",
+                    "media_id": "galleryimage8",
                     "is_deleted": false,
-                    "id": 1075295896
+                    "id": 1896
                   }
                 ]
               },
@@ -658,7 +658,7 @@
               "content_categories": null,
               "is_self": false,
               "subreddit_type": "public",
-              "created": 1792468282.0,
+              "created": 1792468260.0,
               "link_flair_type": "text",
               "wls": 6,
               "removed_by_category": null,
@@ -670,7 +670,7 @@
               "likes": null,
               "suggested_sort": null,
               "banned_at_utc": null,
-              "url_overridden_by_dest": "https://www.reddit.com/gallery/1xahywk",
+              "url_overridden_by_dest": "https://www.reddit.com/gallery/originalgallery",
               "view_count": null,
               "archived": false,
               "no_follow": false,
@@ -695,7 +695,7 @@
               "num_reports": null,
               "removal_reason": null,
               "link_flair_background_color": "",
-              "id": "1xahywk",
+              "id": "originalgallery",
               "is_robot_indexable": true,
               "report_reasons": null,
               "author": "user15",
@@ -706,17 +706,17 @@
               "mod_reports": [],
               "author_patreon_flair": false,
               "author_flair_text_color": null,
-              "permalink": "/r/pugs/comments/1xahywk/happy_6m_birthday_winston/",
+              "permalink": "/r/pugs/comments/originalgallery/example_crosspost_gallery/",
               "stickied": false,
-              "url": "https://www.reddit.com/gallery/1xahywk",
+              "url": "https://www.reddit.com/gallery/originalgallery",
               "subreddit_subscribers": 148989,
-              "created_utc": 1792468282.0,
+              "created_utc": 1792468260.0,
               "num_crossposts": 1,
               "media": null,
               "is_video": false
             }
           ],
-          "created": 1792470370.0,
+          "created": 1792470360.0,
           "link_flair_type": "richtext",
           "wls": 6,
           "removed_by_category": null,
@@ -728,7 +728,7 @@
           "likes": null,
           "suggested_sort": null,
           "banned_at_utc": null,
-          "url_overridden_by_dest": "https://www.reddit.com/gallery/1xahywk",
+          "url_overridden_by_dest": "https://www.reddit.com/gallery/originalgallery",
           "view_count": null,
           "archived": false,
           "no_follow": false,
@@ -753,7 +753,7 @@
           "mod_reason_by": null,
           "removal_reason": null,
           "link_flair_background_color": "#dccdc4",
-          "id": "1xaimd5",
+          "id": "crossgallery",
           "is_robot_indexable": true,
           "report_reasons": null,
           "author": "user15",
@@ -763,13 +763,13 @@
           "contest_mode": false,
           "mod_reports": [],
           "author_patreon_flair": false,
-          "crosspost_parent": "t3_1xahywk",
+          "crosspost_parent": "t3_originalgallery",
           "author_flair_text_color": null,
-          "permalink": "/r/MadeMeSmile/comments/1xaimd5/happy_6m_birthday_winston/",
+          "permalink": "/r/MadeMeSmile/comments/crossgallery/example_crosspost_gallery/",
           "stickied": false,
-          "url": "https://www.reddit.com/gallery/1xahywk",
+          "url": "https://www.reddit.com/gallery/originalgallery",
           "subreddit_subscribers": 12678962,
-          "created_utc": 1792470370.0,
+          "created_utc": 1792470360.0,
           "num_crossposts": 0,
           "media": null,
           "is_video": false
