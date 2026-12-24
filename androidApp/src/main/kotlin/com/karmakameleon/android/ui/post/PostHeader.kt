@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.karmakameleon.android.navigation.NavigationHandler
-import com.karmakameleon.android.ui.components.AuthorCakeDay
 import com.karmakameleon.android.ui.components.CommentCountLabel
 import com.karmakameleon.android.ui.components.FlairChip
 import com.karmakameleon.android.ui.components.GifPlayer
@@ -47,6 +46,7 @@ import com.karmakameleon.android.ui.components.KeptWhenCollapsed
 import com.karmakameleon.android.ui.components.LongPressMenuBox
 import com.karmakameleon.android.ui.components.MarkdownText
 import com.karmakameleon.android.ui.components.NsfwChip
+import com.karmakameleon.android.ui.components.PostAuthorAndAge
 import com.karmakameleon.android.ui.components.PostVotePill
 import com.karmakameleon.android.ui.components.ProgressiveAsyncImage
 import com.karmakameleon.android.ui.components.SelectableArea
@@ -54,7 +54,6 @@ import com.karmakameleon.android.ui.components.SpoilerChip
 import com.karmakameleon.android.ui.components.VideoPlayer
 import com.karmakameleon.android.ui.components.ViewerMedia
 import com.karmakameleon.android.ui.components.YouTubePlayer
-import com.karmakameleon.android.ui.components.formatTimeAgo
 import com.karmakameleon.android.ui.components.gifMenuItems
 import com.karmakameleon.android.ui.components.imageMenuItems
 import com.karmakameleon.android.ui.components.replyTargetOutline
@@ -167,19 +166,7 @@ private fun PostHeaderByline(
             modifier = Modifier.clickable { navigationHandler.onSubredditClick(post.subreddit) },
         )
         Text(" • ", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = "u/${post.author}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clickable { navigationHandler.onUserClick(post.author) },
-        )
-        AuthorCakeDay(post.authorFullname)
-        Spacer(modifier = Modifier.weight(1f))
-        Text(
-            text = formatTimeAgo(post.createdUtc),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        PostAuthorAndAge(post = post, onUserClick = { navigationHandler.onUserClick(post.author) })
     }
 }
 

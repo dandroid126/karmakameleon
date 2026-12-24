@@ -327,6 +327,8 @@ internal class RedditParser(
             linkFlairTextColor = dto.linkFlairTextColor,
             linkFlairRichtext = mapFlairRichtext(dto.linkFlairRichtext),
             authorFlairText = dto.authorFlairText,
+            authorFlairBackgroundColor = dto.authorFlairBackgroundColor,
+            authorFlairRichtext = mapFlairRichtext(dto.authorFlairRichtext),
             distinguished = dto.distinguished,
             media = (dto.media ?: dto.crosspostParentList?.firstOrNull()?.media)?.let { mapMedia(it) },
             galleryData =

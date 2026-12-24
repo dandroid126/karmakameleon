@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,11 +43,13 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.karmakameleon.android.ui.theme.mediaColors
 import com.karmakameleon.android.ui.theme.postFlairColors
@@ -71,6 +74,9 @@ private const val THOUSAND = 1_000
 private const val MILLION = 1_000_000
 
 private val POST_CARD_MAX_CONTENT_HEIGHT = 400.dp
+
+// Room for an emoji or a few letters.
+private val MIN_CUT_OFF_FLAIR_WIDTH = 48.dp
 
 @Composable
 fun PostCard(
@@ -151,19 +157,7 @@ private fun PostCardHeader(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = "u/${post.author}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable(onClick = onUserClick),
-            )
-            AuthorCakeDay(post.authorFullname)
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = formatTimeAgo(post.createdUtc),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            PostAuthorAndAge(post = post, onUserClick = onUserClick)
         }
     }
 }
@@ -486,6 +480,38 @@ private val FlairRichtext.isVisible: Boolean
             "emoji" -> url != null
             else -> false
         }
+
+/**
+ * The author's flair in the subreddit, after their name. Cut off when there isn't room for all of it, and left out when
+ * there's next to none.
+ */
+@Composable
+internal fun RowScope.AuthorFlair(
+    text: String?,
+    richtext: List<FlairRichtext>,
+    backgroundColor: String?,
+) {
+    if (!hasFlair(text, richtext)) return
+    Spacer(modifier = Modifier.width(4.dp))
+    FlairChip(
+        text = text,
+        richtext = richtext,
+        backgroundColor = backgroundColor,
+        modifier = Modifier.weight(1f, fill = false).leftOutWhenCutBelow(MIN_CUT_OFF_FLAIR_WIDTH),
+    )
+}
+
+// Draws nothing when the content doesn't fit and would be cut off to less than [minWidth].
+private fun Modifier.leftOutWhenCutBelow(minWidth: Dp): Modifier =
+    layout { measurable, constraints ->
+        val isCutOff = measurable.maxIntrinsicWidth(constraints.maxHeight) > constraints.maxWidth
+        if (isCutOff && constraints.maxWidth < minWidth.roundToPx()) {
+            layout(0, 0) {}
+        } else {
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
+    }
 
 /** Whether there's anything for [FlairChip] to show. */
 internal fun hasFlair(

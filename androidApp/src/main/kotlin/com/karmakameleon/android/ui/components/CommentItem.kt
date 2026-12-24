@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -319,7 +318,11 @@ private fun CommentByline(
             Spacer(modifier = Modifier.width(4.dp))
             Text("OP", style = MaterialTheme.typography.labelSmall, color = commentColors.submitterColor)
         }
-        AuthorFlair(comment)
+        AuthorFlair(
+            text = comment.authorFlairText,
+            richtext = comment.authorFlairRichtext,
+            backgroundColor = comment.authorFlairBackgroundColor,
+        )
         Spacer(modifier = Modifier.width(8.dp))
         CommentScore(comment)
         Spacer(modifier = Modifier.width(8.dp))
@@ -338,18 +341,6 @@ private fun CommentByline(
             )
         }
     }
-}
-
-@Composable
-private fun RowScope.AuthorFlair(comment: Comment) {
-    if (!hasFlair(comment.authorFlairText, comment.authorFlairRichtext)) return
-    Spacer(modifier = Modifier.width(4.dp))
-    FlairChip(
-        text = comment.authorFlairText,
-        richtext = comment.authorFlairRichtext,
-        backgroundColor = comment.authorFlairBackgroundColor,
-        modifier = Modifier.weight(1f, fill = false),
-    )
 }
 
 // The score in the color of your vote. Subreddits can hide scores for a while; tapping explains the [~].

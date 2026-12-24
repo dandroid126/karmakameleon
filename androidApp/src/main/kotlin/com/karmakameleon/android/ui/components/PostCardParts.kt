@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -39,7 +40,7 @@ import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.VoteState
 import kotlinx.coroutines.launch
 
-// Pieces shared by PostCard and CompactPostCard.
+// Pieces shared by PostCard, CompactPostCard and the header on the post's screen.
 
 internal val Post.hasFlairs: Boolean
     get() = isNsfw || isSpoiler || isStickied || hasFlair(linkFlairText, linkFlairRichtext)
@@ -57,6 +58,34 @@ internal fun RowScope.PostFlairChips(post: Post) {
         PinnedChip()
     }
     FlairChip(text = post.linkFlairText, richtext = post.linkFlairRichtext, backgroundColor = post.linkFlairBackgroundColor)
+}
+
+/** The end of the line above a post's title: the author with their cake day and flair, and the post's age at the far end. */
+@Composable
+internal fun RowScope.PostAuthorAndAge(
+    post: Post,
+    onUserClick: () -> Unit,
+) {
+    Text(
+        text = "u/${post.author}",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.clickable(onClick = onUserClick),
+    )
+    AuthorCakeDay(post.authorFullname)
+    // Takes the space up to the age, also without a flair, so the age stays at the end.
+    Row(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+        AuthorFlair(
+            text = post.authorFlairText,
+            richtext = post.authorFlairRichtext,
+            backgroundColor = post.authorFlairBackgroundColor,
+        )
+    }
+    Text(
+        text = formatTimeAgo(post.createdUtc),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**

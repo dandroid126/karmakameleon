@@ -61,7 +61,12 @@ data class PostDto(
     @SerialName("link_flair_background_color") val linkFlairBackgroundColor: String? = null,
     @SerialName("link_flair_text_color") val linkFlairTextColor: String? = null,
     @SerialName("link_flair_richtext") val linkFlairRichtext: List<FlairRichtextDto>? = null,
+    // Reddit sends the author's flair in the same fields as in CommentDto, so the duplication check skips them.
+    // CPD-OFF
     @SerialName("author_flair_text") val authorFlairText: String? = null,
+    @SerialName("author_flair_background_color") val authorFlairBackgroundColor: String? = null,
+    @SerialName("author_flair_richtext") val authorFlairRichtext: List<FlairRichtextDto>? = null,
+    // CPD-ON
     val distinguished: String? = null,
     val media: MediaDto? = null,
     @SerialName("gallery_data") val galleryData: GalleryDataDto? = null,

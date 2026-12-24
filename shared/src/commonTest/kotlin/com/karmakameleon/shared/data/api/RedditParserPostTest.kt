@@ -9,6 +9,7 @@ import com.karmakameleon.shared.domain.model.ImageSource
 import com.karmakameleon.shared.domain.model.Post
 import com.karmakameleon.shared.domain.model.RedditVideo
 import com.russhwolf.settings.MapSettings
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -228,6 +229,30 @@ class RedditParserPostTest {
                 FlairRichtext(type = "emoji", text = ":cat1:", url = "https://emoji.redditmedia.com/5e01dzzxun751_t5_2uqcm/cat1"),
             ),
             post.linkFlairRichtext,
+        )
+    }
+
+    @Test
+    fun post_authorFlair() {
+        val richtext =
+            """[{"a": ":tbr-2:", "e": "emoji", "u": "https://emoji.redditmedia.com/tbr-2"}, {"e": "text", "t": " Raptors"}]"""
+        val data =
+            thing("post_listing.json", "1xavut5").with(
+                "author_flair_text" to JsonPrimitive(":tbr-2: Raptors"),
+                "author_flair_background_color" to JsonPrimitive("#edeff1"),
+                "author_flair_richtext" to Json.parseToJsonElement(richtext),
+            )
+
+        val post = parser.post(data)
+
+        assertEquals(":tbr-2: Raptors", post.authorFlairText)
+        assertEquals("#edeff1", post.authorFlairBackgroundColor)
+        assertEquals(
+            listOf(
+                FlairRichtext(type = "emoji", text = ":tbr-2:", url = "https://emoji.redditmedia.com/tbr-2"),
+                FlairRichtext(type = "text", text = " Raptors", url = null),
+            ),
+            post.authorFlairRichtext,
         )
     }
 
