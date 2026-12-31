@@ -1,5 +1,15 @@
 # Repo rules
 
+## No AI-made assets
+
+Hard rule: AI never generates, designs or redesigns an asset. That covers every image, icon, logo, vector drawable, illustration, animated artwork, font and sound, in any format, including art written as code, like SVG or vector paths. Plain UI code, like layouts, borders, table lines and transitions, isn't an asset.
+
+- When a change needs a new or different asset, stop and ask the user for one made by a human. Don't make a placeholder.
+- Icons from a published library, like the Material icons, are fine.
+- Changing a human-made asset's file format is fine when it looks the same afterwards. Tell the user when you do. Making a variant of it, like a single-color version, is not, even when it only reuses the original's shapes.
+- When a tool like Lint asks for a missing asset, suppress the finding with the reason instead of making the asset.
+- Screenshots recorded by the tests aren't assets.
+
 ## Colors
 
 All colors go in the color constants file, `androidApp/src/main/kotlin/com/karmakameleon/android/ui/theme/Theme.kt`. Never hardcode a color (`Color(0x...)`, `Color.Black`, `Color.White`, `Color.Gray`, etc.) anywhere else.
@@ -28,7 +38,7 @@ In code that can suspend, use `runSuspendCatching` (`shared/.../util/RunSuspendC
 
 ## Rule tests
 
-The rules above are checked by `konsistTest/src/test/kotlin/com/karmakameleon/konsist/ArchitectureTest.kt` and `BackupRulesTest.kt`, except `catch (e: Exception)`, which Detekt catches. When you add a rule to this file, add a test for it there too.
+The rules above are checked by `konsistTest/src/test/kotlin/com/karmakameleon/konsist/ArchitectureTest.kt` and `BackupRulesTest.kt`, except `catch (e: Exception)`, which Detekt catches, and the rule on AI-made assets, which no test can check. When you add a rule to this file, add a test for it there too.
 
 ## Checks
 
