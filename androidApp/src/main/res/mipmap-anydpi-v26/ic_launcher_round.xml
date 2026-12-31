@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- No monochrome layer, which Lint asks for, on purpose: the app doesn't support themed icons, since its icon is meant
+     to stay orange. Android 16 QPR2 and later can still recolor it when the user turns themed icons on. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MonochromeLauncherIcon">
     <background android:drawable="@color/ic_launcher_background"/>
     <foreground android:drawable="@drawable/karma_kameleon"/>
-    <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>
 </adaptive-icon>
